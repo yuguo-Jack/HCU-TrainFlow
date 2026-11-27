@@ -9,9 +9,13 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: fixed source delta and actual consumer review; historical pins retained; no HCU runtime validation
 sources:
+- source: nvidia-nemo-megatron-bridge
+  path: src/megatron/bridge/training/checkpointing.py
+  commit: 8dc14a3043e62f6ff3ca8b1f0834059164e4ede8
+  sha256: 3edaafa5ba12232f31ebf32c61bb1360fafd3449814b789afe5aac5dba791d4f
 - source: nvidia-nemo-megatron-bridge
   path: docs/training/checkpointing.md
   commit: 41af2dcf0dfd83c8933f588bb871b7f56dbd4368
@@ -88,10 +92,14 @@ sources:
   path: docs/training/resiliency.md
   commit: 11d8b349d2daff3523bb9655b04f4ad33a9e9ea9
   sha256: 4766c58a941c5027553435d02559f1a0273f9402c216a5e693a037c4723e2567
-retrieved_on: '2026-11-18'
+retrieved_on: '2026-11-27'
 ---
 
 # Bridge：完整恢复、数据位置与容错所有权
+
+## 分布式装载的临时张量
+
+固定主线 `8dc14a30` 在应用已载入状态后移除临时 `load_kwargs` 对张量的引用，随后清理设备缓存。对比恢复峰值时，把 loader 读盘/reshard 临时占用与长期存活的 optimizer、EMA 或 params 分开。在固定 checkpoint 与相同恢复拓扑下比较实际恢复 step、dataloader 游标和首步 loss。
 
 ## 初始化和完整resume是不同入口
 

@@ -7,8 +7,8 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
-retrieved_on: '2026-11-18'
+reviewed_on: '2026-11-27'
+retrieved_on: '2026-11-27'
 sources:
 - source: amd-agi-tracelens
   path: setup.py
@@ -84,56 +84,56 @@ sources:
   sha256: 0566e1ecf0606f7f39e22e99d1c264ea104ebee65f8e574b48d98f178338adf3
 - source: amd-agi-tracelens
   path: README.md
-  commit: 7bef4432661a9a5094b54828ce462ea375ede85c
-  sha256: 08d2ec993bdf4f6a04d7aba669f50a042e09ff848ddbfe4a32ca62f43ca775de
+  commit: 5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973
+  sha256: dcde1916e0232c58b0f5e5ab96b6a7efea0f8caa9c99a47667cdb6fae13afd93
 - source: amd-agi-tracelens
   path: TraceLens/Agent/Analysis/utils/deterministic_fallback.py
-  commit: 7bef4432661a9a5094b54828ce462ea375ede85c
+  commit: 5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973
   sha256: d959598ee2aa2440485556e3b0ee6f22bbce80e2f0394ded200beb5fbff5f54e
 - source: amd-agi-tracelens
   path: TraceLens/PerfModel/benchmarking/microbench.py
-  commit: 7bef4432661a9a5094b54828ce462ea375ede85c
-  sha256: b99f5a86beae983273821807ea238b497efe042df40c859412d3434537e3ed55
+  commit: 5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973
+  sha256: 72b6d4bbf84758ef267c5a5f648fbb91a0c08d0a37617d18a5e663b8434855bd
 - source: amd-agi-tracelens
   path: TraceLens/PerfModel/benchmarking/microbench_utils.py
-  commit: 7bef4432661a9a5094b54828ce462ea375ede85c
-  sha256: 773e21226eb198beb570313d3dfc1dcf5d55a9cae8eba38a2e61c0e179f69413
+  commit: 5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973
+  sha256: 5b8394393e2d5fbf956a2366d6b06d37b35aa2d158153c2fb12873118a3016d3
 - source: amd-agi-tracelens
   path: TraceLens/PerfModel/extensions/moe_perf_model_extensions.py
-  commit: 7bef4432661a9a5094b54828ce462ea375ede85c
+  commit: 5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973
   sha256: 16ac3c4b91c394dcc7efb84906ea59fb171e7d1cd17105de6eadd0da52f005dc
 - source: amd-agi-tracelens
   path: TraceLens/Reporting/generate_perf_report_pytorch.py
-  commit: 7bef4432661a9a5094b54828ce462ea375ede85c
+  commit: 5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973
   sha256: 75b82f531f645eb4d22870bb67707bab1c95d15147b22f536ed4097242dff9e1
 - source: amd-agi-tracelens
   path: TraceLens/Reporting/reporting_utils.py
-  commit: 7bef4432661a9a5094b54828ce462ea375ede85c
+  commit: 5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973
   sha256: f91e56b2ee98aded09b0c849f4f59cf90e9b3cf7bee3ff5df7af55bf8597fd0a
 - source: amd-agi-tracelens
   path: TraceLens/Trace2Tree/trace_capture_merge_experimental.py
-  commit: 7bef4432661a9a5094b54828ce462ea375ede85c
-  sha256: 886ed2dc04de7a21f71434fbc9da23699e1af43de3ce0c062569128d0cb74588
+  commit: 5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973
+  sha256: ce50e73c4f1f2290a29722e63cef38c7817450340c022e9855ac8bee6d169598
 - source: amd-agi-tracelens
   path: TraceLens/Trace2Tree/trace_to_tree.py
-  commit: 7bef4432661a9a5094b54828ce462ea375ede85c
+  commit: 5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973
   sha256: 847f9a6ed2bf43b704f102c95de923ca0451d7cb0497f416e3060f8b0e1fca0f
 - source: amd-agi-tracelens
   path: TraceLens/TraceUtils/split_trace/main.py
-  commit: 7bef4432661a9a5094b54828ce462ea375ede85c
+  commit: 5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973
   sha256: 0bf0d4473b8167a20f37e71ccfe072f52642e96ff9c2407d6d4028d368d61c42
 - source: amd-agi-tracelens
   path: setup.py
-  commit: 7bef4432661a9a5094b54828ce462ea375ede85c
+  commit: 5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973
   sha256: 268b667c54c9f345c4585e0f30b9be1ed9dce57366d9557b2eb5b21f36d33ddc
 - source: amd-agi-tracelens
   path: tests/test_perfmodel_benchmarking.py
-  commit: 7bef4432661a9a5094b54828ce462ea375ede85c
-  sha256: 54b8359c1af5ef5b906bc30e5ed981d3ad7f3fe6a012e561666369d919e18a01
+  commit: 5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973
+  sha256: cb4e93ead722d1b37662072ac19a80c362118e46dbea66a11180cbfc2cb3c7ab
 - source: amd-agi-tracelens
   path: tests/test_perfmodel_extensions.py
-  commit: 7bef4432661a9a5094b54828ce462ea375ede85c
-  sha256: 358d381e7044463e1f9e7087608f1b893cde271415e76a110d48a5780289b200
+  commit: 5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973
+  sha256: cebacbfe7eb957e48c49b11711d831e23ab5b55d251c75a9280b5c24a643e329
 ---
 
 # TraceLens 官方分析机制与阅读路线
@@ -150,7 +150,7 @@ sources:
 
 ## 本固定上游的接口变化
 
-当前复核固定在官方 `7bef4432661a9a5094b54828ce462ea375ede85c`，日期为 2026-11-18；此前 `90f2f6f58210d1828c5eca6949b1dce7d2525fa7` 的来源仍保留。PyTorch `generate_perf_report_pytorch` 已移除 `python_path` 与旧 `enable_origami`，改为两个默认 False 的 `enable_origami_gemm` / `enable_origami_sdpa_tile`；CLI 分别为 `--enable-origami-gemm` / `--enable-origami-sdpa-tile`，仍要求合适的 GPU arch。GEMM 预测列和按 tile GEMM 建模的 SDPA 预测不同，不能把预测时间当作实测或混合使用旧参数。
+当前登记路径固定为官方 `5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973`，日期为 2026-11-27；此前 `7bef443` / `90f2f6f` 的固定接口观察仍保留。PyTorch `generate_perf_report_pytorch` 已移除 `python_path` 与旧 `enable_origami`，改为两个默认 False 的 `enable_origami_gemm` / `enable_origami_sdpa_tile`；CLI 分别为 `--enable-origami-gemm` / `--enable-origami-sdpa-tile`，仍要求合适的 GPU arch。GEMM 预测列和按 tile GEMM 建模的 SDPA 预测不同，不能把预测时间当作实测或混合使用旧参数。
 
 extension loader 新增 `external_op_projection`，以及必须为 dict 的 `op_projections` / `kernel_filters`，逐 label 注册；原有 tree postprocess、perf model 和类别 hook 仍有各自作用。extension 是可执行 Python，固定来源和适用版本，不能把动态注册结果当作所有算子的默认模型。
 
@@ -178,7 +178,7 @@ PyTorch report 新增 `enable_idle_analysis`、`enable_augmented_trace` 和 `idl
 
 MoE performance model 必须按具体类确认计算精度：W4A16 GPTQ/AWQ 用激活 dtype，FlyDSL A4W4 与新 OPUS A8W4 stage1 有自身 MXFP4 建模规则，不能把“存储4 bit”或“取两输入较宽者”推广为所有 kernel 的统一上限。microbench 的 MXFP4/6 会在可整除 shape 的有限 tile 中取最佳值，编译/launch 失败的 tile 被跳过，全部适用 tile 失败会报错；保存实际 shape、配置和失败项，不能把最佳 tile 视为任何 shape 的通用吞吐。
 
-官方 `NATIVE_MX_GFX_ARCHS` 当前只列 gfx950，其他非空 gfx 会在生成 arch JSON 时采用 FP16/BF16 peak 作为 MX 上限；这是一条上游建模规则。HCU 必须核对目标 ISA、实际计算精度和设备实测，不按同名 gfx 字符串或低精度存储宽度自动套用该规则。arch JSON 的峰值、带宽和容量也已保留一位小数，消费者应按有限有效数值读取，不要求整数或把 0.0 哨兵作为有效性能基准。
+原有 CDNA/通用路径的 `NATIVE_MX_GFX_ARCHS` 只列 gfx950，其他非空 gfx 用 FP16/BF16 peak 作为 MX 上限；本轮 gfx11/12 改走下述独立 RDNA 协议，不能再将该 fallback 句子推广到所有设备。HCU 必须核对目标 ISA、实际计算精度和设备实测，不按同名 gfx 字符串或低精度存储宽度自动套用该规则。arch JSON 的峰值、带宽和容量也已保留一位小数，消费者应按有限有效数值读取，不要求整数或把 0.0 哨兵作为有效性能基准。
 
 当前官方 compare 的 `--sheets all` 可跳过未生成的 kernel_summary；显式要求该表仍报错并提示生成时启用。split 输出增加 `busy_ratio=GPU忙区间/所选GPU跨度`，合并范围文件名改用连字符；这不是完整训练墙钟占比，调用者应读取返回的实际 output_path，不能拼旧文件名或据 busy_ratio 推断分布式利用率。对应报告/模型单测是阅读与回归入口，本轮未执行 GPU 微基准。
 
@@ -188,19 +188,27 @@ MoE 字节模型改用公共 `name2bpe`。当模型已将 K 解包为逻辑值�
 
 vector FMA microbench 的 block 改为按 `gcnArchName` 的 gfx target 选择，gfx942/1151/1201 显式登记，未登记目标回落到 2048。这个 launch 配置及按 wave32 推导的注释不是 HCU 最佳配置或架构资格；校准仍保留目标设备、实际计算精度、shape 与测量范围。
 
+### 本轮 RDNA 校准协议
+
+当前 [microbench](https://github.com/AMD-AGI/TraceLens/blob/5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973/TraceLens/PerfModel/benchmarking/microbench.py)按 gfx11/12 分流 RDNA；其原有通用 `do_bench` 计时明确为 mean，并非 median。RDNA 对适用的原生矩阵/向量路径分别测量，对不具原生测量路径的低精度值保留 `derived`、来源键和原因，而非伪装全部实测。原生测量失败会退出且不写 arch JSON；空闲检查无法确认设备状态时拒绝继续，不能把缺遥测当作空闲。
+
+[microbench_utils](https://github.com/AMD-AGI/TraceLens/blob/5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973/TraceLens/PerfModel/benchmarking/microbench_utils.py)及对应回归区分 gfx11 的 FP16/BF16/INT8、gfx12 新增的 FP8 矩阵能力；其他低精度派生值不证明硬件原生支持。RDNA 协议另保存测量窗口、时钟/功耗等遥测与 measured/derived provenance。报告消费者必须沿实际分支解释有效精度和峰值，不能用同名 gfx、派生值或某一协议的热身/取样设置证明 HCU 已校准。本轮只读源码及测试定义，没有执行微基准或更新 HCU fork。
+
 ## 多节点降级报告与 split/merge
 
 deterministic fallback 的 Graph coverage gate 现在逐 `node` 计算并采用最差节点，避免一个完整 trace 掩盖另一个节点的缺失。多 trace 报告按 node/op 聚合，门限和 heuristic impact 以各节点时间总和为分母，表内显示本节点占比；Executive Summary 的 Total 是 **node times 的和，非分布式 wall time**。它依赖相邻 `gpu_timeline.csv` 获取每节点时间，对不等长窗口尤其要核对。降级报告只恢复 kernel name/time 等有限项，不能补造 shape、分类或效率，更不能把 heuristic impact 当作实测收益。
 
 官方 split 新增进程内 `split_and_enumerate(...)` / `run(Namespace)`，返回与 execution_details 文件同形的列表，没有提取结果返回空列表；仍会写输出。iteration extraction 同时认可 preferred annotation pattern。现用 HCU fork 是否具有同样 API 需按固定接口确认，不能由函数名相似假定兼容。 当前 split 与 experimental capture loader 共用 `DataLoader.load_trace_events` 处理事件/元数据，capture loader 传入实际 capture folder 和 framework；不能只检查文件能解析就称捕获恢复完整。
 
-experimental capture merge 现在按 target/draft 等 role、batch size、FULL/PIECEWISE 和可用 replay rank 选择 capture；同 key 可有多个文件，SGLang request batch 与 tensor batch 可带 multiplier。先尝试单源位置配对，再按 dispatch count 精确或最近匹配，并按 dominant count 推断 mode。最近匹配是启发式恢复，不能保证 capture 与 replay 真实语义一致；缺 role/batch/源文件、跳过 root、数量差异和 warning/日志必须留作不完整证据。合并后的关联不是原 profiler 已记录的事实，应保存原 trace、capture metadata、匹配方式与失败项。
+本轮 [experimental capture merge](https://github.com/AMD-AGI/TraceLens/blob/5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973/TraceLens/Trace2Tree/trace_capture_merge_experimental.py)优先用最内层 `step[EXTEND]` 识别 target root，分开 drafter extend 与普通 draft。target EXTEND 优先 PIECEWISE（token 数），DECODE/VERIFY/TARGET_VERIFY 优先 FULL（padded request 数）；request multiplier 只用于 FULL，两种 batch 单位不能混匹配。同 key 可有多个文件和不同 capture manager；存在目标 mode 时先过滤，再在单源、数量一致时按位置配对，否则按 dispatch count 精确或最近匹配。最近匹配仍是启发式恢复，不能保证 capture 与 replay 真实语义一致；缺 role/batch/源文件、跳过 root、数量差异和 warning/日志必须留作不完整证据。合并后的关联不是原 profiler 已记录的事实，应保存原 trace、capture metadata、匹配方式与失败项。
 
 `trace_to_tree.covering_user_annotation` 现在选择包含整个事件的最紧范围，优先带可解析 sq/sk 的迭代 annotation，并接受事件终点恰好落在 annotation 终点。该选择服务上游事件归属及推理模型的逻辑长度解释，不恢复真实训练状态；TraceLens 训练 Graph 仍须独立满足固定 capture/replay、事件计数和 stream 契约。
 
 ## 未变机制与验证范围
 
-本轮复核的 collective report/tutorial、compare report/回归与 FP4/6 microbench helpers 固定对象未变；其 rank/group、缺表显式请求和 tile 失败门禁继续成立。deterministic fallback 的变化主要是共用名称截断及降级比例/阈值显示，不改变逐 node 最差 coverage 和 node-time 分母。报告、MoE 字节模型、annotation 与加载路径分别按新固定源码解释；没有运行上游测试、GPU replay、微基准或真实多节点训练。普通 PR 继续只做有界发现，不由本页源码阅读宣称历史讨论完整。
+2026-11-27 的 19 条登记文件中有 6 条变化，覆盖 README、两条 microbench 实现、capture merge 和两个性能模型测试；README 的 Python badge 也改为 >=3.10，不能据 badge 代替安装元数据。
+
+本轮复核的 collective report/tutorial、compare report/回归与 FP4/6 microbench helpers 固定对象未变；其 rank/group、缺表显式请求和 tile 失败门禁继续成立。2026-11-18 引入的 deterministic fallback 名称截断及降级比例/阈值显示，本轮内容未变，逐 node 最差 coverage 和 node-time 分母继续有效。报告、MoE 字节模型、annotation 与加载路径分别按各自固定源码解释；没有运行上游测试、GPU replay、微基准或真实多节点训练。普通 PR 继续只做有界发现，不由本页源码阅读宣称历史讨论完整。
 
 ## HCU 消费方与更新
 

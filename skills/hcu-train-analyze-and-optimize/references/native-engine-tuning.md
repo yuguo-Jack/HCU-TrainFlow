@@ -45,6 +45,8 @@
 
 参数之间可能互斥或依赖：融合后端影响图捕获与临时内存，重算影响通信可隐藏窗口，微批改变算子 shape，推理缓存影响训练可用显存。把必要组合与互斥关系先写清，再安排实验；不要独立打开全部“优化开关”后猜收益来源。
 
+HCU Megatron `core_v0.19.2@ebc8f57b` 的 Echo Expert 默认关闭，备用专家数须为正且被 EP size 整除。其通信后端参数选择的是专家权重传输，DeepEP 路线还要求 EP>1。细粒度 EP overlap 会在 pre-dispatch 内安排规划与权重分发，此时独立 echo-overlap flag 无效，与集成 recompute 组合会拒绝；梯度累积融合要求立即计算 wgrad。比较负载均衡收益时保存真实路由和最慢 rank，force-load-balancing 的随机路由会改变比较问题。参数和互斥条件见[特性校验](https://github.com/HYGON-AI/Megatron-LM-das/blob/ebc8f57b3faf855f8bba079e0b8ecff6beef015b/hcu_megatron/features_manager/moe/echo_expert_feature.py)。
+
 源码新增硬拒绝时，先在最终 resolved 配方和自动启用链之后检查。官方 Primus `0ea805946fb45e12e49e28c7217fa194733ea5dc` 的 [参数校验](https://github.com/AMD-AGI/Primus/blob/0ea805946fb45e12e49e28c7217fa194733ea5dc/primus/backends/megatron/patches/args/rocm_arg_validation.py) 将 `deferred_cross_entropy` 与 `use_turbo_cross_entropy` 判为互斥：两者替换同一 CE 入口，patch 失败只写日志不足以保证模型按预期执行。它还拒绝名字含 `muon` 的优化器与 Turbo grouped experts 的组合；该判断要求 Turbo、Turbo grouped GEMM、MoE grouped GEMM 和专家数同时生效，因为堆叠的三维专家权重不会接受 Muon 的二维正交化，可能静默交给 scalar optimizer。关闭 Turbo grouped GEMM 时，还须下调依赖它的 sync-free MoE stage 2/3，重新核对有效配置与参数组。此为该官方提交的校验与测试设计，不代表任意 HCU 分支已包含相同门禁；不能改成 Adam 来绕过原训练配方。
 
 MoE 的专家计算检查是否经过 TE grouped GEMM，以及能否复用 hipBLASLt 的 grouped GEMM 后端。具体开关、默认行为和支持条件按实际引擎/TE/数学库版本查询 HCU-Knowledge 并核对消费者源码，不把历史环境变量当作所有版本的必设项。适用时验证实际分派、前后向数值及整步收益；已命中仍有性能缺口，再按[数学库调优](math-library-tuning.md)提取真实分组复现交接，不直接重写已有能力。

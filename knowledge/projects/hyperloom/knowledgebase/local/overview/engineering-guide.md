@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-document-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 sources:
 - source: yuguo-jack-hyperloom
   path: README.md
@@ -25,41 +25,41 @@ sources:
   sha256: 60343709a5b4902f24dd51b6d961e78a9a04616b746e51d6df3d9dc57425e839
 - source: yuguo-jack-hyperloom
   path: README.md
-  commit: d79d7a70384e3ea6be737d296bdfd476965da471
-  sha256: 870be9730e9ede0c81c43c9bbaa21bf5cf2d327249028844f87cb2e03a6e7c9a
+  commit: 8d91002a0e6a4d117a34c75bf7e24ef520b4b3ce
+  sha256: 8da4912cde12df4cf884261074f61a04a1bae6f85415ae2941252ad0b165fcea
 - source: yuguo-jack-hyperloom
   path: docs/components/index.md
-  commit: d79d7a70384e3ea6be737d296bdfd476965da471
+  commit: 8d91002a0e6a4d117a34c75bf7e24ef520b4b3ce
   sha256: d48adb0bca9621a33d52da69557ce1b0e289c00a7df4dc0686e602c15a19ce7c
 - source: yuguo-jack-hyperloom
   path: docs/kernelforge/conceptual/architecture.md
-  commit: d79d7a70384e3ea6be737d296bdfd476965da471
-  sha256: 381331e317b96959f233abf98aa49b4acc3cfc1cb64927079cb0a3d314e72146
+  commit: 8d91002a0e6a4d117a34c75bf7e24ef520b4b3ce
+  sha256: deb68d36ebdfcb33ebd4a11a19758f734e32c074894ee8bf5779ef5ffd8e594f
 - source: yuguo-jack-hyperloom
   path: pyproject.toml
-  commit: d79d7a70384e3ea6be737d296bdfd476965da471
-  sha256: 8b711ea5ef5c71135ca0e2a04d57922eaab1f439d308fdfe1e1211ff3372c1bf
+  commit: 8d91002a0e6a4d117a34c75bf7e24ef520b4b3ce
+  sha256: 00b730753661fce39efcfe0fd8d0276c7151204e94737f9afe6ac050b6cf237b
 - source: yuguo-jack-hyperloom
   path: docs/conceptual/optimization-loop.md
-  commit: d79d7a70384e3ea6be737d296bdfd476965da471
-  sha256: d047538b8312c55143030be66a45b57a3ab88550387d2fd3705ca3595cca88dd
+  commit: 8d91002a0e6a4d117a34c75bf7e24ef520b4b3ce
+  sha256: 909e542e836df3c823d5909f8515484be99bf9b38d2d98a57515bbd4f8456078
 - source: yuguo-jack-hyperloom
   path: src/kernelforge/workflows/forge_loop/policy/analysis_refresh_policy.py
-  commit: d79d7a70384e3ea6be737d296bdfd476965da471
+  commit: 8d91002a0e6a4d117a34c75bf7e24ef520b4b3ce
   sha256: 5056484adc3778fd00717f777864aa8a7419fa5a364d8360c59ee7d0d40c00b8
 - source: yuguo-jack-hyperloom
   path: src/kernelforge/workflows/forge_loop/search/search_policy.py
-  commit: d79d7a70384e3ea6be737d296bdfd476965da471
-  sha256: 64cdbd9ad07bd3a0b989bc287afb97b479b766abce226f66e53ab73134b4acd5
+  commit: 8d91002a0e6a4d117a34c75bf7e24ef520b4b3ce
+  sha256: 8df3747b1a3e4d2c1069b13611423cf29ffd6f6af28c3becb13a3dff8970b8a9
 - source: yuguo-jack-hyperloom
   path: src/hyperloom/orchestrator/trace_analysis/_idle_gate.py
-  commit: d79d7a70384e3ea6be737d296bdfd476965da471
+  commit: 8d91002a0e6a4d117a34c75bf7e24ef520b4b3ce
   sha256: 7053a00fc9cbc4e3267df56cc1472cde03259b38db4e3599a057a55c235a3bd9
 ---
 
 # Hyperloom：训练工作流可借鉴的迭代与证据机制
 
-当前按用户指定改用官方 AMD-AGI/Hyperloom，固定 `d79d7a70384e3ea6be737d296bdfd476965da471`。旧 yuguo-Jack fork 已由用户确认删除；`0425bde` 及原来源 ID/证据继续保留历史身份，不改称当前官方实现。TrainFlow 采用方法，不安装或运行该工程。
+当前按用户指定改用官方 AMD-AGI/Hyperloom，固定 `8d91002a0e6a4d117a34c75bf7e24ef520b4b3ce`（2026-11-27）。旧 yuguo-Jack fork 已由用户确认删除；`0425bde` 及原来源 ID/证据继续保留历史身份，不改称当前官方实现。TrainFlow 采用方法，不安装或运行该工程。
 
 ## 定位与目录
 
@@ -67,7 +67,7 @@ Hyperloom 是 AMD-AGI 维护的 agentic 优化工程；它的 inference optimize
 
 ## 配置、安装与调用链
 
-从 README、pyproject、相关组件安装页确定 Python/CLI、模型服务与 profiler 依赖；各子组件不保证一次安装即具备全部外部服务。进入具体 campaign 前，查相应 `--help`、任务配置、driver、backend 与源码锁；任务 snapshot→baseline→profile→plan→edit→validate→benchmark→acceptance→keep/revert 是 KernelForge 的核心链路。
+从 README、pyproject、相关组件安装页确定 Python/CLI、模型服务与 profiler 依赖；各子组件不保证一次安装即具备全部外部服务。进入具体 campaign 前，查相应 `--help`、任务配置、driver、backend 与源码锁；任务 snapshot→baseline→analysis→lanes→按需 merge→validate→benchmark→acceptance→keep/revert 是当前 KernelForge 的核心链路。
 
 用户的训练任务无需另部署整个 Hyperloom。TrainFlow 复用其方法，实际执行仍按本仓 Skill、HCU 工具和阶段证据；安装 Hyperloom 只适用于明确要运行该组件的独立评估。
 
@@ -79,7 +79,7 @@ campaign 固定 kernel、driver、backend、门槛和分支；初始 baseline �
 
 ## 机制二：有用并行与停滞处理
 
-KernelForge 的只读分析可分计算、内存与算法视角，最终形成一份可执行计划；多个实现 lane 使用独立工作副本。Supervisor 在搜索停滞时读完整轨迹后改方向。训练工作流借鉴证据分工和候选隔离，但不强制每个热点启动多个 Agent。
+当前 [KernelForge 架构](https://github.com/AMD-AGI/Hyperloom/blob/8d91002a0e6a4d117a34c75bf7e24ef520b4b3ce/docs/kernelforge/conceptual/architecture.md)由只读 Analysis 测当前 canonical kernel，输出瓶颈 brief、证据和各 lane 的 focus；不再另设 Planning 阶段。每轮按 focus 和 `--lanes` 预算启动实现 lane，只有一个 lane 时直接使用工作区，多个 lane 才使用独立副本，并通过单 GPU 队列串行测量。只有多个 lane 实际改了实现才合并：从最佳 lane 起步，逐项测出额外收益才吸收，空合并保留原最佳候选，不能把多个“局部更快”直接拼成总体收益。Supervisor 在停滞时读完整轨迹后改方向。训练工作流借鉴证据分工、候选隔离和主控组合复验，按任务需要拆分 Agent。
 
 独立算子可以并行，耦合 ABI、shared buffer、通信协议或同卡测量须协调。每轮重新看实际端到端贡献与剩余空间；已经达到合理上限时说明原因，而不是无预算无限重试。故障、中断恢复要求沿同一 baseline/context 接续。
 
@@ -87,17 +87,21 @@ KernelForge 的只读分析可分计算、内存与算法视角，最终形成�
 
 `analysis_refresh_policy.py` 已迁到 `src/kernelforge/workflows/forge_loop/policy/`，按 canonical commit、evidence commit、测量基点及尝试状态作确定性决定。相同 iteration 不重复尝试，失败可重试，exhausted 不被当成新证据；partial 可在后续 iteration 升级。累计收益与 supervisor 触发属于来源自身策略，返回的 `evidence_stale` 仍须保留；未要求刷新不等于新实现已经有同版本分析。
 
-`search_policy.py` 位于同一 `forge_loop` 的 `search/`，区分 EXPLOIT 与 DIVERSIFY。重复无改动优先触发换机制，其次结合 mode residence、stall 和有测量的边际收益；空 diff、没有测量与已经达到上限是不同结论。TrainFlow 借鉴状态和原因记录，按实际结构/配方/证据变化刷新及预算停止，不采用来源的统一5%收益、迭代窗口或固定 Agent 数。
+[当前 search_policy.py](https://github.com/AMD-AGI/Hyperloom/blob/8d91002a0e6a4d117a34c75bf7e24ef520b4b3ce/src/kernelforge/workflows/forge_loop/search/search_policy.py)位于同一 `forge_loop` 的 `search/`，区分 EXPLOIT 与 DIVERSIFY，已移除 mode residence 状态。重复空 diff 优先，其次按无改进轮数和有实测的边际收益判断；默认 1 轮后可 diversify、2 轮后可 supervisor 是这个来源的搜索参数。空 diff、缺测量与已经达到上限继续分开记录。TrainFlow 按实际结构/配方/证据变化刷新及预算停止，不采用来源的统一收益门槛、轮数或固定 Agent 数。
 
 `_idle_gate.py` 将 high-idle、low-compute 和 graph-under-recorded 分开。collective spin-wait 可被计为 GPU busy，却没有对应有效计算；先查实际 group、跨 rank 到达和时间误差，不能直接定性链路瓶颈。Graph 漏采时来源会跳过 idle gate 并基于录到的事件排候选，这仍只是样本，TrainFlow 保留缺口、原件与必要补采，不据此宣布完整训练覆盖。
 
 ## 测试、诊断与知识维护
+
+本轮 [宏观闭环](https://github.com/AMD-AGI/Hyperloom/blob/8d91002a0e6a4d117a34c75bf7e24ef520b4b3ce/docs/conceptual/optimization-loop.md)在 Kernel Agent 后增加 `CYCLE_END`，先结算前一轮 stack attempt、pending kernel KEEP，并验证仍待复核的正收益组合，再记录本轮结论；恢复时明确补做一次未完成的入口结算。TrainFlow 对应沿既有候选、主控独立复验和交接证据保证完成状态，不能把候选局部通过或中断前 KEEP 直接当成已验收的完整训练组合。来源的自动安装、服务编排和策略实现不成为本仓执行要求。
 
 查组件自己的 tests 和 CLI 合约；启动失败区分外部服务/凭据、设备工具、backend 编译与任务 driver，不能将 Agent 文本输出当有效 benchmark。知识回写只提炼复用条件与已验证结果，单次失败流水留任务档案。官方代码与组件服务未全部在 HCU 验证；源码/性能方法更新按关联 docs 与 Skill 复核。
 
 TrainFlow 的具体采用位置见 [性能方法来源](../../../../../../docs/practices/performance-methods.md)和[证据驱动迭代](../../../../../../skills/hcu-train-analyze-and-optimize/references/evidence-driven-loop.md)。
 
 ## 来源、PR 与更新
+
+2026-11-27 的 8 条登记文件中 5 条变化，集中于 README/架构/宏观闭环、打包元数据及搜索策略；analysis refresh、idle gate 与组件索引内容未变。上文当前机制均按官方 `8d91002a` 阅读；下列 `0425bde` 链接只保留历史方法证据，不指称已删除 fork 仍可访问。
 
 - [README.md](https://github.com/AMD-AGI/Hyperloom/blob/0425bde3f6e76e1588400c37d056dfd3bb75ac11/README.md)
 - [docs/components/index.md](https://github.com/AMD-AGI/Hyperloom/blob/0425bde3f6e76e1588400c37d056dfd3bb75ac11/docs/components/index.md)

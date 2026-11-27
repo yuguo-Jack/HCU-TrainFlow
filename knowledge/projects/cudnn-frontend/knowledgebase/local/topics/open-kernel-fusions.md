@@ -9,9 +9,25 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 retrieved_on: '2026-11-04'
 sources:
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/gemm/cutedsl/grouped/swiglu/api.py
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: a43598722086ec9ccca002003e713eca310c1ad07804642c46e382183a1c0dbf
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/gemm/cutedsl/grouped/glu/_blockscaled_api.py
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: 30d3fd48d208cc0e9a7926f420ca0871509e8bdd86c99f3469857a612a66995d
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/deepseek_sparse_attention/indexer_top_k/api.py
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: d5f9ff2ca49dd862c7cdf80abb0a864e34fe3c807e87aa2fd563cc7a931b089a
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/__init__.py
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: d89f630ec2acbcac069a945b1e6e9b3f0fab5566e9519ddb6c71e1ed6fb6cd0b
 - source: nvidia-cudnn-frontend
   path: docs/fe-oss-apis/overview.md
   commit: a7269d7607db343fb099dabf6d8fef47f4a2498c
@@ -137,6 +153,14 @@ Frontend OSS 提供直接调用的融合 kernel API；部分操作有自动管�
 
 采用前先确认 forward/backward、训练模式、dtype、head_dim、稀疏元数据与 determinism 的支持状态。先做相同稀疏模式的高精度参考，再比较收益。新模型的 kernel 可能仅支持部分架构或阶段；README 列出功能不等于 HCU 已适配或具备完整训练反向。
 
+## 当前 GLU 排列与 DSA 区间选择
+
+固定 `cce3d38a59f3` 的 Grouped SwiGLU 新增 `glu_layout`，默认仍为 `interleaved_32`；`gate_then_up` 明确表示 gate/up 各占一半，不能只重命名旧 buffer。该路线限 SM100/103 上指定 MXFP8 或 NVFP4、K-major 权重、tile N=256 及对应 BF16 C/输出精度，两个分支宽度必须满足对齐且不自动 padding。wrapper cache 纳入排列，JAX 当前拒绝 gate_then_up。forward 中间 C 和 checkpoint 权重须采用同一约定，backward 能否消费另行核对；新 forward 选项不等于整套训练默认迁移。
+
+DSA `IndexerTopK` 新 `has_starts=True` 在执行时要求同设备连续 INT32 `(n_rows,)` 的 `starts`；高层 wrapper 可为 strided starts 做 staging。每行区间为 `[starts[row], effective_end)`，上界仍受原 `next_n` 规则影响；索引返回原 score 列坐标，空/短区间有效前缀后填 -1/-inf。starts 的存在性进入编译/cache 身份，不能在已编译 plan 上随意增删；捕获后可更新其内容，但地址、输出/scratch 所有权和 stream 生命周期仍固定。
+
+当前官方入口为 [Operations overview](https://docs.nvidia.com/cudnn/latest/operations/overview) 与 [BSA](https://docs.nvidia.com/cudnn/latest/operations/sparse_attention/bsa)，本页旧官网 URL/哈希仅代表固定历史；新网页直读，不随提交复制整页。源码新增的 decode-only lazily imported kernel 只作发现入口，不由导出存在推断 HCU 支持或训练反向。
+
 ## 来源与版本复核
 
 - [nvidia-cudnn-frontend: docs/fe-oss-apis/overview.md](https://github.com/NVIDIA/cudnn-frontend/blob/a7269d7607db343fb099dabf6d8fef47f4a2498c/docs/fe-oss-apis/overview.md)
@@ -150,8 +174,8 @@ Frontend OSS 提供直接调用的融合 kernel API；部分操作有自动管�
 - [nvidia-cudnn-frontend: docs/fe-oss-apis/dsa.md](https://github.com/NVIDIA/cudnn-frontend/blob/a7269d7607db343fb099dabf6d8fef47f4a2498c/docs/fe-oss-apis/dsa.md)
 - [nvidia-cudnn-frontend: docs/fe-oss-apis/nsa.md](https://github.com/NVIDIA/cudnn-frontend/blob/a7269d7607db343fb099dabf6d8fef47f4a2498c/docs/fe-oss-apis/nsa.md)
 - [nvidia-cudnn-frontend: python/cudnn/block_sparse_attention/api.py](https://github.com/NVIDIA/cudnn-frontend/blob/f88a1ef2a35bc405967691dd798eb062298fcd9a/python/cudnn/block_sparse_attention/api.py)
-- [nvidia-cudnn-frontend-docs: open-kernels](https://docs.nvidia.com/cudnn/fe-oss-apis/overview)
-- [nvidia-cudnn-frontend-docs: sparse-attention](https://docs.nvidia.com/cudnn/fe-oss-apis/bsa)
+- [历史官网 open-kernels 固定证据](https://docs.nvidia.com/cudnn/fe-oss-apis/overview)
+- [历史官网 sparse-attention 固定证据](https://docs.nvidia.com/cudnn/fe-oss-apis/bsa)
 
 本文根据列出的固定源码和教程整理。官网内容指纹与 Git 提交分别记录；官网最新、源码分支、已发布 wheel 和实际 HCU 分支不是同一个版本。以上为源码/教程阅读与 HCU 适配建议，未在 HCU 上执行这些 NVIDIA 示例或宣称性能、loss 验证通过。更新时同时复核本页、同库总览、相关案例及 Skill。
 

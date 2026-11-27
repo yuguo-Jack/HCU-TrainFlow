@@ -10,10 +10,66 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: reviewed implementation chains and official guides; not all models, backends
   or HCU runtime qualification
 sources:
+- source: vllm-project-vllm
+  path: docs/training/weight_updates/README.md
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: a7b75e8b6d88fa70b7b08909c5cec2ec4320bf7f5822ae09948e64fa610fcff7
+- source: vllm-project-vllm
+  path: docs/training/weight_updates/direct_reload.md
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: ffc05f841f1b4dd05132baa176bfe46ffd7e80f4a2a861096d36a66d1909d15a
+- source: vllm-project-vllm
+  path: docs/training/weight_updates/layerwise.md
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: 8cf1441eaac0a2279850ad8eea747633a6a4662fe13d144c6ca0674957ce4384
+- source: vllm-project-vllm
+  path: docs/training/weight_updates/engines/nccl.md
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: 54432a63355c833d07f23493a756079871c059fd84383d7ae2e2555de528024b
+- source: vllm-project-vllm
+  path: vllm/model_executor/model_loader/reload/direct.py
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: 79e0cc1449976c9298b8934e9e96de6ed883725fce91ab1b27920fac3270ab55
+- source: vllm-project-vllm
+  path: vllm/model_executor/model_loader/reload/lifecycle.py
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: 01450291841ab9c933bc0ff7fa163189789d55d30ce03e22c9d75b545c237385
+- source: vllm-project-vllm
+  path: vllm/model_executor/model_loader/reload/plan.py
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: 384741336b70c279868f798bf5abb98d53856ced7559fbff8dfc5812e907028f
+- source: vllm-project-vllm
+  path: vllm/distributed/weight_transfer/nccl_engine.py
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: db3c6132721df19669ae084d6a861f044714c085a7228782ac6f510798b6afb7
+- source: vllm-project-vllm
+  path: vllm/distributed/weight_transfer/m2n_engine.py
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: 2378c1bb4854eeb9410a8b920dc1a917f70bbcd5ac869e2b86220f8b37bcab87
+- source: vllm-project-vllm
+  path: vllm/distributed/weight_transfer/sharded_rdt_engine.py
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: 8b7b0f514c02cbb0b7bad439922f5f26f594e3b7cf6ca62cddcc36c4aea59448
+- source: vllm-project-vllm
+  path: vllm/distributed/weight_transfer/sharded_rdt_trainer.py
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: cfaa005821b1f370d8edf79b7f8d64e2f70204b86e0cd0ea7a11bf805e38fe4b
+- source: vllm-project-vllm
+  path: vllm/v1/worker/gpu_worker.py
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: 24f8db8a5b24a398a3b53bbaa61049c7f6e86cb7ed0e3140796203e23ea84614
+- source: vllm-project-vllm
+  path: tests/model_executor/model_loader/test_reload_lifecycle.py
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: b5847e3163df57fb49c5296f443e6e7291ef5e8d33a698efeaf3c253d1ac02e6
+- source: vllm-project-vllm
+  path: tests/v1/worker/test_gpu_worker_weight_transfer.py
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: 38d6e747459d5603c2d4d5e3ecd03e8d3a65a6591c98276767e1bb122a9a3ebc
 - source: vllm-project-vllm
   path: docs/training/weight_transfer/README.md
   commit: 25e7c5728d834335288d080e1c36810fa111d4da
@@ -206,7 +262,7 @@ NCCL receive与sender broadcast须并发执行；控制RPC若等receiver完成�
 
 分区 source 的参数由各自 first owner 广播，transfer group 前部容纳这些 broadcaster（总是包括 rank0），随后才是推理 workers；其他 broadcaster 在别人的轮次也接收并丢弃数据，以维持 collective 顺序。每个 rank 所拥有参数必须共享同一 first owner，rank0 若拥有参数还须是其 first owner，初始化会拒绝不满足的声明。任一 broadcaster 中途失败可能使其余参与者持续阻塞，须核销并重建训练/推理传输状态，不能在原通信组盲目重发。
 
-NCCL receiver 按 target/draft 和 `src` 分别缓存参数列表。首轮、重新初始化后或 names/dtypes/shapes/顺序变化时必须发送完整列表；后续全空列表表示复用原缓存，首次为空并不验证成功加载了模型。trainer engine 以最近成功轮次 metadata 决定复用，手写 HTTP payload 须承担同一协议校验。
+NCCL receiver 按 target/draft 和 `src` 分别缓存参数列表。首轮、重新初始化后或 names/dtypes/shapes/顺序变化时必须发送完整列表；后续全空列表表示复用原缓存，首次为空并不验证成功加载了模型。`b7a65380bc03` 的 trainer 在准备不同 metadata 时先清发送缓存，在传输后、finish 前记录接收端实际持有的 metadata，避免失败轮后错误复用更旧的列表；它不代表该轮模型已成功提交。手写 HTTP payload 须承担同一协议校验。
 
 ## M2N：本地分片与直接落参的边界
 
@@ -234,13 +290,25 @@ Packed NCCL 在超过阈值后闭合 chunk，跨阈值 tensor 仍在本块；pac
 
 官方文档明确：update 失败可留下部分已加载参数，health 仍200，随后 finish 被拒绝。恢复生成前应从可信完整参数重新执行 start→全部 update→finish 并检查每个副本；不能继续半轮、只补最后一块或只写 version。GPU worker 还在 draft 更新期间处理共享的未量化 LM head 与量化副本，finish 后重新派生副本，失败时恢复相应 head 状态；target/draft、scale 和缓存需单独回归。
 
-worker 当前在 start 可能移动权重之前就登记 target/draft 的 incomplete 标记，只有该对象成功 finish 才清除；一次失败不能靠更新另一对象来核销。update 异常会结束活动会话并保留 incomplete，finish 异常则须区分 direct-reload 等路径，不能假设所有 backend 都已结束会话或都允许直接重试。临时 KV 借用在收尾释放不等于参数已恢复，成功 target finish 后还调用 on_target_weights_replaced 后处理 hook；失败后先核对实际状态，再决定完整重载或重建。
+worker 当前在 start 可能移动权重之前就登记 target/draft 的 incomplete 标记，只有该对象成功 finish 才清除；一次失败不能靠更新另一对象来核销。update 异常会结束活动会话并保留 incomplete；本轮 `b7a65380bc03` 的 finish 异常在所有模式都结束会话，不能继续沿历史 layerwise 路线就地重试 finish。临时 KV 借用在收尾释放不等于参数已恢复，成功 target finish 后还调用 on_target_weights_replaced 后处理 hook；失败后先核对实际状态，再决定完整重载或重建。
 
 暂停生成并处理在途请求→start→传输全部group→load/postprocess→finish(版本)→全部副本查证→恢复生成。`/update_weight_version`仅改标签不能代替装载；control回执、参数校验、固定prompt logits/logprob与样本policy版本共同构成证据。
 
 worker测试覆盖double-start、会话外update、rank-local payload选取、LoRA命名和委派；真实distributed测试再验证transport/collective，模型测试覆盖loader和quantization。可选backend缺package时保留skip，不把全局测试绿灯称该backend已验。
 
 OOM/卡住时分别量化export/gather、packing、发送、receive、load/postprocess与barrier，并记录per-layer bytes、峰值、model参数总量和网络数据量。接收端失败或controller timeout先核对原操作状态与每worker版本，保留失败证据，按可信checkpoint/version重建；不假定半轮更新具有整模型事务回滚。
+
+## 当前 direct 默认、完整性与文档分歧
+
+固定 `b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99` 的当前教程入口为 [weight_updates/README](https://github.com/vllm-project/vllm/blob/b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99/docs/training/weight_updates/README.md)，backend 说明位于其 `engines/` 子目录；旧 `weight_transfer` 引用保留历史身份。`VLLM_RELOAD_MODE=auto` 在 runtime weight-transfer 配置及准入条件满足时默认 direct，不满足则记录原因走 layerwise；实际模型以冷启动的 checkpoint-layout 记录决定 `reloads_directly(model)`，后续改环境变量不会补出该记录。RDT、offload、torchao 等另有拒绝条件，不按一个参数把活动模型切换路线。
+
+当前 [direct 教程](https://github.com/vllm-project/vllm/blob/b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99/docs/training/weight_updates/direct_reload.md) 列出显式 direct 支持若干 online quantization，而同提交 `reload/direct.py::_module_refusal` 仍对 `OnlineLinearBase` / `OnlineMoEMethodBase` 拒绝：显式 direct 抛错，auto 不建立 direct 记录。这项文档/源码分歧不作为已可用配方；以实际安装提交、模型量化类、冷启动日志与两轮 refit/post-load 数值验收确认。NCCL `use_load_plan` 也继续拒绝 online quantization，不能据教程表推断该组合放开。
+
+direct finish 检查本轮是否加载冷启动记录的参数，tied aliases 和明确 sleep-preserve 名称按实际参数身份处理；loader 返回 `None` 不报告 loaded names 时不执行完整性检查，dummy 冷启动后的首次更新只建立 required 集合，不能用“未报错”证明全量覆盖。绕过 `load_weights` 的 M2N/LoadPlan 直写调用 `mark_loaded`，规划 trace 本身不计为真实加载；consumer 仍须检查名字、分片、scale、全部副本与 logits。
+
+LoadPlan 现允许 loader 自己的元素级 `copy_` cast，接收端必须用 `copy_` 而不是按原 dtype 生拷 bytes。`load_planned` 批量持有源 tensor 至拷贝完成，流式 iterator 不可复用一块已被下一项覆盖的 buffer；批次阈值也不限制 fallback 列表的全部驻留。任何模式 finish 失败后都须新一轮完整更新或重建，历史 `a2915755bf1d` 的 layerwise 可重试状态说明仅适用于该版本。
+
+RDT 的 `_skip_layerwise_reload` 模块可在既有 host 存储直接写入，不能把 GPU leaf 的 materialize/量化时序套到它；相应 CPU-offloaded table 单测检查地址/loader 和多轮收尾。本轮 trainer 出错后不再等待仍阻塞的 RPC 线程，但线程/worker 可能继续，不能当作已取消数据面。新的 sparse_disk/Connex 仅作 [官方 backend 导航](https://github.com/vllm-project/vllm/blob/b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99/docs/training/weight_updates/README.md#available-backends)，未补称它们在 HCU 或任意 RL consumer 已验证。
 
 ## 固定证据与验证范围
 

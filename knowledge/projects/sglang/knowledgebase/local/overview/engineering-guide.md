@@ -10,10 +10,30 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: sgl-project-sglang
+  path: python/pyproject.toml
+  commit: b7b58a515355e17c1b019c16989f149f260bb3ca
+  sha256: 412faddbe2f1b5296a65c8e6a3f006aa0d31d7216dbb533602f313df7bfc7c99
+- source: sgl-project-sglang
+  path: python/sglang/srt/managers/scheduler_components/weight_updater.py
+  commit: b7b58a515355e17c1b019c16989f149f260bb3ca
+  sha256: ca53f1ea93c2c7695c0d33b9a5d5c221c3677097b1cd339faf79f59e29894097
+- source: sgl-project-sglang
+  path: python/sglang/srt/distributed/communication_op.py
+  commit: b7b58a515355e17c1b019c16989f149f260bb3ca
+  sha256: c979f66fec536cba513fe642e1aeb1bc35f35f074c029811eb30a56e449f759e
+- source: sgl-project-sglang
+  path: python/sglang/srt/weight_cache/ipc_loader.py
+  commit: b7b58a515355e17c1b019c16989f149f260bb3ca
+  sha256: a464f6a9399dc5e9d3944351e3222a058d5cf3cf1f59ee3b2d9aab08d3502c85
+- source: sgl-project-sglang
+  path: python/sglang/srt/weight_cache/transport.py
+  commit: b7b58a515355e17c1b019c16989f149f260bb3ca
+  sha256: 2aec9d5eddfb8271d2e846a389339a70d7a592c3d8fa6f27f0974049df5e7f2e
 - source: sgl-project-sglang
   path: README.md
   commit: fd19cfb660f42bd3ceb6df7598bd343572e30d2c
@@ -145,7 +165,7 @@ SGLang 为 RL 提供 rollout、evaluation 和训练后权重 refit，并管理�
 
 官方教程提供 pip/wheel、源码和容器路线；源码包入口位于 `python/`。只查 `sglang.__version__` 不能证明实际 kernel 与 fork 对应，需保存源码 SHA、wheel 标识和候选 backend 选择日志。内存 saver 启用后还需确认其实际 adapter，而不是只检查 flag 出现在 argv。安装不是本次 Wiki 阅读的前置要求。
 
-当前包声明 Python ≥3.11、Torch 2.14.1、Transformers 5.19.0、FlashInfer 0.7.2 和 sglang-kernel 0.4.10；本轮改动还涉及 humming-kernels 0.1.18、sgl-deep-gemm 0.2.5.post3 等依赖。它们描述官方固定树，不是 HCU 安装配方；不能只更新 Python 包而复用不匹配的扩展。`ServerArgs` 的 launch command、repr 与对外配置输出对 watermark secrets 做脱敏，保存 effective config 时区分可复现的非敏感字段与需按部署管理的密钥，不能把日志打印完整参数当成验证要求。
+本轮固定 `b7b58a515355` 的包声明 Python ≥3.11、Torch 2.14.1、Transformers 5.19.0、FlashInfer 0.7.4、sglang-kernel 0.4.11、humming-kernels 0.1.18、sgl-deep-ep 0.1.3 和 sgl-deep-gemm 0.2.9。它们描述官方固定树，不是 HCU 安装配方；不能只更新 Python 包而复用不匹配的扩展。`ServerArgs` 的 launch command、repr 与对外配置输出对 watermark secrets 做脱敏，保存 effective config 时区分可复现的非敏感字段与需按部署管理的密钥，不能把日志打印完整参数当成验证要求。
 
 `ServerArgs` 不再重导出 `Arg/NS/A`、`LoRARef`、`CudaGraphConfig` 等内部配置类型；外部 adapter 应从实际定义模块导入，不能依赖旧的偶然 re-export。旧 `--monokernel-backend amd|msa` 已弃用并映射到专用 AMD/NVIDIA 开关；kernel plugin 的实际设备路径仍需核对，不能将其名称直接改成 HCU 通用参数。
 
@@ -192,6 +212,12 @@ profile 分开排队、tokenization/CPU 调度、prefill、decode、传权和 sl
 ## HCU 使用前的独立核对
 
 本页介绍官方固定实现。HCU 模型专项线可能新增或撤回 DeepEP/量化/Graph/KV 保护与快路，不能从旧 HCU 案例推定当前支持，也不能从 guard 删除推定约束消失。安装时对照所选 HCU 源码的实际 AOT/HIP setup、依赖和扩展签名；README 或旧 `sgl-kernel` 路径与源码不一致时，先建立可验证的同一版本配方。权重更新会话、pause/retract/flush 和 torch-memory-saver 路径需在消费者与 HCU 分支一起复核。相关 HCU 仓与案例按需查询 HCU-Knowledge。
+
+## 当前权重、内存与控制组的适用边界
+
+本轮源码固定为 `b7b58a515355e17c1b019c16989f149f260bb3ca`；旧 `78b8523f77ea` 及更早证据保留历史范围。`end_weight_update` 现检查 fused checkpoint 权重是否只收到一半，并汇总实际控制组的业务错误；tensor payload 在选定 runner 之间只重建一次，未承载所选角色的 PP stage 不打开句柄。还需核对全部参数、target/draft、版本与新 logits，不能用 end 返回代替完整性验收。
+
+控制 barrier/all-gather 现通过 `control_request_*`：local control broadcast 使用 attention TP 与 CP 组，其余使用整个 TP 组，不能硬编码全 TP 同一步参与。它不取消 distributed/plugin 权重接口现有 `dp_size==1` 门禁。共享权重 loader 也区分 torch_ipc/vmm_fd 的存储寿命与 daemon 故障行为，release/resume 的 tag 记账改为各项成功后更新；详见两个专题。以上是固定源码/测试阅读，未运行上游或 HCU 训练依赖。
 
 ## 固定证据与验证范围
 

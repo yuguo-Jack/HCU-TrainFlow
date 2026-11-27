@@ -9,10 +9,26 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: nvidia-megatron-energon
+  path: docs/source/advanced/parallelism.md
+  commit: a3175bc4eb65d9abb4771e45114b3030515c4312
+  sha256: 25f7cf988b4a5862b70555a562daa2c6a9f996b5aeb845adddcf4fd230a4e6e2
+- source: nvidia-megatron-energon
+  path: docs/source/basic/save_restore.md
+  commit: a3175bc4eb65d9abb4771e45114b3030515c4312
+  sha256: 5b28c4ba89f310df017a6fba8b4b8d6d3de04791f40e178908205380a7dcca27
+- source: nvidia-megatron-energon
+  path: src/megatron/energon/task_encoder/base.py
+  commit: a3175bc4eb65d9abb4771e45114b3030515c4312
+  sha256: 708b0bf3d3c6be2e7ae160f1c8159a43a67345b07827310d7470198a7f789539
+- source: nvidia-megatron-energon
+  path: src/megatron/energon/loader.py
+  commit: a3175bc4eb65d9abb4771e45114b3030515c4312
+  sha256: 78ec6265e31c80e5505c27f0c024147c78ce5899136b65d7030afeee812ba029
 - source: nvidia-megatron-energon
   path: docs/source/basic/task_encoder.md
   commit: e33bbe768a4f7a629377a365c8af9a7b98b1219e
@@ -61,10 +77,14 @@ sources:
   path: src/megatron/energon/rng.py
   commit: 8ba04a3aa4200725a136258e00a6facf3bd15acd
   sha256: 23f5973dc29c5faaa6eb2f996e3e934a29fb6f7ef864310f4fa352e76469391a
-retrieved_on: '2026-11-18'
+retrieved_on: '2026-11-27'
 ---
 
 # Energon：TaskEncoder、Packing 与确定性重放
+
+## 线程 worker 的随机变换与虚拟 epoch
+
+当前 develop `a3175bc4` 的逻辑 worker 共享流由逻辑身份决定样本索引。线程中的可重复变换使用 `@stateless(restore_task_encoder_seeds=True)` 与 `self.rng`，不能把物理 worker ID 当数据身份。逻辑 worker 跨成员分摊输出时，旧的异常跳样路径有更严格的失败条件。修改 cook/编码前以相同样本 ID 对比 RNG、标签与最终 pack。新示例把训练虚拟 epoch 交给 savable loader 的 `epochize`，验证集的 `limit` 对照各自 loader 入口。
 
 ## 问题与收益
 

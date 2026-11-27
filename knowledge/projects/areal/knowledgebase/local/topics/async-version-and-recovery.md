@@ -10,9 +10,45 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: fixed delta and actual rollout/training/recovery consumer review; no HCU runtime validation
 sources:
+- source: inclusionai-areal
+  path: areal/engine/awex/frozen_draft.py
+  commit: d0e216f7a8bc3f794de45ea290325843443cae7e
+  sha256: 19620d0c1b7a8040f44b6f3820de48b6d006d089c1d1cf752af86de60ce1c509
+- source: inclusionai-areal
+  path: areal/engine/sglang_remote.py
+  commit: d0e216f7a8bc3f794de45ea290325843443cae7e
+  sha256: 0f88d703c46b3c4127a84e6c102026d01cbd3be69da3362d2cbd170ba7d46d8f
+- source: inclusionai-areal
+  path: areal/infra/utils/http.py
+  commit: d0e216f7a8bc3f794de45ea290325843443cae7e
+  sha256: c0918fc85d38a9a8076758a2776e80ec1c4c0e229d9a615063f5f9a32f27c1c7
+- source: inclusionai-areal
+  path: areal/infra/remote_inf_engine.py
+  commit: d0e216f7a8bc3f794de45ea290325843443cae7e
+  sha256: 1890b4ae2c339977f58780b3f74b16d5ba15a6476d87c7b95f56e081afb96945
+- source: inclusionai-areal
+  path: areal/v2/inference_service/router/client.py
+  commit: d0e216f7a8bc3f794de45ea290325843443cae7e
+  sha256: e798a97f3b64e67da44eabc4cbc252ca5d94507939ce5dc3e30fce9683a34d1e
+- source: inclusionai-areal
+  path: areal/infra/workflow_executor.py
+  commit: d0e216f7a8bc3f794de45ea290325843443cae7e
+  sha256: 0d346bccee7a6d857cb8a657d93b132d1dbbfce617cd3d0094da32fc72f5d0a8
+- source: inclusionai-areal
+  path: areal/infra/controller/rollout_controller.py
+  commit: d0e216f7a8bc3f794de45ea290325843443cae7e
+  sha256: d75c544ba6ee00d892b305202b090932648ee21de1e5372bc155a799caf4c19f
+- source: inclusionai-areal
+  path: areal/trainer/rl_trainer.py
+  commit: d0e216f7a8bc3f794de45ea290325843443cae7e
+  sha256: f12805a23acca7b877463d8dd2ec353d43c0103944fa061f983c7981e470a7c7
+- source: inclusionai-areal
+  path: areal/engine/awex/plugins/sglang_plugin.py
+  commit: d0e216f7a8bc3f794de45ea290325843443cae7e
+  sha256: dc983e0bcb2b19c3c447ed6c37cd62ecfc4cf27d81e5fdc326666f0dd5c01f1c
 - source: inclusionai-areal
   path: areal/infra/staleness_manager.py
   commit: 27879753c7611fee9a0af6e71a4f838db27b72a7
@@ -189,6 +225,20 @@ retrieved_on: '2026-11-18'
 ---
 
 # 异步 admission、版本和恢复
+
+## 2026-11-27：已确认终止、不确定请求和幂等提交
+
+固定 `d0e216f7a8bc3f794de45ea290325843443cae7e` 的 SGLangBackend 仅识别精确结构的 running-timeout 503，或响应 finish_reason 中同一 timeout，作为 ModelExecutionTimeoutError；泛化503、截断错误体与断连仍不能证明生成已停止。router 路径确认终止后以 aborted 释放 lease，再向上抛模型错误；已知调度前 context-length 400 以 GenerationRejectedError 释放 failed。其他400也可能来自调度后，不能一律标为未执行。
+
+无 router 的 arequest_with_retry 只允许首次 HTTP 尝试把该精确错误分类为终止；逻辑请求跨 pause/resubmit 保存 generation_errors，先有不确定尝试、随后才收到模型 timeout 时升为 RuntimeError。router 未确认终止的 generation 异常仍 fail_pool、关闭该本地 session；release 本身是同 lease 的幂等元数据操作，METADATA_UNCERTAIN 可用独立 HTTP session 再做一次有界 release，不能据此重试 generation。第二次 release 仍失败就保持失败关闭，不能减掉未知请求的所有权。
+
+WorkflowDispatcher 在 input/result 锁内登记 active task 与 callback，然后入队；同一 active task_id 且 callback 相同的提交重试直接返回，其余重复 ID 拒绝。callback 记录保留到结果消费/错误清理，避免 acknowledgement 丢失造成重复入队；这不是跨进程重启的 exactly-once 保证。RolloutController.destroy 对 gateway/dispatcher/callback cleanup 逐项收集错误，继续 worker destroy；trainer 构造/训练异常的 cleanup 不覆盖原错误。仍需确认远端真实退出，不能由 close 返回推断外部 Arena 作业已停。
+
+AWEX plugin 在释放包含 weights 的请求前捕获 frozen draft，KV-only 请求不触发该保存。FrozenDraftState 只为不与 target 共享 storage 的 draft 参数/buffer创建CPU副本；共享embedding/head必须接收新actor权重，不能恢复旧副本。resume后先验证同一tensor对象和storage地址，再原位copy回，保留已捕获图的地址；身份变化直接报错。新的 draft 保活与原 frozen visual cache 是不同状态，测量 sleep/offload 峰值时计入该副本，并对照下一轮 draft/target 概率；本页既有 v2 recover 不支持与 durable LATEST 约束没有被这些请求级修复放开。
+
+补充调用证据：[areal/engine/awex/frozen_draft.py](https://github.com/areal-project/AReaL/blob/d0e216f7a8bc3f794de45ea290325843443cae7e/areal/engine/awex/frozen_draft.py)。
+
+固定证据：[areal/engine/sglang_remote.py](https://github.com/areal-project/AReaL/blob/d0e216f7a8bc3f794de45ea290325843443cae7e/areal/engine/sglang_remote.py)、[areal/infra/utils/http.py](https://github.com/areal-project/AReaL/blob/d0e216f7a8bc3f794de45ea290325843443cae7e/areal/infra/utils/http.py)、[areal/infra/remote_inf_engine.py](https://github.com/areal-project/AReaL/blob/d0e216f7a8bc3f794de45ea290325843443cae7e/areal/infra/remote_inf_engine.py)、[areal/v2/inference_service/router/client.py](https://github.com/areal-project/AReaL/blob/d0e216f7a8bc3f794de45ea290325843443cae7e/areal/v2/inference_service/router/client.py)、[areal/infra/workflow_executor.py](https://github.com/areal-project/AReaL/blob/d0e216f7a8bc3f794de45ea290325843443cae7e/areal/infra/workflow_executor.py)、[areal/infra/controller/rollout_controller.py](https://github.com/areal-project/AReaL/blob/d0e216f7a8bc3f794de45ea290325843443cae7e/areal/infra/controller/rollout_controller.py)、[areal/trainer/rl_trainer.py](https://github.com/areal-project/AReaL/blob/d0e216f7a8bc3f794de45ea290325843443cae7e/areal/trainer/rl_trainer.py)、[areal/engine/awex/plugins/sglang_plugin.py](https://github.com/areal-project/AReaL/blob/d0e216f7a8bc3f794de45ea290325843443cae7e/areal/engine/awex/plugins/sglang_plugin.py)。本节为源码/文档阅读，未执行上游训练、设备传输或故障注入；下文历史机制保留各自的固定版本。
 
 ## 问题与链路
 

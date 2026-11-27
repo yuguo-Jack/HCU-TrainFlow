@@ -163,7 +163,7 @@ python scripts/validate_knowledge.py
 
 decisions 结构为 `{"pages":{PATH:DECISION},"workflows":{PATH:DECISION}}`。apply 再核对页哈希和最新采集版本，才写公共锁/基线，历史固定证据继续保留。PR 初始描述和最终代码不同必须明确记录。
 
-官网 apply 先将已登记路径的 HTML 与提取正文按内容哈希保存到 `knowledge/evidence/web/`，读回验字节，再维护 `knowledge/catalog/web-originals.json` 和固定锁；相同字节复用文件。既有带日期原件收据继续有效，历史记录不改写。正式知识所需的原件随仓共享，私有采集 Store 只承担更新过程记录。
+官网原件具备[材料声明要求的保留依据](../thirdparty/KNOWLEDGE-NOTICES.md)时，apply 先将已登记路径的 HTML 与提取正文按内容哈希保存到 `knowledge/evidence/web/`，读回验字节，再维护 `knowledge/catalog/web-originals.json` 和固定锁；相同字节复用文件。既有带日期原件收据继续有效，历史记录不改写。可共享的正式原件随仓保留，私有采集 Store 只承担更新过程记录。改版页面的全文共享依据尚未明确时，在关联作者页更新官网链接和原创说明，在维护回执登记 URL、指纹与范围。该轮延后网页原件 apply，已发布的固定网页原件作为历史证据继续可读。
 
 复核同时绑定同来源页面和已复核工作流的当前哈希。复核后修改正文、新增关联专题或修改工作流，会重新产生待复核项；上游内容不变也不会清掉这些项。删除来源标注而保留正文也需要明确复核。无变化的再次复核保留原哈希绑定，不能用空 decisions 绕过后来发生的编辑。PR 重采也检查关联作者页是否变化。staging 之后新增关联页需重新 staging，apply 之前再次改动则拒绝沿用旧回执。
 

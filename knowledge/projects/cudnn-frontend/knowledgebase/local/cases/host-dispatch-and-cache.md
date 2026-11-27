@@ -9,9 +9,21 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 retrieved_on: '2026-11-04'
 sources:
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/_pygraph.py
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: a5bd2a0ec7efab38d972c4d705b5d775f57ebb454e36ade74fe6e01651c2c378
+- source: nvidia-cudnn-frontend
+  path: include/cudnn_frontend/plans.h
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: 9123f8cbab83931ba75717c94b817ff9ae2af16f72089c2c834e38ef1d40a516
+- source: nvidia-cudnn-frontend
+  path: include/cudnn_frontend/graph_interface.h
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: 95d0ec9cc4a4bc088c2b801f27408c5621a91aca7b2c9ab98e89ab0a2b151307
 - source: nvidia-cudnn-frontend
   path: docs/utilities/framework_integration_performance.md
   commit: f88a1ef2a35bc405967691dd798eb062298fcd9a
@@ -82,6 +94,12 @@ FROST GEMM 的辅助张量现在保留原存储及逐 consumer 的逻辑 IndexMa
 当前 Python 执行入口新增有界的 ordered-binding 元数据缓存，缓存 schema 不保留调用方 buffer；它降低 host 包装成本，不能替调用方延长 tensor 寿命。backend direct population、retention NONE 和 Python plan 序列化分别减少不同阶段成本，准入和所有权也不同；按[Graph 生命周期](../topics/graph-and-plans.md#缓存与显存所有权)分别验证后再组合，不能用单次 warm-cache replay 替代冷启动或并发正确性。
 
 新官网同样区分 eager 包装时间、captured workload 的 replay GPU interval 与 profiler 的单 kernel 时间；CUDA event 的窗口可包含 host 提交空泡，Graph replay 仍包含图内调度，不是纯 kernel 指令时间。复用输出/variant pack 仍须按实际 device/stream/参数版本和消费者寿命验证，不能从来源单次微秒数字推导 HCU 固定开销。
+
+## 当前流、设备和数值请求也属于缓存身份
+
+`cce3d38a59f3` 不带显式 handle 的执行现使用 plan 设备上的调用方当前 Torch stream；带 handle 的 planning/JIT 与执行跟随其 GPU。比较 host 优化时须保留相同设备与流，不能把旧版默认0流的计时假设继续套用。`BATCH_INVARIANT` 数值请求还进入 graph key 并限定可用 Python plans，变更请求后不能复用普通 graph 的缓存；没有合格 plan 应失败。
+
+恢复的 C++ plan 现在可查询原配置，但 plan index、knobs、notes 与 workspace 仍是一组版本化身份。已有旧 recipe 不再准入时应重新规划；新 ragged batch-stride 例外不豁免实际地址/其他 stride 对齐。以上是接口/源码复核，未执行并发 GPU 或 HCU 性能验证。
 
 ## 来源与版本复核
 

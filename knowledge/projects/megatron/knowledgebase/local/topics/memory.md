@@ -10,10 +10,22 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: selected current source and consumer delta; historical pins retained; no
   upstream or HCU runtime validation
 sources:
+- source: nvidia-megatron-lm
+  path: docs/user-guide/features/fine_grained_activation_offloading.md
+  commit: f86099b85a41b45076c14f48258c466493aec9dc
+  sha256: 4e24a0098f0e6d78ad7735e474a0ef366562ee21660c93ef03de08f237f3d25a
+- source: nvidia-megatron-lm
+  path: megatron/core/transformer/transformer_config.py
+  commit: f86099b85a41b45076c14f48258c466493aec9dc
+  sha256: 9dba5cd0049b0c758931dd46b7d050b7a4b1983c7a50984ea01e2a96ed1454b4
+- source: nvidia-megatron-lm
+  path: megatron/core/full_cuda_graph.py
+  commit: f86099b85a41b45076c14f48258c466493aec9dc
+  sha256: 0f4890a513d034b2c9cd9e255b3eec65d61cfff74a39567cb935f3c8808350de
 - source: nvidia-megatron-lm
   path: docs/user-guide/features/dist_optimizer.md
   commit: 21334a44ede0b8497d1770d0b80bc115e777bd00
@@ -90,10 +102,16 @@ sources:
   path: megatron/training/config/training_config.py
   commit: 91260b59e815f0be44d625d75ba22cb8473e5981
   sha256: f33a17f7f4ac2e53b5e72566a10782481ff5483550cccc0984f3c2dc6480923f
-retrieved_on: '2026-11-04'
+retrieved_on: '2026-11-27'
 ---
 
 # Megatron 显存生命周期：状态分片、重算、offload与Paged Stash
+
+## ShortcutMoE norm 的 offload 与重放
+
+固定主线 `f86099b8` 将 `shortcut_post_norm` 纳入细粒度 activation offload。配置校验同时要求 ShortcutMoE 连接和已启用的 `moe_shortcut_post_norm`。selective `residual_stream` replay 持有该 post-norm 时，replay 所负责的 forward 会跳过这一项 offload，防止两边释放同一份 activation。测 HCU 包的实际 flags、重放 owner 与每阶段内存峰值后，再讨论是否启用。
+
+本分支教程也单列本地 full-iteration CUDA graph 的组合要求。细粒度 offload 进入这一图路径时，`fine_grained_offloading_max_inflight_offloads` 必须明确给出非负值。出现不支持组合时按已验证的 eager 路径复现，不沿用旧教程的 CUDA graph 通用结论。
 
 ## 2026-11-18：reload 分配流、图同步与独立池所有权
 

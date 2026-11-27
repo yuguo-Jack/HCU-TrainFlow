@@ -66,11 +66,11 @@ HCU-Knowledge 的 `te-fp8-state-and-recompute` 保留了这种版本差异：TE 
 
 ### 先发现当前工具
 
-用 `$hcu-knowledge-search` 查询项目 `dcu_probe` 的工程报告、`hcuprobe-hook-tensor-lifecycle` 和 `hcuprobe-cross-rank-first-diff`，再核对目标环境当前源码与入口。当前公开主源是 [HYGON-AI/hcu_probe-das 的 `26.2.0-dev@1cf9e496`](https://github.com/HYGON-AI/hcu_probe-das/tree/1cf9e49686a2d3f61aca42ef110fdd1ac9660ffa)：distribution 是 `hcu-probe`，包声明 `26.2.0+hcu.0.2.0`，import/CLI 为 `hcuprobe`，实现位于 `python/hcuprobe/`。这是查证起点，不是固定要求所有环境安装此版本；历史 `dcu_probe`/`msprobe` 命名、配置和目录不能混用。
+用 `$hcu-knowledge-search` 查询项目 `dcu_probe` 的工程报告、`hcuprobe-hook-tensor-lifecycle` 和 `hcuprobe-cross-rank-first-diff`，再核对目标环境当前源码与入口。本轮公开来源为 [HYGON-AI/hcu_probe-das 的 `26.2.0-dev@b7e35d42`](https://github.com/HYGON-AI/hcu_probe-das/tree/b7e35d421cf13d5554221ff191e613899d380f88)，其 pyproject 和 compare 包装器与此前 `1cf9e496` 对应文件字节一致。distribution 为 `hcu-probe`，包声明 `26.2.0+hcu.0.2.0`，import/CLI 为 `hcuprobe`，实现位于 `python/hcuprobe/`。安装以实际环境配套为准，历史 `dcu_probe`/`msprobe` 命名和文档中的旧示例按对应版本读取。
 
-该公开快照的 [CLI 入口](https://github.com/HYGON-AI/hcu_probe-das/blob/1cf9e49686a2d3f61aca42ef110fdd1ac9660ffa/python/hcuprobe/cli.py) 为 `hcuprobe.cli:main`，再转调正式分派；它只在导入阶段过滤一条 CANN 环境提示并恢复 logger，不能解释为 HCU 支持 Ascend 专属 mode 或所有错误已被处理。[compare 包装器](https://github.com/HYGON-AI/hcu_probe-das/blob/1cf9e49686a2d3f61aca42ef110fdd1ac9660ffa/python/hcuprobe/tools/compare.py) 已修复 `de68655e` 的 `hcu_probe.core...` 旧导入。`precheck` extra 现包含 ONNX/ONNX Runtime 等所需依赖；只按实际功能安装匹配项，`test` extra 里的其他后端不成为 HCU 必需依赖。源码 `_build_info.py` 是可被构建 hook 替换的占位模板，不能以其中 `26.0.0/unknown` 代替当前 wheel 元数据和源码身份。先核验目标制品，不自动安装仓内附带的其他 Agent Skill，也不因新增框架文档就认定训练、推理及所有后端均已通过。
+此前 `1cf9e496` 的 [CLI 入口](https://github.com/HYGON-AI/hcu_probe-das/blob/1cf9e49686a2d3f61aca42ef110fdd1ac9660ffa/python/hcuprobe/cli.py) 为 `hcuprobe.cli:main`，再转调正式分派；它只在导入阶段过滤一条 CANN 环境提示并恢复 logger，不能解释为 HCU 支持 Ascend 专属 mode 或所有错误已被处理。[compare 包装器](https://github.com/HYGON-AI/hcu_probe-das/blob/b7e35d421cf13d5554221ff191e613899d380f88/python/hcuprobe/tools/compare.py) 保持已修复的 `hcuprobe.core...` 导入。`precheck` extra 现包含 ONNX/ONNX Runtime 等所需依赖；只按实际功能安装匹配项，`test` extra 里的其他后端不成为 HCU 必需依赖。源码 `_build_info.py` 是可被构建 hook 替换的占位模板，不能以其中 `26.0.0/unknown` 代替当前 wheel 元数据和源码身份。先核验目标制品，不自动安装仓内附带的其他 Agent Skill，也不因新增框架文档就认定训练、推理及所有后端均已通过。
 
-内部 `b8dddb57debbe31fb9a0ba46f7429de9c28014a5` 现作为历史固定证据；已比对 debugger、hook、service、collector、compare 分派及首差调度的关键文件，与当前公开快照的 Git blob 相同，所以下述生命周期方法继续适用。这个文件级结论不扩大为全部后端、包装器或发行制品等价，安装、采集和跨 rank 定位仍需现场验收。
+内部 `b8dddb57debbe31fb9a0ba46f7429de9c28014a5` 作为历史固定证据。此前已将 debugger、hook、service、collector、compare 分派及首差调度的关键文件与公开 `1cf9e496` 比对，Git blob 相同，下述生命周期方法保留这一固定范围。后续部署仍检查实际调用与制品，安装、采集和跨 rank 定位分别验收。
 
 在实际采集环境确认包来源、Torch/HCU 兼容性以及：
 
@@ -100,7 +100,7 @@ debugger.step()  # 仅正常完成后推进；映射到真实 iteration/microbat
 
 多 microbatch、1F1B、重算、共享模块及多个模型实例需按实际调用序列接入，不能机械在每次 forward 后 `step()`。默认 hook 不保证自动捕获 optimizer 的全部 master/state；需要更新证据时显式保存更新前后状态，核对与参数 ID/分组对应。诊断 NaN 时可按当前 PyTorch 使用 `detect_anomaly` 覆盖前向及反向取栈，但它不保证捕获所有前向 Inf、通信错误和自定义实现；辅以明确边界的 finite/状态检查，不常驻性能运行。
 
-使用框架集成时，先核对 feature 注册、wrapper 的实际目标、返回值与步数推进者。当前公开 [Megatron dump 接口](https://github.com/HYGON-AI/hcu_probe-das/blob/1cf9e49686a2d3f61aca42ef110fdd1ac9660ffa/python/hcuprobe/integrations/megatron/dump.py) 在模型是列表时只向生命周期传入首项；PP/VP 多 chunk 不能由此推定全部覆盖。随仓 shim 会区分 HCU 与上游的 `train_step` 目标，装包也不会自动完成目标引擎的 feature 注册。monitor 集成对嵌套优化器采用手动 step 的约定，接入时须避免与自动 patch 重复推进。按目标源码验证实际命中、所有必需 chunk/反向与跳步记录；来源旧版模型的实测不代替当前引擎验收。
+使用框架集成时，先核对 feature 注册、wrapper 的实际目标、返回值与步数推进者。此前固定的 [Megatron dump 接口](https://github.com/HYGON-AI/hcu_probe-das/blob/1cf9e49686a2d3f61aca42ef110fdd1ac9660ffa/python/hcuprobe/integrations/megatron/dump.py) 在模型是列表时只向生命周期传入首项；PP/VP 多 chunk 不能由此推定全部覆盖。随仓 shim 会区分 HCU 与上游的 `train_step` 目标，装包也不会自动完成目标引擎的 feature 注册。monitor 集成对嵌套优化器采用手动 step 的约定，接入时须避免与自动 patch 重复推进。按目标源码验证实际命中、所有必需 chunk/反向与跳步记录；来源旧版模型的实测不代替当前引擎验收。
 
 ### 先小范围统计，再采实体张量
 

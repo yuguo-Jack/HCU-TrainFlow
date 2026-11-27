@@ -42,6 +42,19 @@ TraceLens 原生 Agent 的方法另按当前固定 HCU fork `22786b16d4297839279
 
 引用案例时同时保留原始实验范围和固定代码来源；新闻标题、摘要或一个代理的吞吐不能扩大为完整模型结论。训练 Graph/算子回放的输入、状态与归因边界见 [profiling](../profiling.md) 和 [模型内外对照](../../skills/hcu-train-analyze-and-optimize/references/operator-comparison.md)。
 
+## 本轮登记方法复核
+
+2026-11-27 按当前固定 SHA 复核实际改变的登记输入，沿现有作者页维护解释和适用边界，不创建逐 PR/评论副本：
+
+| 来源 | 当前固定版本与实际变化 | TrainFlow 消费规则 |
+|---|---|---|
+| Primus | [`30dd51aa`](https://github.com/AMD-AGI/Primus/tree/30dd51aa6de152d6fda0076aa34c6367bd917607)，48 条登记路径中 9 条变化；[工程总览](../../knowledge/projects/primus/knowledgebase/local/overview/engineering-guide.md)更新 v26.10、Muon 实际路径检测、投影校准/ceiling/headroom 和模型开关 | 镜像、release checkout、main 与父树 gitlink 分开固定；MI325X 带宽折减和理想上限不作为 HCU 常数；配方改变后重新对齐模型/工作量 |
+| TraceLens | [`5a5ff7aa`](https://github.com/AMD-AGI/TraceLens/tree/5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973)，19 条登记路径中 6 条变化；[工程总览](../../knowledge/projects/tracelens/knowledgebase/local/overview/engineering-guide.md)更新 RDNA measured/derived 校准与 FULL/PIECEWISE 匹配单位 | 原生测量失败、未知 idle、派生上限不能当有效校准；capture 关联保留启发式及缺口；现用 HCU fork 固定接口独立验收 |
+| Hyperloom | [`8d91002a`](https://github.com/AMD-AGI/Hyperloom/tree/8d91002a0e6a4d117a34c75bf7e24ef520b4b3ce)，8 条登记路径中 5 条变化；[工程总览](../../knowledge/projects/hyperloom/knowledgebase/local/overview/engineering-guide.md)更新 Analysis→lanes→按需 merge、移除 mode residence 及 `CYCLE_END` | 按实际任务分工，同卡测量排队；独立候选组合后重新测量，结算未完成状态；来源轮数、自动服务与安装策略不移植 |
+| BBuf | [`6df1927a`](https://github.com/BBuf/AI-Infra-Auto-Driven-SKILLS/tree/6df1927a0c7f6083a1a9b9183fa49ef93cf4f4de)，4 条登记入口与上轮字节相同 | profiler/incident/model-optimization 的既有边界继续适用，无需重复摘要 |
+
+GEAK 只对官方 [`cc68e008`](https://github.com/AMD-AGI/GEAK/tree/cc68e008773d536110dc5422a0411399034267df) 的 [profiler](https://github.com/AMD-AGI/GEAK/blob/cc68e008773d536110dc5422a0411399034267df/e2e_workflow/roles/profiler.md)、[runner 交接/结果检查函数](https://github.com/AMD-AGI/GEAK/blob/cc68e008773d536110dc5422a0411399034267df/interface/run_e2e.py)和[停滞协议](https://github.com/AMD-AGI/GEAK/blob/cc68e008773d536110dc5422a0411399034267df/kernel_workflow/knowledge/self_monitoring.md)做有界复核，没有纳入全仓抓取。profiler 新增 ATOM 多 rank trace 完整 manifest 要求，仍保持相同工作负载、初始轮先验复用和变更后重采；runner 的交接按 handoff 时间边界发现既有材料，结果倍率须与报告中的 baseline/final 配对一致。TrainFlow 保留原始 trace、真实训练 phase/rank 和主控复验，不能用文件存在、推理解析器选出的 rank0 或代理倍率证明完整训练覆盖。停滞协议与旧固定版本字节相同，固定轮数、1% 平台判定和每轮清编译缓存仍不作为训练默认。未运行这些上游工程或更改运行依赖。
+
 ## 与 HCU 知识连接
 
 通过 `$hcu-knowledge-search` 定位下列 ID；路径属于独立 HCU-Knowledge，不要求把内部材料复制到本公开工程。先读正文、原件与固定来源，再核对现场版本。
@@ -59,7 +72,7 @@ TraceLens 原生 Agent 的方法另按当前固定 HCU fork `22786b16d4297839279
 | `dcc-engineering-handbook`、`galaxy-engineering-handbook`、`triton-hcu-mls-pipeline-contract`、`tilelang-hcu-pass-ownership` | 前端/后端/runtime 与生成代码分别固定；同步所有权、memory scope、capture 限制与 launch ABI 变化会使旧证据失效，静态资源数字不替代计数器或硬件回归 |
 | `rocblas-kme-padding-contract` | 孔明e GEMM padding 案例；分析 GEMM 连同额外 copy/workspace，不能只量主矩阵指令 |
 
-以上联查入口保留 2026-11-04 的固定范围；后续维护使用已发布的 HCU-Knowledge `a3a5be59183d564e54897e8a653604be8c91d505`。本次重要边界包括 PrimusTurbo 经资格选择的 eager Deferred completion/lease，以及 MoonEP 发行同步入口的 `zero_copy=True`/`event=None`；接口的等待、回退和资源归属变化，会使原调度/重叠/独立回放证据失效，不能因报告仍能生成而直接复用。ID 以当前 KB 索引为准，缺项按标题/机制查找。历史实验保持原条件，具体接口检查仍落在优化 Skill 的[库接入](../../skills/hcu-train-analyze-and-optimize/references/hcu-library-integration.md)和[通信专项](../../skills/hcu-train-analyze-and-optimize/references/communication-optimization.md)，不在本页复制实现说明，也不把源码分析自动当作当前硬件的性能基线。
+以上联查入口保留原固定范围；2026-11-27 后续维护使用已独立发布的 HCU-Knowledge `dca86f567e148c40646f390a45999cb4cb272a3e`（v0.6.8）。重点包括 PrimusTurbo eager Deferred completion/lease、MoonEP 发行/实现契约及 Cluster Manager 恢复 owner 的新边界；包版本或 README 声称不能替代实际等待、错误传播和资源归属检查。接口变化会使原调度/重叠/独立回放证据失效，不能因报告仍能生成而直接复用。ID 以当前 KB 索引为准，缺项按标题/机制查找。历史实验保持原条件，具体接口检查仍落在优化 Skill 的[库接入](../../skills/hcu-train-analyze-and-optimize/references/hcu-library-integration.md)和[通信专项](../../skills/hcu-train-analyze-and-optimize/references/communication-optimization.md)，不在本页复制实现说明，也不把源码分析自动当作当前硬件的性能基线。
 
 ## 在现有流程中的位置
 
@@ -93,7 +106,7 @@ flowchart TD
 
 ### TraceLens 调用链核对
 
-2026-10-13 专项核对的固定源码为旧 Hyperloom fork `0425bde`、GEAK `c0c0e2a`，与前文通用方法的参考版本分别保留。它们并未要求每次执行全部 TraceLens 工具。旧 fork 已删除；该快照中的调用链仍保留历史身份，当前官方 `d79d7a7` 的相关模块已移入 `src/hyperloom/orchestrator/trace_analysis/`，不把旧路径当作当前入口。
+2026-10-13 专项核对的固定源码为旧 Hyperloom fork `0425bde`、GEAK `c0c0e2a`，与前文通用方法的参考版本分别保留。它们并未要求每次执行全部 TraceLens 工具。旧 fork 已删除；该快照中的调用链仍保留历史身份，当前官方 `8d91002a` 的相关模块已移入 `src/hyperloom/orchestrator/trace_analysis/`，不把旧路径当作当前入口。
 
 | 参考实现 | 实际采用的方法 | TrainFlow 的落点 |
 |---|---|---|

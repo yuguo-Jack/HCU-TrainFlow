@@ -10,9 +10,29 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-04'
+reviewed_on: '2026-11-27'
 coverage: selected mechanisms, recipes and tests at pinned official source; not every model/backend and no HCU runtime execution
 sources:
+- source: hiyouga-llama-factory
+  path: src/llamafactory/v1/plugins/trainer_plugins/distributed/interface.py
+  commit: aef9c06ff4e24839a282e70e1c8cac211a609814
+  sha256: f30db5e82e44b0b714c5d4b6096d2c785d7adc7f754852a10a29476b88acae64
+- source: hiyouga-llama-factory
+  path: src/llamafactory/v1/plugins/trainer_plugins/distributed/base.py
+  commit: aef9c06ff4e24839a282e70e1c8cac211a609814
+  sha256: e3f3d6f63455b61c802f98aa21032f1c26eae60cdb6c27112f9eccd87d55d7ce
+- source: hiyouga-llama-factory
+  path: src/llamafactory/v1/plugins/trainer_plugins/distributed/fsdpturbo/__init__.py
+  commit: aef9c06ff4e24839a282e70e1c8cac211a609814
+  sha256: 34986103dfdad228718a6568949d3c9841468d6e090e0397e9d0c37c9d637020
+- source: hiyouga-llama-factory
+  path: src/llamafactory/v1/plugins/trainer_plugins/distributed/fsdpturbo/gradients.py
+  commit: aef9c06ff4e24839a282e70e1c8cac211a609814
+  sha256: ab02fd0a1c4012017b27d291d74c40c8db1c62d2081bfed853f5a164a59dde71
+- source: hiyouga-llama-factory
+  path: src/llamafactory/v1/core/base_trainer.py
+  commit: aef9c06ff4e24839a282e70e1c8cac211a609814
+  sha256: 46d7297663accbdae75fadc16fbcdb16cfc1a6d0110e516972bb9e421b9b6149
 - source: hiyouga-llama-factory
   path: src/llamafactory/v1/trainers/sft_trainer.py
   commit: 702005ce5237ae10f3c572c3f7741ecfd1422fc9
@@ -52,6 +72,18 @@ sources:
 ---
 
 # LlamaFactory v1：Ulysses CP、token 归一化与 chunked linear-CE
+
+## 2026-11-27：先完成分布式梯度，再做 norm 与更新
+
+在 `aef9c06ff4e24839a282e70e1c8cac211a609814` 的 BaseTrainer.fit 中，非 DeepSpeed 路线于所有 microbatch backward 后，对已配置的 distributed plugin 显式调用 synchronize_gradients(model)，随后才由 FSDPTurbo clip 或其他分支的全局 DTensor norm 完成裁剪/step。异步或延后归约的 plugin 不能让本地 norm、optimizer 先读尚未完成的梯度；DeepSpeed 的 backward 边界仍由其 engine 处理，不额外调用该 plugin 同步。
+
+BaseDistributed.synchronize_gradients 默认无操作，由原 wrapper 保持梯度归约所有权；FSDPTurbo 的 override 进入自己的 gradients.synchronize_gradients。后者要求并行状态已初始化，CP>1 时将 dense 和 expert 参数分到各自 CP group，先 MAX 同步“哪些参数有梯度”，本地缺失但其他副本有梯度时补零，全组未用则保留 None；随后按最多32 MiB FP32通信块求 CP 平均并回写原梯度。clip_grad_norm_ 只对已同步梯度按 DP、EFSDP/EP 计算全局范数，不再重复加入 CP 副本。验证覆盖部分 rank 未用参数、两类 mesh、CPU offload 和累积窗口，不能由基础空方法推断所有 plugin 都执行了同一种 collective。
+
+本页固定的 shifted-target、CP sum/count、ChunkLoss 输出 hook 合同继续适用。新增验证是在相同完整 batch 下比较同步完成前后可见的梯度、全局 norm 和参数更新，覆盖 CP/DP 分组及累积尾窗口；源码出现 synchronize 调用不证明每一种插件和设备组合已经实测。
+
+补充调用证据：[src/llamafactory/v1/plugins/trainer_plugins/distributed/interface.py](https://github.com/hiyouga/LlamaFactory/blob/aef9c06ff4e24839a282e70e1c8cac211a609814/src/llamafactory/v1/plugins/trainer_plugins/distributed/interface.py)、[src/llamafactory/v1/plugins/trainer_plugins/distributed/base.py](https://github.com/hiyouga/LlamaFactory/blob/aef9c06ff4e24839a282e70e1c8cac211a609814/src/llamafactory/v1/plugins/trainer_plugins/distributed/base.py)、[src/llamafactory/v1/plugins/trainer_plugins/distributed/fsdpturbo/__init__.py](https://github.com/hiyouga/LlamaFactory/blob/aef9c06ff4e24839a282e70e1c8cac211a609814/src/llamafactory/v1/plugins/trainer_plugins/distributed/fsdpturbo/__init__.py)、[src/llamafactory/v1/plugins/trainer_plugins/distributed/fsdpturbo/gradients.py](https://github.com/hiyouga/LlamaFactory/blob/aef9c06ff4e24839a282e70e1c8cac211a609814/src/llamafactory/v1/plugins/trainer_plugins/distributed/fsdpturbo/gradients.py)。
+
+固定证据：[src/llamafactory/v1/core/base_trainer.py](https://github.com/hiyouga/LlamaFactory/blob/aef9c06ff4e24839a282e70e1c8cac211a609814/src/llamafactory/v1/core/base_trainer.py)。本节为源码/文档阅读，未执行上游训练、设备传输或故障注入；下文历史机制保留各自的固定版本。
 
 ## 问题与真实入口
 

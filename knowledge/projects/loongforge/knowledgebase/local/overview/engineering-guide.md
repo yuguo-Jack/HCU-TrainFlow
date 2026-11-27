@@ -10,10 +10,26 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: baidu-baige-loongforge
+  path: README.md
+  commit: c4e0a8690cd11b3b49d3ce59626163807709f485
+  sha256: 2ebf841de516164feb432aa9125124db25a345c2f6d95a55af7eb02c024c41d6
+- source: baidu-baige-loongforge
+  path: loongforge/train/parser.py
+  commit: c4e0a8690cd11b3b49d3ce59626163807709f485
+  sha256: a7f2754cc59930dee034906934a742878e40e39d99b04d1e8d8f728463fdf1f5
+- source: baidu-baige-loongforge
+  path: loongforge/embodied/train/trainers/base_trainer.py
+  commit: c4e0a8690cd11b3b49d3ce59626163807709f485
+  sha256: 56a1d29248e2eef04aa489dcf8b8188c4e9c4f10fd456b7b6494b6278ad229f0
+- source: baidu-loong-megatron
+  path: megatron/core/pipeline_parallel/schedules.py
+  commit: add0f922177e450efcaa411ef880456a09c8022d
+  sha256: 832a179323577b635d2b2dc6b84a8a9a2e6fb2ea8644e0da9403d8efcccb6b0d
 - source: baidu-baige-loongforge
   path: README.md
   commit: 042a68102395b9f4024d1a61084592c4c618371a
@@ -78,10 +94,16 @@ sources:
   path: loongforge/embodied/distributed/checkpoint.py
   commit: f42f0613034c140e98d056b63ce8a37c694d1f81
   sha256: b6bd1b8ef3f4a31672f873a673d112ce7b8f42270ba9c2a67c0b042a7ad06331
-retrieved_on: '2026-11-18'
+retrieved_on: '2026-11-27'
 ---
 
 # LoongForge：两类训练入口、DP 均衡、EP 重叠与状态恢复
+
+## 当前父仓与实际 Loong-Megatron 版本
+
+LoongForge master `c4e0a869` 的父树把 `third_party/Loong-Megatron` 锁到 `add0f922`。子仓只有登记的 ChunkPipe schedule 文件改变。1F1B 的邻 stage warmup 再次相差一个 microbatch，所有 rank 同加 `chunk_num_per_seq - 1`，稳态使用成对的 backward-send / forward-recv。不同步移动旧版本 warmup 公式、通信分支和测试，详见 [ChunkPipe 专题](../topics/loongforge-chunkpipe-variable-length.md)。[固定父树证据](../../../../../catalog/parent-links-20261127.json)
+
+Embodied 另外加入 DeepSpeed 专用 checkpoint 选择和训练状态恢复，仍由实际 backend 决定格式。恢复和最终导出的区别见 [异步 checkpoint 专题](../topics/loongforge-async-checkpoint.md)。
 
 ## 1. 定位与两条训练栈
 

@@ -9,10 +9,22 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: baidu-baige-loongforge
+  path: loongforge/embodied/distributed/checkpoint.py
+  commit: c4e0a8690cd11b3b49d3ce59626163807709f485
+  sha256: 37025db6066cd77d963b612d5001d05ce459abb7878e19bfc72b1b46b885e295
+- source: baidu-baige-loongforge
+  path: loongforge/embodied/train/trainers/base_trainer.py
+  commit: c4e0a8690cd11b3b49d3ce59626163807709f485
+  sha256: 56a1d29248e2eef04aa489dcf8b8188c4e9c4f10fd456b7b6494b6278ad229f0
+- source: baidu-baige-loongforge
+  path: loongforge/embodied/train/trainers/supervised/finetune_trainer.py
+  commit: c4e0a8690cd11b3b49d3ce59626163807709f485
+  sha256: 6bbbcb1b6db09798b43430bca69c531ce769da2c1cf99f1193b809de489048ed
 - source: baidu-baige-loongforge
   path: loongforge/embodied/distributed/checkpoint.py
   commit: 042a68102395b9f4024d1a61084592c4c618371a
@@ -57,10 +69,14 @@ sources:
   path: loongforge/embodied/distributed/checkpoint.py
   commit: f42f0613034c140e98d056b63ce8a37c694d1f81
   sha256: b6bd1b8ef3f4a31672f873a673d112ce7b8f42270ba9c2a67c0b042a7ad06331
-retrieved_on: '2026-11-18'
+retrieved_on: '2026-11-27'
 ---
 
 # LoongForge Torch-native：异步保存完成投票与 DCP 恢复
+
+## Embodied 的 DeepSpeed 与 DCP 恢复分支
+
+固定父仓 `c4e0a869` 的 Embodied BaseTrainer 在配置选择 DeepSpeed 时调用专用 latest-checkpoint 搜索和 `resume_deepspeed_checkpoint`。DeepSpeed 和 DCP 都要等分布式模型包装后再装载权重，其余格式继续各自的加载路径。Supervised finetune 的最终格式导出需要完整 DeepSpeed shards。关闭周期保存后若仍请求最终导出，trainer 会找已完成的当前 step 或先补一份 checkpoint。判断可恢复时核对 backend、step、shards、optimizer、dataloader 与 RNG。下文的 Future 投票与 Gloo 时序专指其 DCP 路线。
 
 ## 问题：文件写完仍被当作不可恢复
 

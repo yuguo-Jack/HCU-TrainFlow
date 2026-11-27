@@ -6,7 +6,13 @@
 
 工程用途与联动范围见[第三方工程说明](../THIRD_PARTY_NOTICES.md)，依赖获取方式见[第三方安装说明](README.md)。只登记链接或调用外部工程，不因此重复收录其 Wiki 或复制整套许可证。
 
-## 当前核对：2026-11-18
+## 2026-11-27 许可核对
+
+29 份登记的许可和通知按本轮固定版本比较。26 份字节一致，MindSpeed-LLM 根 LICENSE 与 cuDNN Frontend 两份第三方声明发生变化。MindSpeed-LLM 继续声明 Apache-2.0，当前版本删减了附加说明。cuDNN 新增 FlashInfer batch-invariant GEMM 与输入生成器的署名和许可。三份旧副本按哈希保留。核对依据和固定链接见 [本轮许可收据](../knowledge/catalog/license-review-20261127.json)。
+
+cuDNN 官网的 operations 入口与 Block Sparse Attention 已迁移。改版页面以官网链接和原创说明更新，历史网页快照保留其原身份。官网声明对全文复制单列条件。链接及采集指纹见 [维护记录](../knowledge/catalog/review-20261127.json)。[NVIDIA cuDNN Notices](https://docs.nvidia.com/cudnn/reference/notices/)
+
+## 2026-11-18 历史核对
 
 本次对照 24 个登记来源的实际采集版本，29 份既有仓库/文档专用许可副本中 25 份字节不变、4 份有变化，逐项固定 URL、旧/新 SHA 与历史副本见[许可复核收据](../knowledge/catalog/license-review-20261118.json)。MindSpeed 与 MindSpeed-LLM 当前根 LICENSE 已改变为 Apache-2.0 文本，相关源码版权头也有调整；旧混合声明精确副本继续保留，不能用当前根声明重写旧材料归属。cuDNN Frontend 新增 decode-row SwiGLU、FP8 projection 所用 CUTLASS/FlashInfer 来源链及第三方声明，当前完整副本与旧副本分别保留。
 
@@ -31,7 +37,7 @@ Hyperloom 后续来源切换为官方 `AMD-AGI/Hyperloom`，旧 fork 记录保�
 
 - [AMD-AGI/Primus / LICENSE](licenses/amd-agi-primus/LICENSE) · [fixed original](https://github.com/AMD-AGI/Primus/blob/ab8735564c4cc3bb7c0475146057eee8dae4c650/LICENSE)
 - [AMD-AGI/TraceLens / LICENSE](licenses/amd-agi-tracelens/LICENSE) · [fixed original](https://github.com/AMD-AGI/TraceLens/blob/c5da90ee7d59e49bf75e8602f0211da1f6dcd8b3/LICENSE)
-- [Ascend/MindSpeed-LLM / LICENSE](licenses/ascend-mindspeed-llm/LICENSE) · [fixed original](https://github.com/Ascend/MindSpeed-LLM/blob/90f862cd9459d5f5eb56d723b7b69f73c162a2c3/LICENSE)
+- [Ascend/MindSpeed-LLM / LICENSE](licenses/ascend-mindspeed-llm/LICENSE) · [fixed original](https://github.com/Ascend/MindSpeed-LLM/blob/224267cad7dc68045e13753017a75fa80ea7e8e0/LICENSE)
 - [Ascend/MindSpeed-LLM / docs/LICENSE](licenses/ascend-mindspeed-llm/docs/LICENSE) · [fixed original](https://github.com/Ascend/MindSpeed-LLM/blob/2fed626696175480ae1ab3342a94017301a25209/docs/LICENSE)
 - [Ascend/MindSpeed / LICENSE](licenses/ascend-mindspeed/LICENSE) · [fixed original](https://github.com/Ascend/MindSpeed/blob/30c1acb1e8bd96acbb3efe9ca52675d9877339ef/LICENSE)
 - [Ascend/MindSpeed / docs/LICENSE](licenses/ascend-mindspeed/docs/LICENSE) · [fixed original](https://github.com/Ascend/MindSpeed/blob/241431d43e02a89556d2d2b3eacc7e24448adee5/docs/LICENSE)
@@ -44,8 +50,8 @@ Hyperloom 后续来源切换为官方 `AMD-AGI/Hyperloom`，旧 fork 记录保�
 - [NVIDIA/cudnn-frontend / LICENSE-MIT.txt](licenses/nvidia-cudnn-frontend/LICENSE-MIT.txt) · [fixed original](https://github.com/NVIDIA/cudnn-frontend/blob/941078f2ce6aa0a45ac5813b81760a19c616732a/LICENSE-MIT.txt)
 - [NVIDIA/cudnn-frontend / LICENSE.txt](licenses/nvidia-cudnn-frontend/LICENSE.txt) · [fixed original](https://github.com/NVIDIA/cudnn-frontend/blob/941078f2ce6aa0a45ac5813b81760a19c616732a/LICENSE.txt)
 - [NVIDIA/cudnn-frontend / NOTICE](licenses/nvidia-cudnn-frontend/NOTICE) · [fixed original](https://github.com/NVIDIA/cudnn-frontend/blob/941078f2ce6aa0a45ac5813b81760a19c616732a/NOTICE)
-- [NVIDIA/cudnn-frontend / LICENSING.md](licenses/nvidia-cudnn-frontend/LICENSING.md) · [fixed original](https://github.com/NVIDIA/cudnn-frontend/blob/623ad8ff498acdaa860fbc8191d2afeaea90e400/LICENSING.md)
-- [NVIDIA/cudnn-frontend / THIRD_PARTY_LICENSES.txt](licenses/nvidia-cudnn-frontend/THIRD_PARTY_LICENSES.txt) · [fixed original](https://github.com/NVIDIA/cudnn-frontend/blob/623ad8ff498acdaa860fbc8191d2afeaea90e400/THIRD_PARTY_LICENSES.txt)
+- [NVIDIA/cudnn-frontend / LICENSING.md](licenses/nvidia-cudnn-frontend/LICENSING.md) · [fixed original](https://github.com/NVIDIA/cudnn-frontend/blob/cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd/LICENSING.md)
+- [NVIDIA/cudnn-frontend / THIRD_PARTY_LICENSES.txt](licenses/nvidia-cudnn-frontend/THIRD_PARTY_LICENSES.txt) · [fixed original](https://github.com/NVIDIA/cudnn-frontend/blob/cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd/THIRD_PARTY_LICENSES.txt)
 - [NVIDIA/Megatron-Energon / LICENSE](licenses/nvidia-megatron-energon/LICENSE) · [fixed original](https://github.com/NVIDIA/Megatron-Energon/blob/accdabc3983843665a34cd1578c0e82d2403e3a9/LICENSE)
 - [NVIDIA/Megatron-LM / LICENSE](licenses/nvidia-megatron-lm/LICENSE) · [fixed original](https://github.com/NVIDIA/Megatron-LM/blob/e30d863a6d82a3c45f2d71355dc73fbf5610967b/LICENSE)
 - [NVIDIA-NeMo/Megatron-Bridge / LICENSE](licenses/nvidia-nemo-megatron-bridge/LICENSE) · [fixed original](https://github.com/NVIDIA-NeMo/Megatron-Bridge/blob/53681c1aa264b54a1afa320830738382ee2a44f4/LICENSE)
@@ -82,7 +88,7 @@ HCU TraceLens 是当前集成依赖，其实际版本见 [manifest.json](manifes
 
 ## 5. 未观察到顶层许可的来源
 
-[BBuf/AI-Infra-Auto-Driven-SKILLS](https://github.com/BBuf/AI-Infra-Auto-Driven-SKILLS/tree/371dee04ee30ed918b240823b2a12c139d1a67fa) 在本次登记树中仍未发现顶层 LICENSE/NOTICE；[此前固定来源](https://github.com/BBuf/AI-Infra-Auto-Driven-SKILLS/tree/154cc565d0374746442bac17bd69368b888f4775) 同样如此。这是对具体清单的观察，不推断作者放弃权利或所有文件均无单独声明。保留归属不授予新的许可，扩大材料使用范围前须确认适用依据。
+[BBuf/AI-Infra-Auto-Driven-SKILLS](https://github.com/BBuf/AI-Infra-Auto-Driven-SKILLS/tree/371dee04ee30ed918b240823b2a12c139d1a67fa) 在 2026-11-27 固定树 `6df1927a0c7f6083a1a9b9183fa49ef93cf4f4de` 中仍未发现顶层 LICENSE/NOTICE；[此前固定来源](https://github.com/BBuf/AI-Infra-Auto-Driven-SKILLS/tree/154cc565d0374746442bac17bd69368b888f4775) 同样如此。这是对具体清单的观察，不推断作者放弃权利或所有文件均无单独声明。保留归属不授予新的许可，扩大材料使用范围前须确认适用依据。
 
 ## 6. 后续维护规则
 

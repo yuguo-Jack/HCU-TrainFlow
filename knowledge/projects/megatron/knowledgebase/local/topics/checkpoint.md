@@ -10,10 +10,22 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: selected current source and consumer delta; historical pins retained; no
   upstream or HCU runtime validation
 sources:
+- source: nvidia-megatron-lm
+  path: docs/user-guide/features/dist_optimizer.md
+  commit: f86099b85a41b45076c14f48258c466493aec9dc
+  sha256: 9a2d9e16b5d6eb8acb401a9cf686e36ae781c09815cbd33788ad275871a1854f
+- source: nvidia-megatron-lm
+  path: megatron/core/optimizer/distrib_optimizer.py
+  commit: f86099b85a41b45076c14f48258c466493aec9dc
+  sha256: 29da0ca5f0c509ba90e458d58650adf185200a3f21d5f2cef7e034b4855740fe
+- source: nvidia-megatron-lm
+  path: tests/unit_tests/test_checkpointing.py
+  commit: f86099b85a41b45076c14f48258c466493aec9dc
+  sha256: b94c8def6e54a91a8fe6f5a5c65e23a622b3f18dd6aeb986acdcfce7198d0335
 - source: nvidia-megatron-lm
   path: megatron/core/dist_checkpointing/serialization.py
   commit: 21334a44ede0b8497d1770d0b80bc115e777bd00
@@ -94,10 +106,16 @@ sources:
   path: tests/unit_tests/training/test_glu_checkpoint_loading_numerics.py
   commit: 91260b59e815f0be44d625d75ba22cb8473e5981
   sha256: 7b89270a7f78777216f76ecb89cde0a8fcbd353c7992093a5a19e42b87fb6c71
-retrieved_on: '2026-11-04'
+retrieved_on: '2026-11-27'
 ---
 
 # Megatron checkpoint：分片、异步完成、数值状态与恢复
+
+## 当前主线的混合 dtype optimizer 恢复
+
+固定主线 `f86099b8` 的分布式 optimizer 按主参数组索引查 checkpoint。组内先排原生 FP32 shard，再排低精度参数的 master shard，顺序可以与 param/grad buffer 不同。可按 DP 重分片的 checkpoint 保留 bucket 内部对齐空洞，但不写入仅用于整除 DP rank 的尾部 padding。对照 optimizer 平铺/恢复代码时应一起检查参数名、模型 dtype、moment 归属与 bucket 实际区间。
+
+上游 PR #7336 修正索引映射。旧版混合 dtype 参数组保存的 optimizer state 可能已写给错误参数，当前 loader 不会修复旧数据。存在这一版本组合时先单独核对关键参数与每项 optimizer 状态，再比较恢复后首步 loss、LR 和参数更新。把无法核实的 checkpoint 当作新初始化或权重迁移时，应明确重建 optimizer 状态并单列基线。
 
 ## 2026-11-18：保存策略、配置优先级与异步门槛
 

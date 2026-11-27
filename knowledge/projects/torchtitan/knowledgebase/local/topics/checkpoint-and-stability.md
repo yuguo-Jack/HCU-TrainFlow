@@ -9,11 +9,31 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
-retrieved_on: '2026-11-18'
+reviewed_on: '2026-11-27'
+retrieved_on: '2026-11-27'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
 sources:
+- source: pytorch-torchtitan
+  path: torchtitan/components/checkpointer/README.md
+  commit: f432f8c575d40e7e90da2ff3fabb20dd8e58b5e9
+  sha256: 7a51d8e30cb85df05def658a2da4b884ef97e7e16a0ee1131223060d6e79f37d
+- source: pytorch-torchtitan
+  path: torchtitan/components/checkpointer/base.py
+  commit: f432f8c575d40e7e90da2ff3fabb20dd8e58b5e9
+  sha256: 4eaab0465831a033443fb036933a5783f8b00cdc3052c89d657c00743284b713
+- source: pytorch-torchtitan
+  path: torchtitan/components/checkpointer/torch_checkpointing.py
+  commit: f432f8c575d40e7e90da2ff3fabb20dd8e58b5e9
+  sha256: 2d5fd175c668204ce5025649864334ed4a93f77e4c622b04338042d85fb96970
+- source: pytorch-torchtitan
+  path: torchtitan/components/optim/BF16_OPTIMIZER_STATES.md
+  commit: f432f8c575d40e7e90da2ff3fabb20dd8e58b5e9
+  sha256: 0c2279597dfb6b91e2372c3e29d65f88a80a325feaab50281365b57363f03864
+- source: pytorch-torchtitan
+  path: torchtitan/components/optim/optimizer.py
+  commit: f432f8c575d40e7e90da2ff3fabb20dd8e58b5e9
+  sha256: 5f11b767ab59bd787454e683a3d7b20847ae2f2e3bcfda4440a8e93fe3de848d
 - source: pytorch-torchtitan
   path: torchtitan/components/checkpointer/README.md
   commit: 485c065cb248863bf2e2c65588becd6d7a8bcf83
@@ -72,6 +92,12 @@ sources:
   sha256: 13f48f0ed2b0a6b422000979b5463895c5e474f621932e5ffe24cf9eef9f5592
 ---
 # TorchTitan Checkpoint、恢复语义与长稳训练
+
+## 当前 checkpoint 后端与 BF16 moments 恢复
+
+固定主线 `f432f8c5` 的 DCP manager 支持全部三种 async mode，TorchCheckpointingManager 支持 `disabled` 和 `async_with_pinned_mem`。Hugging Face 的 DCP storage 要使用本地路径。恢复 EMA 时要核对 checkpoint 实际交付的 state 集合，并记录重建或卸载后的 VRAM 与 host 峰值。
+
+开启 BF16 optimizer moments 后，resume 使用同一个 `moment_dtype`。实现先创建对应 dtype 的 moments，再由 DCP 写入，加载 optimizer 状态时使用 `torch.optim.preserve_state_dtype_on_load()`，`step` 仍沿用 PyTorch 自己的 dtype/device 规则。跨 moment dtype 的 save/load 尚无支持。恢复验收同时检查 moment dtype、学习率、数据游标和第一步更新，独立于导出模型可否加载。
 
 ## 恢复与导出必须区分
 

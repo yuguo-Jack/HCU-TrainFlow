@@ -39,18 +39,18 @@ Triton/TileLang 的前端选项、流水 pass 和后端工具链须作为同一�
 | --- | --- |
 | [RCCL](http://42.228.13.241:20080/dcutoolkit/deeplearing/rccl) | `develop` 为集成线；collective 调度、拓扑、transport、设备侧通信归此仓。directRS/XDP/p2p 专项须单独确认是否合入 |
 | [rccl-test](http://42.228.13.241:20080/dcutoolkit/driverruntime/rccl-test) | `dtk-26.04.2` 测试集成线；负责复现与计时/正确性测试，不是通信算法库。AMD RCCL 仅作上游参考 |
-| [Transformer Engine](http://42.228.13.241:10068/dcutoolkit/deeplearing/TransformerEngine) | HCU `release_v2.16` 配套线与 `main`；模块、低精度状态、融合及接口归此仓。公开同名仓须确认确有 HCU 后端 |
+| [Transformer Engine 内部](http://42.228.13.241:10068/dcutoolkit/deeplearing/TransformerEngine) / [HCU 2.19](https://github.com/HYGON-AI/TransformerEngine-das/tree/10eab2bd4065bb0b87af83de8d85c171d48c8a57) | 内部 `release_v2.16`、`main` 与独立 `release_v2.19` 分别核对。2.19 的固定 README 要求 DTK≥26.10、PyTorch≥2.11；按实际架构、HIP/GEMM 构建选项及制品验证模块与接口 |
 | [Flash-Train](https://github.com/HYGON-AI/flash-train) | `develop` 综合入口；优先复用训练融合算子，没有适用实现的通用 HIP 算子默认交这里 |
 | [AITER](http://42.228.13.241:10068/dcutoolkit/deeplearing/aiter) | 内部 `main` 为当前 HCU 综合入口；通信、量化与融合分别核对 Python/native、组状态和消费者，不用 AMD 同名接口替代 |
 | [Primus Turbo](http://42.228.13.241:10068/dcutoolkit/deeplearing/Primus-Turbo) | `wyf-main` 为综合 HCU 线，`perf/hygon-megamoe-asm-final` 是专项；自有算子/backend 归这里，并核对 Primus patch、CK/hipBLASLt/AICC 依赖 |
 | [rocSHMEM](https://github.com/HYGON-AI/rocSHMEM-das) | `develop`；设备侧单边通信、heap、provider/SHCA 与内存可见性。消费者实际 gitlink 优先于该分支 HEAD |
-| [DeepEP](http://42.228.13.241:10068/dcutoolkit/deeplearing/DeepEP) | 当前大库选定内部 `main@1be01550`；`develop`、普通构建材料的 `ci-release` 与实际部署版本分别核对。[公开仓](https://github.com/HYGON-AI/DeepEP-das)及旧专项不直接替代当前内部能力；cached scatter、路由截断与权重梯度见[通信契约](communication-optimization.md#11-数值协议与后端策略必须一起核对) |
+| [DeepEP](http://42.228.13.241:10068/dcutoolkit/deeplearing/DeepEP) | 本轮大库登记 `ci-release@70d2b230`；历史 `main@1be01550` 的 cached scatter 与实际部署版本分别核对。[公开仓](https://github.com/HYGON-AI/DeepEP-das)及旧专项各自保留用途。新接收回调与事件、stream/buffer 生命周期见[通信契约](communication-optimization.md#11-数值协议与后端策略必须一起核对) |
 | [UCCL](http://42.228.13.241:10068/dcutoolkit/deeplearing/uccl) | `main`；分别确认 `collective/`、`p2p/`、`ep/`。不能把整个仓当单一 RCCL 替换库 |
 | [UltraEP 内部](http://42.228.13.241:10068/dcutoolkit/deeplearing/ultraep) / [公开](https://github.com/HYGON-AI/UltraEP-das) | 当前内部 `develop` 有公开 `main` 未含的 HIP placement 保护、MLX5 构建及父锁变化；按实际功能选择，不能继续视作只有许可/CI差异 |
 | [MoonEP](http://42.228.13.241:10068/dcutoolkit/deeplearing/MoonEP) | `develop`，`master` 仅历史初始化；按实际版本检查 dispatch/combine、G1、同步和单/多节点支持 |
 | [MORI](http://42.228.13.241:10068/dcutoolkit/deeplearing/mori) | `dcu-mori-ep-internodev1ll`；MORI EP、MORI-SHMEM 和独立 morishmem 源不能互相代替 |
 | [rocBLAS](http://42.228.13.241:20080/dcutoolkit/mathlibs/rocblas) / [hipBLASLt](http://42.228.13.241:20080/dcutoolkit/mathlibs/hipblaslt) | 前者 `dtk-26.10.1`，后者 `chitu-develop-bw-nmz` 与对应发版线；先分析真实 bench 命令和 tune 需求，再决定算法/dispatch 修复 |
-| [MIOpen](http://42.228.13.241:20080/dcutoolkit/deeplearing/miopen) | `develop` 综合线，当前观察 `592d0c39b4d5`；卷积及其他算子的 solver/选优/融合归此仓。公开 FindMode、handle tuning policy、cached solution 与 workspace 范围的不同契约按[数学库指南](math-library-tuning.md)联查 |
+| [MIOpen](http://42.228.13.241:20080/dcutoolkit/deeplearing/miopen) | `develop@271b4ad0` 的 CMake 版本为 2.20；RNN Find 的预热与采样变化单独核对。历史卷积 FindMode、handle policy、cached solution 与 workspace 契约见[数学库指南](math-library-tuning.md) |
 | [DeepGEMM 内部](http://42.228.13.241:10068/dcutoolkit/deeplearing/deepgemm) / [公开](https://github.com/HYGON-AI/deepgemm-das) | 内部 `develop` 当前实质领先；公开 `develop` 与 yuguo-Jack `supernode` 专项独立，不按相同包名混用布局、完成信号或测试证据 |
 | [LightOP](https://github.com/HYGON-AI/lightop) | 公开 `master` 为主入口，内部 `lightop-dev` 另有维护范围；按分类 API、实际扩展与运行资源核对，旧目录和公开 open PR 不作为当前安装合同 |
 | [DCC](http://42.228.13.241:20080/dcutoolkit/driverruntime/llvm-project) / [AICC](http://42.228.13.241:10068/dcutoolkit/deeplearing/aicc/llvm-project) | DCC `develop-6.0.0` 是 DTK HIP 编译器体系；AICC `dtk-llvm-6.3.3` / `dtk-llvm-7.2.1` 是独立 AI 编译器，不因同名 llvm-project 混用 |
@@ -69,6 +69,8 @@ CK、Flux、PyTorch/Inductor 等未在表中逐一列出的真实依赖也可按
 接入 Primus Turbo 等自定义 autograd 时，追到原 Parameter 的属性、每次 backward 的写入和 DDP hook。当前 `06354e0a5aedeac45c5d67fe9ab84cc86cb4ab25` 的 MegaMoE FP32 路径既可产生独立 dW 后加到 `main_grad`，也可由已准入 native 路径直接写当前 sink；`_finish_wgrad` 核对同一存储后跳过第二次 add，再设置 `grad_added_to_main_grad` 并返回匹配 dummy。`main_grad` 须与权重同 shape/同设备、FP32 且不需梯度；直写另需 contiguous、policy 对齐和形状资格，不满足时保留独立 dW 路径。该标志不能被解释成整次迭代只累加一次。覆盖非零初始梯度、多 microbatch、重复 backward、iteration reset 和 zero-out，证明每次 backward 恰好累计一次；hook、optimizer 和 checkpoint 消费前仍须确认写入完成。不能把某个模型/profile 的资格推广到其他路径。编译或 autotune 可能实际执行带副作用的 kernel，冷/热缓存都要验证，避免首轮额外更新。
 
 prepared Graph 还须按目标库的公开 workspace 协议准备和释放；普通 eager 中的 host 容量计划不会因存在 Graph API 就消失。当前 Primus Turbo 的受限 prepared 路径要求相同 rank 配置、稳定地址和 source owner，raw whole-step replay 不会重新执行 host DDP hook，须用对应 replay 入口恢复标记。保留源、重入、partial/backward-only capture、main_grad sink 与独立 wgrad stream 分别验收，关闭前确认所有消费者结束。CK 直接实例的完整 CU 要求与通信预留 CU 不能未经核验叠加；不满足时回到已支持 provider。
+
+自适应执行路线还须核对切换边界。Primus Turbo `wyf-main@32da8f10` 在各 rank 同步模式决定，仍存活的 saved forward 会阻止模式切换；权重快照和 workload key 也参与选择。保留相同模型、路由及权重代次，先确认决策日志和真实 backend，再验梯度、显存和整步收益。固定入口见[自适应控制实现](http://42.228.13.241:10068/dcutoolkit/deeplearing/Primus-Turbo/-/blob/32da8f10566d9307acb25b57ea08b6f62b8bbeaf/primus_turbo/pytorch/hygon/megamoe_adaptive.py)。
 
 eager 延迟 source read 与 prepared Graph 分开检查。Primus Turbo `d661bb371b86253d98ed9e1d4bd3613f8c4b9272` 的 [SourceReadFence](http://42.228.13.241:10068/dcutoolkit/deeplearing/Primus-Turbo/-/blob/d661bb371b86253d98ed9e1d4bd3613f8c4b9272/primus_turbo/pytorch/hygon/megamoe_read_fence.py) 只服务 execution profile 准入的 eager Deferred 路线；capture/Graph 仍用 Inline。native enqueue 后立即 commit ticket，保留 IPC 原分配、Tensor 与 planner 状态，直到真正复用 source/state 时在当前 stream join completion；显式回收或切换 owner/模式前先 drain。Python 返回、Tensor 仍在或 allocator 的 stream 跟踪都不能单独证明 raw IPC 可释放。准备失败时尚可走未省略 tail 的原路线；已发起 side barrier 后失败含糊时 poison 并保留 lease，不能补第二个 barrier 或重跑写入。native 错误只有 CPU `unwind_status==1` 证明安全 tail 已建立，取消路径仍须同步 origin stream 后才释放 ticket，并清零已消费信号；无证明则保留资源、停止该 workspace 复用并交诊断。队列上限与最旧项等待也计入稳态成本。上述是固定源码及测试设计审阅，未在此执行上游或设备验收。
 

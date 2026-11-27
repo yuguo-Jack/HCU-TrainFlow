@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-04'
+reviewed_on: '2026-11-27'
 coverage: frozen source delta and consumer review; unchanged files rechecked; no HCU runtime validation
 sources:
 - source: ascend-mindspeed
@@ -73,6 +73,15 @@ retrieved_on: '2026-11-04'
 ---
 
 # MindSpeed 与 MindSpeed-LLM：特性底座、模型训练和恢复
+
+## 2026-11-27：安装镜像说明对齐 26.2 配套
+
+独立 Core `3f2fb3701ea26507b739ee4c8ae5f04aea7fa556` 与 LLM `224267cad7dc68045e13753017a75fa80ea7e8e0` 的本次登记增量仅在安装文档。镜像推荐从26.1更新到 Core=26.2.0_core_r0.12.1、LLM=26.2.0，CANN9.2.0、TorchNPU26.2.0（镜像 torch_npu2.10.0.post7）、Python3.12；LLM另列 Triton-Ascend3.6.0，并按950/A3/A2和OS区分。与既有 release notes 的26.2配套方向一致，不能继续把旧26.1镜像例子称为当前推荐。
+
+这是 Ascend 版本的镜像文档推进。实际子模块 gitlink、CP/MoE/HA/replica optimizer 的本轮登记字节未变，保留其原固定证据与限制，不把独立 Core HEAD 替换为 LLM 实际依赖，也不据镜像推荐改变 HCU 环境或宣称新增容错覆盖。
+
+固定证据：[docs/en/user-guide/install_guide.md](https://github.com/Ascend/MindSpeed/blob/3f2fb3701ea26507b739ee4c8ae5f04aea7fa556/docs/en/user-guide/install_guide.md)、[docs/en/pytorch/training/install_guide.md](https://github.com/Ascend/MindSpeed-LLM/blob/224267cad7dc68045e13753017a75fa80ea7e8e0/docs/en/pytorch/training/install_guide.md)。本节为源码/文档阅读，未执行上游训练、设备传输或故障注入；下文历史机制保留各自的固定版本。
+
 
 ## 1. 两个实际工程与职责边界
 

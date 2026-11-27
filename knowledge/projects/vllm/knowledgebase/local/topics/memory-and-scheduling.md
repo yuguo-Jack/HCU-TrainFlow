@@ -10,10 +10,38 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: reviewed implementation chains and official guides; not all models, backends
   or HCU runtime qualification
 sources:
+- source: vllm-project-vllm
+  path: docs/features/sleep_mode.md
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: a1df1758ab6e678083f4d4f5f6f04fcbd05b2bec395b247a3586ef40d8deaa58
+- source: vllm-project-vllm
+  path: docs/design/hybrid_kv_cache_manager.md
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: 050fc242900d2980338072f34c2a8323c52767056cb44b7b879a96ec4f8d9e20
+- source: vllm-project-vllm
+  path: vllm/model_executor/model_loader/base_loader.py
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: 3139ad5e6e5b0acdc0e0e789fe9a6198af7832d6f165cba6a160fc62f630e394
+- source: vllm-project-vllm
+  path: vllm/device_allocator/sleep_mode_backend.py
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: ca17820dd119a60927b8e62a89ade7fb758810356a84b5b752d35d354747bd57
+- source: vllm-project-vllm
+  path: vllm/v1/worker/gpu_worker.py
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: 24f8db8a5b24a398a3b53bbaa61049c7f6e86cb7ed0e3140796203e23ea84614
+- source: vllm-project-vllm
+  path: tests/v1/worker/test_sleep_mode_backend.py
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: 4908229b5d2f4e5775b3f47d80df87b2204c471a66acdd25e8fd47ac7a983090
+- source: vllm-project-vllm
+  path: vllm/config/scheduler.py
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: 02ce9d87637480e58250124dd2a3472fb68823d051c5a5083532926e5f416cd4
 - source: vllm-project-vllm
   path: docs/features/sleep_mode.md
   commit: 25e7c5728d834335288d080e1c36810fa111d4da
@@ -109,7 +137,7 @@ retrieved_on: '2026-11-18'
 
 ## Sleep 状态和分 tag 恢复
 
-公共LLM/API→engine/executor→`gpu_worker.sleep/wake_up`→`SleepModeBackendFactory`→实际allocator。当前默认`cumem`封装平台allocator；factory还暴露communicator、graph、compiled artifact、durable-storage能力查询。接口存在不代表各能力均由默认backend保证，源码注释里的CRIU/durable规划不等于已有可用实现。
+公共LLM/API→engine/executor→`gpu_worker.sleep/wake_up`→`SleepModeBackendFactory`→实际allocator。当前默认`cumem`封装平台allocator；本轮 `b7a65380bc03` 已移除旧 `state()` 和 communicator/graph/compiled-artifact/durable-storage capability 查询，保留机制、支持检查和独立通信控制。旧扩展须按真实接口适配，不能用已删除 flag 或默认 backend 名证明恢复就绪；源码注释里的CRIU/durable规划不等于已有可用实现。
 
 `sleep_mode_backend` 可选择由插件登记的 backend；未登记名称可能到首次使用（如 sleep）才报错，启动成功不是资格检查。CUDA graph offload 和 KV-only discard 另有能力要求，选择一个 backend 名称不能同时满足这些前提。
 
@@ -151,6 +179,14 @@ full attention保存全历史；sliding-window仅需有效窗口，SSM/混合模
 估算不能一律总层数×序列长度：需按真实KV group、head/dim/dtype、TP分片、window、state和padding/page开销分别算。不同attention类型组的页大小约束会引入padding；文档的group page size与单层`KVCacheSpec.page_size_bytes`不是一个数量。
 
 prefix cache是有效模型版本下的已有计算，不等于任意weight update之后仍有效。refit/wake后清理旧KV及相关connector状态，remote-KV异步失败/转移仍需协调。缓存命中和warmup与冷启动分开测。
+
+## 实际 loader 的 sleep/wake 与缓存驻留
+
+固定 `b7a65380bc03` 在释放显存前调用绑定 loader 的 `on_sleep(level)`，恢复并同步后调用 `on_wake_up(tags)`。未覆盖这两个方法的 loader 默认无动作；自定义 `load_model` 还须 `bind_model_loader`，否则收不到 hook。level1 权重 tag 已恢复时可以重新开放相应外部读取，level2 只重新分配存储，应等完整 reload/post-load 成功后再开放 RDMA 等读者；wake 回调不能当作新 policy 已安装。
+
+无显式 weights 的 `reload_weights()` 可委托 loader 的 `reload_model`；覆盖它的 loader 沿用原实例，以保存 sleep/wake 状态，默认实现保持既有获取/加载路线。模型换代/shutdown 还需解绑，不将 hook 存在推断成自定义 loader、HCU IPC 或任意外部缓存已验证。
+
+混合 Mamba prefix cache 的旧状态回收现分未缓存、deprioritized 和普通 LRU 三层；完成请求的较深 tip 可降级至少两轮之前的状态，紧邻前驱、共享分叉等保留普通 LRU，降级仍保留 hash 直到复用。缓存命中与物理释放分开判断，不能由状态进入较低优先级推断显存已归还。新增 `async_scheduling_depth` 和 PP chunk 下界也改变在途/批次形状；只有实际任务需要时再核对该版本配置和请求尾延迟，不作为 HCU 通用默认调参。
 
 ## 数值、诊断与回退
 

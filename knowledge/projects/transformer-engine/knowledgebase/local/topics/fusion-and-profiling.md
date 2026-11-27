@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 retrieved_on: '2026-11-04'
 sources:
 - source: nvidia-transformerengine
@@ -86,6 +86,18 @@ sources:
   path: op-fuser
   commit: 72dfe3c00c835bfb71c36479763bab8eeae6d77778d3365ad380723d9ea62843
   sha256: 6749bdf5190d81e02d9fee350e5783da0e6ba194abadecdcf917ae49e820d790
+- source: nvidia-transformerengine
+  path: transformer_engine/pytorch/ops/fused/grouped_mlp.py
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: 38d6d5aefbfa6ed258bfb5a9f83213cba569c5ed1dfb78f6b1e8fbd675cf7267
+- source: nvidia-transformerengine
+  path: tests/pytorch/test_grouped_mlp.py
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: bbdbc09c76632f51baedb25e1665b9ed48b7f07c7ebc04320d6cf3898495fcaa
+- source: nvidia-transformerengine
+  path: docs/envvars.rst
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: a600d4fff5e53edfce59eb309657d26a136378ee0bb3af8a8d31f93d8fb519c6
 ---
 
 # TE 融合与形状级分析：OperationFuser 和 GEMM 教程
@@ -129,6 +141,12 @@ BF16 路线最低为1.32.0，还要求 fprop、activation、dactivation、wgrad 
 5. 发现实现差距才交给三个 Hygon 算子 Skill，完成局部数值和多 shape 回归后回到训练阶段 loss 验证。
 
 不要拿文档的 H100/B200 示例速度当 HCU 峰值，也不要把单独 GEMM 提速相加当模型收益。优先级由实际占比、可达上限、实现成本和数值风险共同决定。
+
+## 非融合 GEMM 分发与反向存储的当前边界
+
+在 `0c4a13f48b01`，`NVTE_DISABLE_CUDNN_UNFUSED_GEMM_IN_GROUPED_MLP` 同时控制 FC2 fprop、FC1 dgrad 与 wgrad 的 cuDNN CuTeDSL 使用；旧 wgrad-only 拼写为有优先级的弃用别名，见[安装与测试](../guides/build-run-test.md#当前-grouped-mlp-开关与版本配对)。NVFP4 的 fprop/dgrad 仅在 wrapper 支持 canonical layout 且 scale 已 swizzle 时走该 kernel，否则用 cuBLAS；单 group dense 路线独立选择，不能用一个总融合标志推断四次 GEMM 都命中同后端。
+
+新测试逐项记录 FC2 fprop、FC2 wgrad、FC1 dgrad、FC1 wgrad 的调用，覆盖 grouped / single-group、MXFP8 / NVFP4 以及开关优先级；graph 用例扩到 NVFP4，但明确跳过其 `single_grouped_weight=True` 组合，另有显式拒绝测试。backward 提前释放已消费的 activation 与 FC2 输入/grad-output，延后 wgrad 时仍须保留相应保存量。调优须同时检查实际分发、峰值、delayed-wgrad 和完整梯度；测试代码存在不构成本轮设备通过证据。
 
 ## 来源与版本复核
 

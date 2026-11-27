@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 retrieved_on: '2026-11-04'
 sources:
 - source: nvidia-transformerengine
@@ -84,6 +84,10 @@ sources:
   path: fp8-primer
   commit: 72dfe3c00c835bfb71c36479763bab8eeae6d77778d3365ad380723d9ea62843
   sha256: b249549e2d4c96315a038cf6f869ece7863cacf9993b79aa9ff00c96a9662c8b
+- source: nvidia-transformerengine
+  path: docs/envvars.rst
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: a600d4fff5e53edfce59eb309657d26a136378ee0bb3af8a8d31f93d8fb519c6
 ---
 
 # TE 低精度训练：recipe、amax、权重缓存与反向状态
@@ -130,6 +134,12 @@ recipe 本身也是缓存身份。`Recipe.__repr__` 现在包含新增的公开�
 ## 精度诊断
 
 固定输入、RNG、mask、归约方式和初始权重，从首个发生偏差的层开始检查 scale/amax、饱和、舍入、cast 与累积精度。启用 FP32 主梯度融合时检查 `main_grad` 的分配、累加和清零时点。每轮做局部回归；较长 loss 在稳定的优化阶段验收，符合训练工作流原约定。
+
+## 实验 activation table 的数值边界
+
+`0c4a13f48b01` 的 `docs/envvars.rst` 新增默认关闭的 `NVTE_ACTIVATION_TABLE`：BF16 输入量化到 MXFP8 时，可查表计算 GeLU/SiLU 及导数。表首次使用时按设备/进程建立，文档说明总量小于64KB且不经过框架 allocator，因此不能仅从 Torch allocated 推断全部占用。`-inf` 的 GeLU/SiLU 由 NaN 改为负零，小输入导数有明确 ULP 差异；这不是无数值影响的提速开关。
+
+`NVTE_ACTIVATION_TABLE` 每调用读取，而 `NVTE_ACTIVATION_TABLE_EXACT_DSILU` 仅在建表时读取；后者在该表路线内改变 SiLU 导数表大小与精确覆盖范围。按相同输入和 recipe 检查特殊值、首差、梯度及阶段 loss，再评估稳态收益，不能由接口文档推断 HCU 已有该路径。本轮只核对固定环境变量文档，不宣称运行 kernel 或验证模型数值。
 
 ## 来源与版本复核
 

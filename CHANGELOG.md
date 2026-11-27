@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.6 — 2026-11-27
+
+- Bind the HCU-Knowledge v0.6.8 publication and refresh the affected image, training, communication, profiling and recovery guidance.
+- Observe registered official Wiki sources in discovery-first mode. Keep reviewed source versions, affected author conclusions, original-reading routes and recorded access gaps.
+- Check recovery commands against their selected interfaces and preserve the distinct roles of the workload controller and site recovery owner.
+
 ## 0.8.5 — 2026-11-18
 
 - Query HCU-Knowledge for suitable image sources, version compatibility and non-Python tools before environment testing or model adaptation. Reuse applicable records and verify current source guidance, actual image identity, activation and required tool capabilities.

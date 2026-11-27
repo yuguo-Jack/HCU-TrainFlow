@@ -10,10 +10,30 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: sgl-project-sglang
+  path: python/sglang/srt/managers/scheduler_components/weight_updater.py
+  commit: b7b58a515355e17c1b019c16989f149f260bb3ca
+  sha256: ca53f1ea93c2c7695c0d33b9a5d5c221c3677097b1cd339faf79f59e29894097
+- source: sgl-project-sglang
+  path: python/sglang/srt/distributed/communication_op.py
+  commit: b7b58a515355e17c1b019c16989f149f260bb3ca
+  sha256: c979f66fec536cba513fe642e1aeb1bc35f35f074c029811eb30a56e449f759e
+- source: sgl-project-sglang
+  path: python/sglang/srt/weight_cache/ipc_loader.py
+  commit: b7b58a515355e17c1b019c16989f149f260bb3ca
+  sha256: a464f6a9399dc5e9d3944351e3222a058d5cf3cf1f59ee3b2d9aab08d3502c85
+- source: sgl-project-sglang
+  path: python/sglang/srt/weight_cache/transport.py
+  commit: b7b58a515355e17c1b019c16989f149f260bb3ca
+  sha256: 2aec9d5eddfb8271d2e846a389339a70d7a592c3d8fa6f27f0974049df5e7f2e
+- source: sgl-project-sglang
+  path: docs/docs/advanced_features/hicache_design.mdx
+  commit: b7b58a515355e17c1b019c16989f149f260bb3ca
+  sha256: 1b3a1d12a4ab443d3392fa8654aa59a66bd3fdfeb0b81b7ee4761e9ff5204ffc
 - source: sgl-project-sglang
   path: docs/docs/advanced_features/sglang_for_rl.mdx
   commit: fd19cfb660f42bd3ceb6df7598bd343572e30d2c
@@ -159,11 +179,11 @@ retrieved_on: '2026-11-18'
 
 Engine/API控制请求→Scheduler→`SchedulerWeightUpdaterManager.release_memory_occupation`→`TorchMemorySaverAdapter.pause(tag)`；恢复走adapter.resume并恢复模型静态buffer。release 要求 `is_fully_idle`；paused 时可按实现忽略普通 waiting，但持有 KV 的等待请求仍会阻止 idle。还要排空 running/last batch、overlap result queue、PP microbatch、PD receiver、decode offload 以及 HiCache loadback/prefetch/write-back 等实际工作。health-check 的空闲判据与这里不同；健康探针成功或 pause 标志不能证明可释放内存。
 
-源码当前处理`kv_cache`、`weights`和`cuda_graph`等memory tags；教程表格主要列weights/KV，选用tag仍以实际fork和`io_struct`约束为准。manager 当前显式备份/恢复的是 target runner 的 named_buffers，并非所有 target/draft 状态的统一快照。TP CPU组barrier与device synchronization参与交接；“仅参数回来了”仍可能缺scale/RoPE或其他角色的状态。
+源码当前处理`kv_cache`、`weights`和`cuda_graph`等memory tags；教程表格主要列weights/KV，选用tag仍以实际fork和`io_struct`约束为准。manager 当前显式备份/恢复的是 target runner 的 named_buffers，并非所有 target/draft 状态的统一快照。实际控制请求组的 CPU barrier 与 device synchronization 参与交接；“仅参数回来了”仍可能缺scale/RoPE或其他角色的状态。
 
 `TorchMemorySaverAdapter.create(enable=True)`在所需package缺失时抛导入错误；未启用时选择Noop adapter，pause/resume不会节省显存。必须看实际adapter与前后占用，不能看到API返回就写内存验收通过。当前weight-cache共享模式会显式禁止释放/恢复weights，避免IPC peers引用已释放storage；这种场景应选择兼容部署，不绕过断言。
 
-tag 操作不是原子事务：release 先记录 offload tags，可能已暂停/flush KV 后才遇到 weights 门禁；resume 先移除记录并恢复 graph，再检查 weights。因此失败不能解释为“所有 tag 都没动过”。保存每个 tag 的实际完成点，再由既有恢复 owner 处理，不能盲目重放默认全量 tags。在线 refit 还可能因派生权重缓存被拒绝，参见 [加载门禁](weight-update.md#在线更新的门禁与派生权重)；单独 flush 旧 KV 不解除该限制。
+tag 操作不是原子事务。历史 `78b8523f77ea` 在动作前统一记账；本轮 `b7b58a515355` 只对尚未释放的 tag 执行 release、对已释放的 tag 执行 resume，并在该 tag 成功后更新记录，避免重复动作或失败前错误记账。前一 tag 仍可能已完成而后一 tag 遇到 weights 门禁或底层异常，因此应保存每项实际完成点，由既有恢复 owner 对账，不能将重复请求支持理解成任意失败后默认全量重放都安全。在线 refit 还可能因派生权重缓存被拒绝，参见 [加载门禁](weight-update.md#在线更新的门禁与派生权重)；单独 flush 旧 KV 不解除该限制。
 
 ## 共享权重与sleep的边界
 
@@ -171,7 +191,7 @@ tag 操作不是原子事务：release 先记录 offload tags，可能已暂停/
 
 该 loader 在接触 daemon 前检查量化白名单：当前仅未量化和有 block-size 配置的 FP8 分支通过，不包括 per-tensor FP8 或任意其他量化。映射时校验已有参数/buffer 的 shape/dtype，残留 meta tensor 会报错，并避免重复量化 postprocess；这些检查不等同所有模型、并行组合和 HCU 平台的数值验收。
 
-client 仅在 daemon 确实缺席时允许磁盘 fallback；连接拒绝、配置不匹配或传输失败都报错，daemon 模式也不允许缺席后另载一份权重。共享成功后，若 daemon 提供有效 PID，watchdog 在其死亡时终止 client，避免悬空权重继续生成；缺 PID 时仅告警并跳过监测，不能宣称该保护必然生效。恢复需重建可信映射和版本，不把进程仍存活或普通 weight-update RPC 当作 daemon 故障的原地回滚。
+client 仅在 daemon 确实缺席时允许磁盘 fallback；连接拒绝、配置不匹配或传输失败都报错，daemon 模式也不允许缺席后另载一份权重。本轮 `WeightCacheModelLoader` 替代旧 `IpcModelLoader`，torch_ipc 在 daemon 死亡时仍终止 client；vmm_fd 的 client 自有 CUDA VMM 映射保活，因此只告警并继续。缺 PID 时仍跳过 watchdog，不能宣称必有死亡检测。两条路线均不提供模型版本或训练 checkpoint 恢复，不能用进程仍存活证明可继续新一轮 refit。
 
 ## 调度、partial rollout 与空泡
 
@@ -208,6 +228,12 @@ Scheduler 的 admission 同时受 pipeline request budget、空闲 req-to-token 
 本轮 admission 还需预留 host loadback 的 gather scratch 后才能排队 H2D；prefix 改变后要重新核对 reserve，避免发起无可消费 workspace 的 loadback。DCP 的逻辑 page padding、recurrent state 的 chunk 对齐与计算 token 预算分别计数；最终 chunk 和中间 chunk 的对齐要求也不同。`calc_priority` 返回新的排序列表，调用者须使用返回值，不能假定 waiting queue 被原地排序。
 
 普通 MHA 的 K/V 合并分配快路显式排除 HIP 和 torch.compile；typed-view 迁移并不等于 HIP 也使用该 fused storage。2026-11-04 固定 fd19 历史版本对应的 layer-router 单测检查复合池的指针/模型层映射、MLA 写入不改全局 layer ID、window 能力；part-router 测试检查分层等待和无 state 层的 stage。这些是该历史版本已阅读的上游测试合同，未在本机执行；当前固定版本已移除旧 layer-router 测试文件，不能沿用为当前覆盖证明。
+
+## 共享传输的驻留与控制组
+
+固定 `b7b58a515355` 的 daemon `auto` 仍选择 torch_ipc，vmm_fd 须明确选择并具备 CUDA VMM/POSIX fd 条件；显式 client 选择与 daemon 不符会拒绝。vmm_fd 导出会打包/复制存储并产生临时峰值，默认1GiB allocation cap 不是整个权重或额外峰值的上限。成功载入的映射由进程级 transport 引用保活至进程退出，删除 model 或清空 allocator 不会回收它；失败加载才关闭本次映射。不能把 CUDA 实现和注释当作 HCU 已通过的 IPC/虚拟内存支持。
+
+release 的 idle 汇总、完成 barrier 现按 `control_request_*` 的真实组执行：local control broadcast 为 attention TP/CP，其余为 TP。Tokenizer 继续合并业务失败；HTTP 成功、某一 rank 的 tag 记录与全部资源下降分别验收。HiCache 外部 L3 的 unified key scheme 还可用 PP stage 的绝对 layer ranges 构造 suffix，router 应读取返回布局，不自行拼接旧 pp_rank 后缀；缺 stage/disabled 的拒绝合同继续适用。
 
 ## 数值与恢复验证
 

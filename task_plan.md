@@ -12,3 +12,7 @@
 ## 2026-11-18 镜像与工具准备流程补充
 
 范围为当前 lite checkout 的通用流程、Skill、说明与受管本机安装。先主动查询 HCU 大知识库确定镜像来源与配套，再盘点非 Python 工具，接到现有环境验收和模型配方。具体镜像与命令继续从大库和当前来源查证。复核独立 environment、adapt/full、接续与换环境场景，执行文档/结构和完整软件检查，安装同步后发布 lite 与 v0.8.5。验证输出在 .work/comprehensive-review-20261118/environment-preparation。
+
+## 2026-11-27 TrainFlow lite 维护
+
+以独立发布的 HCU-Knowledge `v0.6.8` 为输入，更新 TrainFlow 默认分支 `lite`。按精读范围核对官方来源、内部知识联查入口与实际工作流。先复核采集版本及历史固定材料，再验收本机软件、已安装 Skill 和新检出的 Wiki。远端验证限定本次提交及 `v0.8.6`。复核范围见 [本轮维护回执](knowledge/catalog/review-20261127.json)。

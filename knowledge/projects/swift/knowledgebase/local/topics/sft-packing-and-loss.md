@@ -10,10 +10,14 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: modelscope-ms-swift
+  path: swift/template/base.py
+  commit: 8ea87b61288b2642fa9cc38b95e95d10416609e0
+  sha256: ec65922c39eb751c3d0fb6eee644477e94e2fb07107b71ce1024513cab9d4a94
 - source: modelscope-ms-swift
   path: swift/pipelines/train/sft.py
   commit: 9853e4672d014e35e2b6ba1bfd26d8204100adbb
@@ -62,6 +66,16 @@ retrieved_on: '2026-11-18'
 ---
 
 # ms-swift SFT：packing、序列并行与 loss 归一化
+
+## 2026-11-27：thinking 配置优先级和当前轮边界
+
+`8ea87b61288b2642fa9cc38b95e95d10416609e0` 的 _get_chat_template_arg 先读请求 kwargs，再读 template kwargs（含模型的 Jinja 别名），最后回到构造默认；构造默认来自 template_meta.default_enable_thinking。force_thinking 经统一 normalize 强制 True，显式 False 只产生告警。enable_thinking=None 不再自动插入 response prefix。Jinja 先合并两层 kwargs，再写规范化的 thinking/preserve 设置，因此检查的是最终渲染结果，不能只检查请求里写了一个 False。
+
+当前轮起点由最后 user 或带 _tool_user_followup 的 tool 确定；推理/last_round 的非 thinking prefix 处理从这个边界开始，普通多轮训练可处理全部轮次。旧基类 non_thinking_prefix_only_after_user 已移除，_is_add_non_thinking_round 与 _get_current_round_start 等成为模型可覆盖入口；历史 thinking 清理还可保留紧接 tool 的调用历史。原 tool-follow-up 合并与字面占位保护继续存在，但其 prefix/历史推理结论须按新模型 override 验证。
+
+回归使用相同 messages、构造/模板/请求的组合覆盖、None/False/强制 thinking、tool→user 和 last_round，比较最终 input_ids、labels、有效 target 与 loss，而非仅比打印文本。原 packing/SP 的 sum/count 和 chunked CE 公式没有由这次模板变化自动改写。
+
+固定证据：[swift/template/base.py](https://github.com/modelscope/ms-swift/blob/8ea87b61288b2642fa9cc38b95e95d10416609e0/swift/template/base.py)。本节为源码/文档阅读，未执行上游训练、设备传输或故障注入；下文历史机制保留各自的固定版本。
 
 ## 问题与使用条件
 

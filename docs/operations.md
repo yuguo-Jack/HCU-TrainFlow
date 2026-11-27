@@ -43,6 +43,10 @@ Cluster Manager 的预检、裸机/Slurm/MPI/Docker 恢复和 K8s operator 分�
 
 Primus-SaFE 接管也要区分平台部署、实际 leader、训练任务与告警组件。node-agent、analysis、notification 各自的 Deployment/镜像和真实消息送达需独立留证；stdout 日志管线不保证采到容器文件日志，节点资源图也不等于任务独占用量。RayJob 的统一重启预算、旧 UID 收尾与 deployment 终态按该分支核对，不能套普通 Workload 的重试计数或用同名新对象替代旧作业核销。
 
+首次接入 Primus-SaFE 时，通过大知识库的使用手册和代码流程核对管理集群 Workload 与目标集群执行对象。PyTorchJob 整任务重试保留同一 Workload 的身份和历史，先清理本次 PyTorchJob 及所属 Pod，再重置调度和下发状态。核对实际 `restartPolicy`、自动恢复开关和剩余 `MaxRetry`，随后记录新执行对象 UID、dispatch 与训练 attempt。旧任务删除请求、旧 Pod 实际退出和下一轮资源就绪分别留证。对应固定原文入口见[Primus-SaFE 证据](../skills/hcu-train-scale-and-stability/references/evidence-sources.md#hcu-入口与值得警惕的差异)。
+
+RayJob 另核对训练提交命令与 Head/Worker 初始化命令，以及各执行位置的环境激活、挂载路径和日志。先确认 Ray 集群就绪，再确认训练提交和真实进展。平台的 Pod 页面、Entrypoint 或作业状态用于定位该阶段，训练完成仍按全部必需成员、有效 checkpoint 和数值契约验收。
+
 对启用成功复核的 RayJob，原生 `SUCCEEDED/Complete` 只是待核对输入。按实际部署协议匹配 Workload UID、RayJob UID、dispatch、最终原生 attempt/submission 与重试计数；分析结果须排干日志、封存并完成事务，且具有版本和布尔故障判定。旧 attempt 结果、未提交事务或 API/权限错误不能当作 clean。分析 CRD 未安装的可选回退与已安装但 Session 缺失/未完成的等待分支分别核对；不要用清除 annotation/Session 或创建第二恢复器跳过等待。分析确认故障时的 fallback 与原生重试、停滞恢复共享同一个持久预算，不再附加一轮。当前示例 `maxRetry: 0` 关闭重启；预算调整是任务恢复策略，不能由示例存在推断已经启用。
 
 升级前沿 Primus-SaFE 的 `SaFE/bootstrap/install.sh` 核对 `--help`、`--list-steps`、`--dry-run` 和实际 Deployment；这些发现/计划入口不代替安装或升级授权。空 `IMAGE_ARCHIVE_DIR` 表示跳过归档检查/导入，使用现有镜像，不能据此证明节点镜像一致；显式指定目录才进入归档加载。已有 release 的升级、当前 leader 与运行二进制仍需单独验收。NRE telemetry 也独立验收：显式 `NVRX_ENABLE_TELEMETRY=0` 优先于旧 exporter 配置，开启但依赖缺失会回退上游 profiling；导入成功不能证明 HCU telemetry 已接管。上述源码边界及固定入口见[证据入口](../skills/hcu-train-scale-and-stability/references/evidence-sources.md)，本轮未做集群或恢复实测。

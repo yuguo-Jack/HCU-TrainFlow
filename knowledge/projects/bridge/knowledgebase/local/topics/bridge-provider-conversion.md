@@ -9,9 +9,17 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: fixed source delta and actual consumer review; historical pins retained; no HCU runtime validation
 sources:
+- source: nvidia-nemo-megatron-bridge
+  path: src/megatron/bridge/models/conversion/auto_bridge.py
+  commit: 8dc14a3043e62f6ff3ca8b1f0834059164e4ede8
+  sha256: d84951f16882a71c85f8240bb79d3d4e4c84beb47e6591f45e865b6722eec428
+- source: nvidia-nemo-megatron-bridge
+  path: src/megatron/bridge/models/conversion/modelopt_utils.py
+  commit: 8dc14a3043e62f6ff3ca8b1f0834059164e4ede8
+  sha256: b16c20a484127abccf42e61b6ea2ef6e314b902aa57efc6afa2998e035f0e6b8
 - source: nvidia-nemo-megatron-bridge
   path: src/megatron/bridge/models/gpt_provider.py
   commit: 41af2dcf0dfd83c8933f588bb871b7f56dbd4368
@@ -112,10 +120,14 @@ sources:
   path: src/megatron/bridge/models/conversion/utils.py
   commit: 11d8b349d2daff3523bb9655b04f4ad33a9e9ea9
   sha256: 026e4a053606654a60059b72d2ed82c3877b2176995aeb47bfc0cbab293f9c3d
-retrieved_on: '2026-11-18'
+retrieved_on: '2026-11-27'
 ---
 
 # Bridge：模型配方、Pipeline Provider 与 HF 权重映射
+
+## ModelOpt 导出计划与 KV cache scale
+
+固定主线 `8dc14a30` 从转换任务解析 ModelOpt 权重、输入和 attention BMM 的 KV cache scale。转换先检查实际导出能力和注意力元数据，KV scale 需要有限正值。checkpoint 导出采用自己的 scale 计划，保存前会去除 safetensors 不接受的共享存储别名。已开启却没有导出形式的量化器会报错。用导出键、scale、目标推理引擎再载入和最小数值样例验收，旧普通 BF16/FP8 权重映射只适用于它对应的配置。
 
 ## 适配问题与配置入口
 

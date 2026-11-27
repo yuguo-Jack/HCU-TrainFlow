@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tests-reviewed
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 retrieved_on: '2026-11-04'
 sources:
 - source: nvidia-transformerengine
@@ -28,6 +28,14 @@ sources:
   path: tests/pytorch/test_grouped_mlp.py
   commit: 8e89d3ad8b2ce7adb9a8ad4bd5798197db16de8b
   sha256: 3881862a0b4f56f0a74dc9a5d1ed7ffaa4839ff8772623e77eac90f01af9ccc0
+- source: nvidia-transformerengine
+  path: transformer_engine/pytorch/ops/fused/grouped_mlp.py
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: 38d6d5aefbfa6ed258bfb5a9f83213cba569c5ed1dfb78f6b1e8fbd675cf7267
+- source: nvidia-transformerengine
+  path: tests/pytorch/test_grouped_mlp.py
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: bbdbc09c76632f51baedb25e1665b9ed48b7f07c7ebc04320d6cf3898495fcaa
 pr_sources:
 - pr-nvidia--transformerengine-3662
 ---
@@ -75,3 +83,9 @@ single-group fast path 可能在小规模验证或专家偏斜后出现。如果
 - [tests/pytorch/test_grouped_mlp.py](https://github.com/NVIDIA/TransformerEngine/blob/720b25258be3b60f482afff8aef00d4cad88fa16/tests/pytorch/test_grouped_mlp.py)
 
 本文为官方源码、接口与测试阅读，未运行这些 NVIDIA 实现，不声称 HCU 支持或获得相同性能。
+
+## 当前 NVFP4 路线与参数打包的区别
+
+本轮 `0c4a13f48b01` 的 FC2 fprop / FC1 dgrad 增加 NVFP4 canonical-layout CuTeDSL 路线：实际 wrapper 能力和 GEMM-swizzled scale 都满足才进入，否则仍用 cuBLAS。新的禁用开关同时影响这些无 activation GEMM 与 wgrad，不是仅控制一项反向。logical K、FP4 两值打包、columnwise 权重已物理转置的合同继续适用。
+
+`group_size=1` 表示专家/group 数，`single_grouped_weight=True` 表示将多专家打包成一个参数，二者不能混淆；当前 fused NVFP4 显式拒绝后者，单 group dense fast path 则仍有自己的准入。新增后端调用、NVFP4 graph 和拒绝用例提供阅读依据，未在本轮执行。沿现有案例分别回归 fprop/dgrad/wgrad、冻结权重、graph 与 delayed-wgrad，不能由新增 canonical 路线推断任意 packed 参数可用。

@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: frozen source delta and consumer review; unchanged files rechecked; no HCU
   runtime validation
 sources:
@@ -80,41 +80,49 @@ sources:
   sha256: e3f0d1747f0bcfc4ff8225214d94e59c0700abbf43c956f3117556d3e7341f19
 - source: amd-agi-primus
   path: README.md
-  commit: 0ea805946fb45e12e49e28c7217fa194733ea5dc
-  sha256: e11c0e5897acbd1590e84e13e9f86848ee2dbd19b5ba946d8a34b9cb0226de66
+  commit: 30dd51aa6de152d6fda0076aa34c6367bd917607
+  sha256: 11020cad8b2d56f1bf00d840c5c76694b9b528d5ef4e1e7af4bd8af96a288069
 - source: amd-agi-primus
   path: .gitmodules
-  commit: 0ea805946fb45e12e49e28c7217fa194733ea5dc
-  sha256: c1fcaba871ac48977fba32db9f6de4d14240295b410aca8c091262e039d6844a
+  commit: 30dd51aa6de152d6fda0076aa34c6367bd917607
+  sha256: ebd4143c0414f7e0408927980e81d777bccefe5f7e8bd002f093b1a63555d8d2
 - source: amd-agi-primus
   path: docs/01-getting-started/release-notes.md
-  commit: 0ea805946fb45e12e49e28c7217fa194733ea5dc
-  sha256: b1b78087235ded148f7561cd5e3edafffb5d1cf3bcd4cc838478dbaa55cbed42
+  commit: 30dd51aa6de152d6fda0076aa34c6367bd917607
+  sha256: eb9b6d471d75be1be012ac6f573467bfabc04fcaefa6e573860ec1a0f3714e73
 - source: amd-agi-primus
   path: docs/02-user-guide/megatron-lm-training.md
-  commit: 0ea805946fb45e12e49e28c7217fa194733ea5dc
-  sha256: d8b9c0956411ba08c1895f04598d2d5b61bb718fbbcc19684fab32cacf75b9a1
+  commit: 30dd51aa6de152d6fda0076aa34c6367bd917607
+  sha256: 5389a8559631009dd03fe3edb594c1f7f69974bd9b06f9d9bc39811da1495505
 - source: amd-agi-primus
   path: primus/backends/megatron/patches/args/rocm_arg_validation.py
-  commit: 0ea805946fb45e12e49e28c7217fa194733ea5dc
-  sha256: 9b61020d47edd7cae4fdd82ad60831ed85b66b120c5c8e1208a4dbd78a83fe52
+  commit: 30dd51aa6de152d6fda0076aa34c6367bd917607
+  sha256: 2ee841ebe3eac729edae33373693b5deb0dd1d315f3104a0d72c9f7df762c24e
 - source: amd-agi-primus
   path: tests/unit_tests/backends/megatron/test_rocm_arg_validation.py
-  commit: 0ea805946fb45e12e49e28c7217fa194733ea5dc
-  sha256: 1f0743d28f9d75897ef2d4d928254743d7e3b16937e878cde809864526fb289b
+  commit: 30dd51aa6de152d6fda0076aa34c6367bd917607
+  sha256: 0da2e3b96ab8267dabf1c2b02703aa2cf5eb30e8557991d4caa6b528abbc9f06
 - source: amd-agi-primus
   path: primus/backends/megatron/core/models/diffusion/common/config.py
-  commit: 0ea805946fb45e12e49e28c7217fa194733ea5dc
+  commit: 30dd51aa6de152d6fda0076aa34c6367bd917607
   sha256: 5d8fdf803dbdad9bfb0f6c21bbfe879c5e6ec2c33c8e4926b086dae552df05e0
 - source: amd-agi-primus
   path: primus/backends/megatron/core/models/diffusion/flux/config.py
-  commit: 0ea805946fb45e12e49e28c7217fa194733ea5dc
+  commit: 30dd51aa6de152d6fda0076aa34c6367bd917607
   sha256: af87aa7758b9af3ad6b540c970c9fe20d6fec1b9da727e03b8c265cdf9ad17f8
 - source: amd-agi-primus
   path: primus/backends/megatron/core/models/kimi_k3/kimi_k3_transformer_config.py
-  commit: 0ea805946fb45e12e49e28c7217fa194733ea5dc
-  sha256: e42f8ef1648706db7dccdcccb9de7f70a65cedca77eab26a6e82e0a4bf45140e
-retrieved_on: '2026-11-18'
+  commit: 30dd51aa6de152d6fda0076aa34c6367bd917607
+  sha256: 7ce2063cfb3d13d39a88141d9aca7c5c29f8146b76731fbb885df4cad070bbd2
+- source: amd-agi-primus
+  path: docs/02-user-guide/projection.md
+  commit: 30dd51aa6de152d6fda0076aa34c6367bd917607
+  sha256: 14c1b277427ccdfc2dd233ce8876918ff1af7987a07dc073aa6997ac9915d22f
+- source: amd-agi-primus
+  path: primus/backends/megatron/core/models/minimax_m3/minimax_m3_transformer_config.py
+  commit: 30dd51aa6de152d6fda0076aa34c6367bd917607
+  sha256: a2cbb8b2af0dba10a8d06886ec78785c84e0c8d34ec878e1532a8a27738c39ff
+retrieved_on: '2026-11-27'
 ---
 
 # AMD Primus：配置、后端补丁、并行与恢复
@@ -153,9 +161,11 @@ Primus 为多个训练后端提供统一配置、启动、补丁、测试及性�
 | `third_party/maxtext` | `2fb48f50e8614650639802ec304e2195c27d7598`，URL 为 ROCm/maxtext |
 | `third_party/HunyuanWorld-Mirror-rocm` | `c61300e47ce06db2f02c8e2551aae68be7ae3a0b`，URL 为 Tencent-Hunyuan/HunyuanWorld-Mirror；本页只核对依赖身份，未审计完整训练实现 |
 
-当前 `0ea805946fb45e12e49e28c7217fa194733ea5dc` 的 README 将 wheel/tag 入口改为 `26.9.0`，指南推荐 `rocm/primus:v26.9` 配合 `release/v26.9`；wheel 仍提供 CLI 而不包含全部重型后端，`primus-cli deps sync --dir ...` 首次使用可能下载，不能承诺离线。发布说明区分 PyTorch 镜像的 2.16 pre-release / ROCm 10.2 nightly，与 `rocm/jax-training:maxtext-v26.9` 的 JAX 0.12.0 / ROCm 10.3 nightly；同一 v26.9 标签不表示栈一致，安装时核对容器实际元数据与依赖。上述是官方发布配对，本页精读 main 不是该 release 的自动替身，也未验证镜像或 HCU 适用性。容器可实际执行挂载的 host checkout，仍要核对 `import` 路径、git revision、共享库和 backend 日志，不能只读镜像内烘焙版本。旧 v26.8 的发布配对及数据继续只适用于原记录。
+2026-11-18 固定 `0ea805946fb45e12e49e28c7217fa194733ea5dc` 的 README 将 wheel/tag 入口改为 `26.9.0`，指南推荐 `rocm/primus:v26.9` 配合 `release/v26.9`；wheel 仍提供 CLI 而不包含全部重型后端，`primus-cli deps sync --dir ...` 首次使用可能下载，不能承诺离线。发布说明区分 PyTorch 镜像的 2.16 pre-release / ROCm 10.2 nightly，与 `rocm/jax-training:maxtext-v26.9` 的 JAX 0.12.0 / ROCm 10.3 nightly；同一 v26.9 标签不表示栈一致，安装时核对容器实际元数据与依赖。上述是官方发布配对，本页精读 main 不是该 release 的自动替身，也未验证镜像或 HCU 适用性。容器可实际执行挂载的 host checkout，仍要核对 `import` 路径、git revision、共享库和 backend 日志，不能只读镜像内烘焙版本。旧 v26.8 的发布配对及数据继续只适用于原记录。
 
-新父仓 `.gitmodules` 将 MaxText 的 branch hint 改为 `release/v26.10`；该 hint 与上表实际 gitlink 分别记录，不能让子仓跟随分支 HEAD。独立 Megatron-LM main 的新机制也不自动进入父仓仍锁定的 `4b4acac9`。
+2026-11-27 本轮登记路径固定为 `30dd51aa6de152d6fda0076aa34c6367bd917607`。README/训练指南已推进 `rocm/primus:v26.10`、`release/v26.10` 和 26.10.0 wheel；wheel 仍不包含全部后端。发布说明分别列 PyTorch 2.16 pre-release / ROCm 10.3 nightly（20261111）和 JAX 0.12.0 / ROCm 10.3 nightly（20261109），二者的 Transformer Engine 都有各自的 2.21 dev 来源。镜像烘焙提交、release checkout 与本页 main 固定 SHA 分开核对；相同 v26.10 标签不证明栈相同、全部 main 修复已进入镜像或适用于 HCU。
+
+MaxText 的 branch hint 在 2026-11-18 为 `release/v26.10`，本轮 `.gitmodules` 又改为 `rocm-main`。hint 仅是分支提示，不能替代父树 gitlink；上表保留 11-18 的依赖身份。本轮固定父树 `30dd51aa` 中 MaxText gitlink 为 `57de8f3d`，同表的 Megatron-LM、TorchTitan、Megatron-Bridge 与 MaxDiffusion gitlink 字节未变。[本轮父树证据](../../../../../catalog/parent-links-20261127.json)独立 Megatron-LM main 的新机制也不自动进入 Primus 锁定版本。
 
 ## 4. 配置、运行与测试
 
@@ -181,7 +191,7 @@ Primus 为多个训练后端提供统一配置、启动、补丁、测试及性�
 
 一个容易忽略的行为：通用 `run_patches` 默认记录导入/执行异常，只有 `stop_on_error` 才传播；本轮 runtime `_run_phase_patches` 没有传这个选项。因此“某 patch 函数会 raise”不能证明整次训练会失败。采用性能特性时应检查成功日志、被替换函数与 trace；避免补丁失败后普通路径继续训练却被记作优化已生效。
 
-当前源码为此增加了独立的入口校验，而不是只依赖 patch 抛错：`deferred_cross_entropy` 和 `use_turbo_cross_entropy` 替换同一 TE CE 符号，二者同时生效会在参数校验中硬拒绝。新增 Muon 检查在 optimizer 名字含 `muon`，且 Turbo、Turbo grouped GEMM、MoE grouped GEMM、专家数全部有效时拒绝运行；堆叠的三维专家权重不满足二维 Muon 正交化，可能静默交给 scalar optimizer，不能将其视为原优化器等价。回退需关闭 Turbo grouped GEMM，并在 sync-free MoE stage≥2 时同时下调 stage；随后复查最终参数组、dispatch、数值和性能，不能把换成 Adam 当作修复原配方。固定校验与对应单测见 [rocm_arg_validation.py](https://github.com/AMD-AGI/Primus/blob/0ea805946fb45e12e49e28c7217fa194733ea5dc/primus/backends/megatron/patches/args/rocm_arg_validation.py)；测试定义已读，未在此执行上游训练。
+当前源码为此增加了独立的入口校验，而不是只依赖 patch 抛错：`deferred_cross_entropy` 和 `use_turbo_cross_entropy` 替换同一 TE CE 符号，二者同时生效会在参数校验中硬拒绝。本轮 Muon 检查在 optimizer 名字含 `muon`，且 Turbo、Turbo grouped GEMM、MoE grouped GEMM、专家数及实际 MoE 层全部有效，并能通过 `find_spec("primus_turbo")` 找到包时拒绝运行；`moe_layer_freq` 为整数时须大于零，为列表时须至少有非零项。只有专家数字段、纯 dense 层或未安装 Turbo 不触发这条拒绝，仍要证明真实 dispatch；堆叠的三维专家权重不满足二维 Muon 正交化，可能静默交给 scalar optimizer，不能将其视为原优化器等价。回退需关闭 Turbo grouped GEMM，并在 sync-free MoE stage≥2 时同时下调 stage；随后复查最终参数组、dispatch、数值和性能，不能把换成 Adam 当作修复原配方。固定校验与对应单测见 [rocm_arg_validation.py](https://github.com/AMD-AGI/Primus/blob/30dd51aa6de152d6fda0076aa34c6367bd917607/primus/backends/megatron/patches/args/rocm_arg_validation.py)；测试定义已读，未在此执行上游训练。
 
 ## 7. 两类重点性能机制
 
@@ -189,6 +199,12 @@ Primus 为多个训练后端提供统一配置、启动、补丁、测试及性�
 - [选择性重算与内存取舍](../topics/primus-recompute-memory.md)：全局层 ID、decoder/MTP、低精度 checkpoint 的正确性边界；关联 [已有案例](../cases/primus-layer-recompute.md)。
 
 这些都应从实际瓶颈进入：减少 CPU graph break 或暴露通信、用少量重算换 HBM 容量，收益与额外 buffer、计算和调度成本一起测。另可追 Primus-Turbo、grouped GEMM、router backward，但不要因特性名称相同就认为 HCU 已支持。
+
+### 投影、校准与当前模型配方
+
+本轮 [projection 指南](https://github.com/AMD-AGI/Primus/blob/30dd51aa6de152d6fda0076aa34c6367bd917607/docs/02-user-guide/projection.md)区分 `simulate` 的 expected 与 `--bound ceiling`；`--headroom` / `--headroom-measured` 拆分 overlap、fusion、launch 等有假设的剩余空间，不能与 `--load-benchmark` 的整项实测替换同时使用。benchmark 的硬件校准按目标精度计时 GEMM、依据模型反解有效时钟（MX 使用 live SCLK），并测 STREAM 带宽，带宽取各模式最佳值再使用来自 MI325X 的 0.72 折减；该系数、理想通信隐藏和零 launch/bubble 假设不成为 HCU 常数或实际可得加速。保存设备、精度、原始实测、折减/覆盖值和模型假设，再用现场完整步配对检验；`--skip-hw-calibration` 或 `--hbm-bandwidth-gbps` 改变输入依据，报告需明示。
+
+v26.10 的同名 GPT-OSS 配方修正不存在的 shared expert 及 RoPE/router 假设，旧新 TFLOPs 不能直接比较；tokens/sec 也须固定真实模型、token 和配方。MaxText 部分 MoE 配方改为 dropless，旧 dropping 配方不能作为相同工作量基线。Kimi K3 新增 `situ_backend="eager"`，MiniMax-M3 的融合、scatter、选路与 shared-tile-staging 开关均有默认关闭或形状/架构条件，部分路径明确限 gfx1250。配置和注释只说明候选入口；在当前 HCU 中须按实际依赖、输入、dispatch、局部数值及训练质量逐项验收，不能从布尔字段推导支持。
 
 ## 8. 数值、诊断与恢复
 
@@ -202,7 +218,7 @@ Turbo grouped GEMM 将一层专家堆成较大参数，optimizer 主梯度/状�
 
 ## 9. PR、发布与后续更新
 
-官方发布说明、[Releases](https://github.com/AMD-AGI/Primus/releases)、[PR 列表](https://github.com/AMD-AGI/Primus/pulls) 是持续变化入口；main 的某项实现是否进入发布须按目标 tag 核实。当前 README/release notes 已给 v26.9 配对，不把新 main 的门禁自动宣称为所有旧 release 已回移。值得联查的固定 PR：[#1237 保留 HIP_VISIBLE_DEVICES](../../upstream/prs/AMD-AGI--Primus/PR-1237.md) 防止 runner 重置共享设备选择；[#1240 router backward BF16](../../upstream/prs/AMD-AGI--Primus/PR-1240.md) 是默认关闭且保留精度 fallback 的局部机制，需读其 Core/TE 依赖和测试。
+官方发布说明、[Releases](https://github.com/AMD-AGI/Primus/releases)、[PR 列表](https://github.com/AMD-AGI/Primus/pulls) 是持续变化入口；main 的某项实现是否进入发布须按目标 tag 核实。当前 README/release notes 已给 v26.10 配对，不把新 main 的门禁自动宣称为所有旧 release 已回移。值得联查的固定 PR：[#1237 保留 HIP_VISIBLE_DEVICES](../../upstream/prs/AMD-AGI--Primus/PR-1237.md) 防止 runner 重置共享设备选择；[#1240 router backward BF16](../../upstream/prs/AMD-AGI--Primus/PR-1240.md) 是默认关闭且保留精度 fallback 的局部机制，需读其 Core/TE 依赖和测试。
 
 新增的 [SpecForge 指南](https://github.com/AMD-AGI/Primus/blob/bab82720d72cadbdfbedcc050c9fb49de3b353be/docs/04-technical-guides/specforge/introduction.md) 和 [ZAYA1 验证记录](https://github.com/AMD-AGI/Primus/blob/bab82720d72cadbdfbedcc050c9fb49de3b353be/docs/04-technical-guides/zaya1/validation.md)分别提供后端路线和特定配方证据。后者记录的是 MI300X、GSM8K 短序列训练及另一个已发布权重的 forward 对照；MI355X 配方内容相同不代表该设备已跑，更不代表 HCU 训练/收敛通过。mock 词表变化见 [#1249](../../upstream/prs/AMD-AGI--Primus/PR-1249.md)，其多项配方调整的性能不能归为单独源码改动。
 
@@ -213,6 +229,8 @@ Turbo grouped GEMM 将一层专家堆成较大参数，optimizer 主梯度/状�
 2026-11-04 的固定 GitHub 最近10条 release 观测包含 [`v26.8.0`](https://github.com/AMD-AGI/Primus/releases/tag/v26.8.0)（2026-10-12）；本页 main 的新补丁/CLI 不据此自动归入该发行版。没有遍历全部发行历史，仍沿目标 tag 与消费者 gitlink 核对。
 
 2026-11-18 对 `0ea805946fb45e12e49e28c7217fa194733ea5dc` 的有界登记路径复核新增 v26.9 文档和上述 CE/Muon 门禁。diffusion 配置还新增 local MXFP4 的前向精度字段，以及 Flux 的 TE sensitive-layer/编译策略/full-recompute 拒绝条件，见[重算专题](../topics/primus-recompute-memory.md)。Kimi mixer 的配置注释新增 `eager_bcast` 及架构说明，不能仅从注释变更推断全部 native 实现或 HCU 已可用。GLM-5.3-Flash 等发布数字仍是来源设备/代理结构的验证报告，不能当全模型或 HCU 通过。未运行镜像、上游单测、设备性能或 loss 实验。
+
+2026-11-27 的有界复核覆盖 48 条登记文件，其中 9 条相对上轮变化；更改集中于 v26.10 文档、投影校准、Muon 路径检测及 Kimi/MiniMax 配置。重算、compile/overlap 专题及已有案例直接引用的实现未变，继续保留其固定证据和边界，没有为本次刷新重复创建摘要。未运行上游测试、镜像或设备实验。
 
 ## 固定证据与复核范围
 

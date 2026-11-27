@@ -10,9 +10,21 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: fixed source delta and current V1/backend/restore consumers; historical evidence retained; no HCU runtime validation
 sources:
+- source: volcengine-verl
+  path: verl/utils/kernel/linear_cross_entropy.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: 5db8894aa85d8ea39395130faed9deec27a0b32db7cbc744d6e96ab8727e7d13
+- source: volcengine-verl
+  path: verl/workers/engine/fsdp/transformer_impl.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: 870582e75c767af7f7dd0379ae345fc086ed7826b559393279695eaf69745fab
+- source: volcengine-verl
+  path: verl/workers/engine/megatron/transformer_impl.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: 9b3e6c4fcd0434191534ec4900275dcfbab291cf33dde62551d36db7c2905764
 - source: volcengine-verl
   path: verl/utils/seqlen_balancing.py
   commit: 31cfccb4dbad8f1f4aa41a34eb589afbe283e8fe
@@ -117,6 +129,14 @@ retrieved_on: '2026-11-18'
 ---
 
 # verl：动态批次的硬 token 上限、GRPO 分组与 loss 聚合
+
+## 2026-11-27：多查询 logprob 与静态 padding 的适用范围
+
+`f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c` 的非 NPU Triton linear-CE 支持每 hidden row 多个 label query：labels 的前导维匹配 hidden，额外 query 维为正、dtype=int64、reduction=none，logprobs 保留该维，entropy 仍每 row 一个。单 query 的归约保持原接口，backward 规范外部梯度的 shape/contiguous。NPU Triton/CANN 路线及 Liger 仍检查每 token 一个 label，不能由共享函数名扩张支持。对照逐 query 参考 loss/梯度、TP 词表分片、temperature 和非连续输入，不把新 shape 当性能或数值验收。
+
+FSDP pad_to_length 仍拒绝 top-K distillation，但不再一并拒绝 score_centering：后者会补齐 topk_labels 并向 logits processor 传 pad_to_length_bucket，需保持去 padding、SP 切分和 target 同步。旧同时拒绝两种模式的说明仅适用于前版。Megatron LoRA+ 的 lora_plus_ratio 必须正且有限；非1时要求 lr_warmup_init=0，避免共享起始 LR 破坏 B/A 比例，这是学习配方变化，单列数值和学习率轨迹对照。
+
+固定证据：[verl/utils/kernel/linear_cross_entropy.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/verl/utils/kernel/linear_cross_entropy.py)、[verl/workers/engine/fsdp/transformer_impl.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/verl/workers/engine/fsdp/transformer_impl.py)、[verl/workers/engine/megatron/transformer_impl.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/verl/workers/engine/megatron/transformer_impl.py)。本节为源码/文档阅读，未执行上游训练、设备传输或故障注入；下文历史机制保留各自的固定版本。
 
 ## 要解决的问题
 

@@ -9,10 +9,14 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: baidu-loong-megatron
+  path: megatron/core/pipeline_parallel/schedules.py
+  commit: add0f922177e450efcaa411ef880456a09c8022d
+  sha256: 832a179323577b635d2b2dc6b84a8a9a2e6fb2ea8644e0da9403d8efcccb6b0d
 - source: baidu-baige-loongforge
   path: .gitmodules
   commit: 042a68102395b9f4024d1a61084592c4c618371a
@@ -49,10 +53,14 @@ sources:
   path: megatron/core/transformer/multi_latent_attention.py
   commit: 343efbf4029e81697d32f54c6f924ac82b06677f
   sha256: 10eabc83c8cf2f9d15085ddb87144eebb5ac8b6af06d569d5f3717f426b24a83
-retrieved_on: '2026-11-18'
+retrieved_on: '2026-11-27'
 ---
 
 # LoongForge：变量长 ChunkPipe 的位置、缓存与梯度归一化
+
+## 父锁 add0f922 的 1F1B 配对
+
+当前父树锁定的 `add0f922` 取消对每 stage warmup 的乘二，保留对所有 rank 相同的 `chunk_num_per_seq - 1` 额外 forward。在这条 ChunkPipe 分支的稳态迭代中，backward send 与 forward recv 统一走成对调用。旧 rank-specific 拆开收发只对当时的调度适用。迁移时同时记录各 stage 的 warmup、发送/接收顺序、首尾 chunk、padding 和每 step 的 token/loss，对齐再测气泡与尾部耗时。
 
 ## 问题与固定父子版本
 

@@ -10,10 +10,34 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: selected mechanisms, recipes and tests at pinned official source; not every
   model/backend and no HCU runtime execution
 sources:
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/reflow/engine.py
+  commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
+  sha256: 5c3aa4dfc174616e052627f044d03b125197c5cda9e5e496fd2e52520750f3e3
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/reflow/reflow_config.py
+  commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
+  sha256: d40f134d4e69ec4e3526235cd1ed9583448231eefd6099c149571880fa65459b
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/zero/config.py
+  commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
+  sha256: 1b2cfb2bd698035a605edc64516125b61c1abede35b7c42b4d496987ef796b26
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/zero/stage3.py
+  commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
+  sha256: 9e2e6872918db16ad24124fdf41de5ec0500b277df5319c0c75a5cd9d55f675a
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/zero/stage_1_and_2.py
+  commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
+  sha256: 5a1be1a9cb31fbd06748f3c5dab31b90da966aa714d00a46adef953c0ee5861e
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/zero/partitioned_param_coordinator.py
+  commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
+  sha256: 42d53ff6bb7c4070ba1da1a632bfebdb3409596a303b648273823a264d1b1cc4
 - source: deepspeedai-deepspeed
   path: deepspeed/runtime/zero/config.py
   commit: d8241a9ba266405e1a58fadf19e24b2370f6d7fa
@@ -90,6 +114,20 @@ retrieved_on: '2026-11-18'
 ---
 
 # DeepSpeed ZeRO：分片、参数预取与 offload 生命周期
+
+## 2026-11-27：跨窗口梯度、状态别名与新 offload 分支
+
+`f449c46406ae7f9dffe7917c1bfa203445c00cf5` 的普通 ZeRO-3 以参数在当前窗口的**第一次梯度**覆盖分片，之后累加，不再由全局 micro_step_id 判定首次。`_fill_missing_grad_partitions` 在边界 backward 和 `_pre_step` 补齐：本窗口完全未参与的有效分片清零，早先 microbatch 参与但末次未参与的 offload 梯度补发布，避免旧窗口残值或 inf 进入下一更新；safe_set 写入会记录所有权和 norm，随后的真实梯度才取代它。该补齐只用于原生 partition_grads 且 IPG buckets 存在的路径，SuperOffload/ZenFlow override 和 DeepCompile 不应据此推定已覆盖。回归加入连续窗口不相同参与参数、晚出现/完全缺席、reentrant backward、safe_set 后再 backward、overflow 与 zero_grad。
+
+ZeRO-1/2 将 producer readiness/record_stream 扩到无 overlap 且非 ZenFlow 的路径；超大梯度也进入 overlap producer 跟踪，fallback 直接消费梯度时等待生产事件。HP/LP/optimizer 动态 reload 会重新链接 optimizer fragments，避免 safe_get 仍指向旧张量。Stage3 partial offload 的设备备用 optimizer 按 adam_w_mode 选 Adam/AdamW，每次 step 同步 lr/betas/eps/decay，拒绝 bias_correction=False；保存时合并其 moments，恢复再分配给真实 owner。不能只看 CPU optimizer.state 判断全部分组状态。
+
+SP 的 gradient averaging/predivide 比例也有修正：分母使用实际平均域除以 SP size，Stage3 reduce-scatter/all-reduce 对 predivide 做相应恢复。改变 SP/predivide/分组时比较完整 batch 梯度和参数更新，不能仅比显示 loss。coordinator 的 release cache 绑定 trace 生命周期，trace 清空时同时清理，recompute 用集合并集保持缓存不可变；新增 external-allgather 依赖入口把外部 H2D 写事件传给 gather stream。
+
+Reflow 的 engine 会将精确支持的 DeepSpeedCPUAdam/DeepSpeedCPULion/torch Adam/AdamW 客户实例重建为相应 Reflow optimizer，拒绝非 FP32 optimizer states、Muon、其他算法及已绑定原 optimizer 的 scheduler 实例；该 remap 复制组/超参，没有迁移原 moments。配置还有 rank 内线程/NUMA、main-thread 预留、H2D chunk 和后台 state-commit CPU 预算，不能把默认 num_threads=None 视作与其他作业互不竞争。其独立 Stage3/CPU optimizer 仍按新 dispatch 和实际事件/持久化验证；普通 ZeRO-3 本节修复不能充当 Reflow 端到端或 HCU 验收。
+
+补充调用证据：[deepspeed/runtime/reflow/engine.py](https://github.com/deepspeedai/DeepSpeed/blob/f449c46406ae7f9dffe7917c1bfa203445c00cf5/deepspeed/runtime/reflow/engine.py)、[deepspeed/runtime/reflow/reflow_config.py](https://github.com/deepspeedai/DeepSpeed/blob/f449c46406ae7f9dffe7917c1bfa203445c00cf5/deepspeed/runtime/reflow/reflow_config.py)。
+
+固定证据：[deepspeed/runtime/zero/config.py](https://github.com/deepspeedai/DeepSpeed/blob/f449c46406ae7f9dffe7917c1bfa203445c00cf5/deepspeed/runtime/zero/config.py)、[deepspeed/runtime/zero/stage3.py](https://github.com/deepspeedai/DeepSpeed/blob/f449c46406ae7f9dffe7917c1bfa203445c00cf5/deepspeed/runtime/zero/stage3.py)、[deepspeed/runtime/zero/stage_1_and_2.py](https://github.com/deepspeedai/DeepSpeed/blob/f449c46406ae7f9dffe7917c1bfa203445c00cf5/deepspeed/runtime/zero/stage_1_and_2.py)、[deepspeed/runtime/zero/partitioned_param_coordinator.py](https://github.com/deepspeedai/DeepSpeed/blob/f449c46406ae7f9dffe7917c1bfa203445c00cf5/deepspeed/runtime/zero/partitioned_param_coordinator.py)。本节为源码/文档阅读，未执行上游训练、设备传输或故障注入；下文历史机制保留各自的固定版本。
 
 ## 问题与配置入口
 

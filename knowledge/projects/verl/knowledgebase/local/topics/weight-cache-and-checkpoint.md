@@ -10,9 +10,61 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: fixed source delta and current V1/backend/restore consumers; historical evidence retained; no HCU runtime validation
 sources:
+- source: volcengine-verl
+  path: verl/workers/rollout/replica.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: 7bae45371b423ff3eb768c0238d58fb2dea0c375f19d17426074ffc316da91d1
+- source: volcengine-verl
+  path: verl/workers/rollout/vllm_rollout/utils.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: d9424bc18335c7564917f59f383512b5ac1edaec0a221d94c550f495155ed34d
+- source: volcengine-verl
+  path: verl/workers/rollout/vllm_rollout/vllm_async_server.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: 8c83c869244c3067146b99f750671dd609f69bd0a17c241ef68b5cc8ec818dd9
+- source: volcengine-verl
+  path: verl/workers/rollout/vllm_rollout/vllm_rollout.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: 0ff5ce9f32e8631e32d050958bd69ba8b77c79411c92124a6ed9cfe00e0a9bb0
+- source: volcengine-verl
+  path: verl/utils/vllm/vllm_quant_utils.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: 873045c695a8f95ad22321f30a3e483a1f002b4fae96662be61a47cc5957377d
+- source: volcengine-verl
+  path: verl/workers/config/rollout.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: bbec6567b8c4b09952467e5138faf0c73a4be6ac0de12771253e28e5e21d63c3
+- source: volcengine-verl
+  path: docs/perf/rollout_kv_offload.md
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: 651128b6fc35b0c75517b83cf9d3ae79c5bbd192833d782b311955e7a3d3a736
+- source: volcengine-verl
+  path: verl/workers/engine_workers.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: e2a82c6f14219d020837a302d8f9403ee790b86f6e0425a0b22aa46299571bad
+- source: volcengine-verl
+  path: verl/workers/engine/fsdp/transformer_impl.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: 870582e75c767af7f7dd0379ae345fc086ed7826b559393279695eaf69745fab
+- source: volcengine-verl
+  path: verl/workers/engine/megatron/transformer_impl.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: 9b3e6c4fcd0434191534ec4900275dcfbab291cf33dde62551d36db7c2905764
+- source: volcengine-verl
+  path: verl/utils/qat/compressed_tensors.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: 7ff84186bdb011a35a93ab7b6aebf274cb12d3aef48ec346ec1974a2af9721ee
+- source: volcengine-verl
+  path: verl/workers/rollout/sglang_rollout/sglang_rollout.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: cc8d8fd11179bf4519d78202d8019b7192cc01611f54ae2d074435a025958a9f
+- source: volcengine-verl
+  path: verl/trainer/ppo/v1/trainer_base.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: dd30c1228fac77e2adbf0866d1cdf6f484eac7b43106fb1d79591a17079a1139
 - source: volcengine-verl
   path: verl/workers/engine_workers.py
   commit: 31cfccb4dbad8f1f4aa41a34eb589afbe283e8fe
@@ -138,6 +190,24 @@ retrieved_on: '2026-11-18'
 
 # verl：权重发布、LoRA、KV 显存与持久化恢复
 
+## 2026-11-27：外部 KV 版本、LoRA base 与量化导出
+
+`f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c` 新增 external_kv_cache_invalidation=reset|salt，默认 reset。官方文档把 salt 定义为运行唯一 namespace 加 global_steps 的原生 cache_salt，保留外部 store、隔离不同权重/运行，旧项由 eviction 回收；GPU-local cache 仍在更新时清。配置拒绝 PD disaggregation，并要求 vLLM connector 按 block hash 索引：MooncakeStoreConnector、OffloadingConnector、LMCacheMPConnector、HF3FSKVConnector，MultiConnector 递归校验；按原 token 查找的 connector 不能据此隔离旧 KV。实际 RolloutReplica 用driver进程级uuid填充namespace；vLLMHttpServer.generate在_park_until_admitted之后才生成cache_salt，所以跨更新停驻的请求跟随被准入时权重。salt模式若旧admission未在gate barrier结束前落地会报错，不继续更新；sleep仅在实际engine支持reset_connector时保留外部store，否则告警退回reset。prefix_cache_salt只断言namespace，不拒绝global_steps=None，ServerAdapter也仅在收到非None时推进该字段；自定义调用必须保证逐次权重版本正确，不能仅凭salt配置接受宣称无旧KV。
+
+当前 IPC refit 的实际 owner 是 ServerAdapter.update_weights→collective_rpc(update_weights_from_ipc)→vLLMColocateWorkerExtension。非adapter-only、非NPU路线先对参与模型start_reload，每bucket调用model.load_weights，收齐后只做一次finish_reload；NPU仍在全部bucket之后调用process_weights_after_loading，adapter-only则先收集并复制完整LoRA tensor再add_lora，不经过base reload。server仅对非NPU、非sharded_rdt、未显式online quantization且非LoRA的条件用setdefault选择VLLM_RELOAD_MODE=direct，既有环境覆盖仍需核对。该worker调用链没有围住整轮的权重回滚协议；中途失败仍可能已经写入，不能将native reload等同于事务提交。
+
+量化startup patches须在engine构建前生效；缺KV cache scheme时将dummy加载的q/k/v/prob scale恢复为1，含明确scheme则保留。refit完成后还会刷新ROCm DeepSeek-V4派生wo_a BF16缓存，并原位保留旧Graph读取的buffer地址；单纯清KV不替代这些派生状态修复。对应GPU测试现走start_reload/load_weights/finish_reload，但本轮只读源码与测试。
+
+model.lora.resync_base 仅对 active、unmerged LoRA 生效，要求 naive 同步；其他 checkpoint backend 不重发 adapter，直接拒绝该组合。SGLang 此时用 sleep_level=2 释放 weights/KV，再同步 base+adapter，普通保留 base 的 adapter 路径才用 level1。FSDP2 的 base export 在可流式导出 DTensor refs 的条件下避免整 shard GPU staging，layered_summon 的限制仍按 exporter 核对。Megatron shared-outer MoE LoRA 导出还根据 vLLM 的 shared/mixed/3D 格式选 metadata/layout，不能混用服务端开关。
+
+FSDP 新接 set_rollout_weight_quantizer：完整 HF 权重导出后才量化，adapter-only 明确拒绝并要求 merge；保存 hf_model 仍取训练精度。它没有恢复旧公开 QATConfig/apply_qat 接口。量化 rollout 当前拒绝 delta_sharded、vllm_sparse_nccl 和 sharded_nixl，因为分片/稳态增量绕过 trainer quantizer；FSDP shard export 也拒绝 LoRA。新增 get_per_tensor_param_hf_shard 是完整本地 shard 的 HF 坐标转换，不能当作已量化增量。
+
+非 naive 传权按 checkpoint engine 的 requires_engine/send_weights_takes_engine 判断 owner，共卡路径在传输和 offload 后同步/清缓存并进行 rank barrier，finally 恢复 allocator 设置。V1 step-end 同步留在 profiler 有效区间内，比较完整 RL 迭代时纳入这个成本；profile 覆盖变化不直接代表执行加速。原 persistent checkpoint、控制面授权缺口与失败后不能盲重放的合同继续成立。
+
+补充调用证据：[verl/workers/rollout/replica.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/verl/workers/rollout/replica.py)、[verl/workers/rollout/vllm_rollout/utils.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/verl/workers/rollout/vllm_rollout/utils.py)、[verl/workers/rollout/vllm_rollout/vllm_async_server.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/verl/workers/rollout/vllm_rollout/vllm_async_server.py)、[verl/workers/rollout/vllm_rollout/vllm_rollout.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/verl/workers/rollout/vllm_rollout/vllm_rollout.py)、[verl/utils/vllm/vllm_quant_utils.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/verl/utils/vllm/vllm_quant_utils.py)。
+
+固定证据：[verl/workers/config/rollout.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/verl/workers/config/rollout.py)、[docs/perf/rollout_kv_offload.md](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/docs/perf/rollout_kv_offload.md)、[verl/workers/engine_workers.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/verl/workers/engine_workers.py)、[verl/workers/engine/fsdp/transformer_impl.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/verl/workers/engine/fsdp/transformer_impl.py)、[verl/workers/engine/megatron/transformer_impl.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/verl/workers/engine/megatron/transformer_impl.py)、[verl/utils/qat/compressed_tensors.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/verl/utils/qat/compressed_tensors.py)、[verl/workers/rollout/sglang_rollout/sglang_rollout.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/verl/workers/rollout/sglang_rollout/sglang_rollout.py)、[verl/trainer/ppo/v1/trainer_base.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/verl/trainer/ppo/v1/trainer_base.py)。本节为源码/文档阅读，未执行上游训练、设备传输或故障注入；下文历史机制保留各自的固定版本。
+
 ## 先分清两类 checkpoint
 
 rollout 的 `checkpoint_engine` 用于把训练策略权重送到生成后端；训练持久化checkpoint用于故障后恢复model/optimizer/进度。两者同含checkpoint名称，状态、完成标记和恢复范围却不同。不能用一次成功update_weights证明磁盘恢复可用。
@@ -179,7 +249,7 @@ QAT 训练与 rollout 量化是两层设置：启用 QAT 却没有目标 rollout
 
 当前 `RolloutQuantizationConfig` 新增 `moe_activation`；`moe=NVFP4`默认并强制 `nvfp4_per_token`，只适用vLLM routed experts。trainer导出gate/up共享的weight_global_scale，input_global_scale固定1，实际activation scale由每token运行计算；不再从QAT observer刷新静态input scale。缺gate/up另一半报错，real NVFP4训练的BF16首尾层也必须与export ignore匹配。DeepSeek-V4的原生混合布局禁止用普通override替换。`delta_sharded`稳态会绕过trainer quantizer，因此当前对量化rollout显式拒绝。
 
-旧FSDP QAT训练/导出接线及公开 `QATConfig/apply_qat` API已删除，不能沿用旧FSDP配方。Megatron ModelOpt QAT与真实TE低精度GEMM不同；QAT+TE FP8拒绝，真实NVFP4的module recipe、BF16 carve-out与runtime attestation也要验证。packed 3D experts的普通FP8_BLOCK/MXFP8/MXFP4导出先整体量化再拆名字，要求高精度CUDA tensor，额外考虑组内padding和FP8 block对齐；源码使用CUDA判定不等于HCU已验。
+在历史固定 `31cfccb4` 中，旧FSDP QAT训练/导出接线及公开 `QATConfig/apply_qat` API已删除；当前恢复的 trainer-side rollout quantizer 接线见上节，旧QAT配方仍不能直接沿用。Megatron ModelOpt QAT与真实TE低精度GEMM不同；QAT+TE FP8拒绝，真实NVFP4的module recipe、BF16 carve-out与runtime attestation也要验证。packed 3D experts的普通FP8_BLOCK/MXFP8/MXFP4导出先整体量化再拆名字，要求高精度CUDA tensor，额外考虑组内padding和FP8 block对齐；源码使用CUDA判定不等于HCU已验。
 
 SGLang的all-MXFP8配置会翻译为native格式并改scale命名；MXFP4/MXFP8 refit需要 `LOADER_FQN`，每个bucket加载后还发送 `FINALIZE_MARKER`，才重建backend布局并在随后flush cache/设置版本。混合MXFP8 dense+MXFP4 experts及 `delta_flush`+自定义量化refit被拒绝。不是每bucket都完成后处理，也不能把第一次RPC返回当整轮就绪。
 

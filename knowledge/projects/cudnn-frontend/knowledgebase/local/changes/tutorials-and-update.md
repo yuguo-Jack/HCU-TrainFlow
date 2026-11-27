@@ -9,9 +9,25 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 retrieved_on: '2026-11-04'
 sources:
+- source: nvidia-cudnn-frontend
+  path: CMakeLists.txt
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: 231ce3f35e09281c4717a30f40c74b177a74e1eb7d98b46e0ebb83f56526c9c5
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/_pygraph.py
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: a5bd2a0ec7efab38d972c4d705b5d775f57ebb454e36ade74fe6e01651c2c378
+- source: nvidia-cudnn-frontend
+  path: docs/operations/Attention.md
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: 783a6c894a57e3bf956222b4827465ef8323f7d84a9f5c32fc4165baa229a001
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/deepseek_sparse_attention/indexer_top_k/api.py
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: d5f9ff2ca49dd862c7cdf80abb0a864e34fe3c807e87aa2fd563cc7a931b089a
 - source: nvidia-cudnn-frontend
   path: docs/quickstart.mdx
   commit: f88a1ef2a35bc405967691dd798eb062298fcd9a
@@ -104,6 +120,12 @@ sources:
 
 Graph/plan 变化联动安装和性能案例；SDPA 变化同时复核 TE attention；融合/数值变化联动 HCU 承接边界与优化 Skill。依赖/许可变化核对当前 `LICENSING.md` 和具体文件声明。实际 HCU 运行仍需自己的源码、环境和验证证据。
 
+## 2026-11-27 的变更与官网迁移
+
+本轮源码固定 `cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd`，CMake/Python 项目版本为1.34.0；不由这个版本字符串推断最新正式发行。实际增量联动 Graph/Host 案例的设备和 stream、SDPA 的 causal/ragged/Stats 合同、Grouped GLU 的排列、DSA Top-K 的区间下界。Flex 的固定 mask/autograd 机制继续适用，不把其它 family 新导出扩大到其支持范围。
+
+当前官网 [开放操作概览](https://docs.nvidia.com/cudnn/latest/operations/overview) 与 [BSA](https://docs.nvidia.com/cudnn/latest/operations/sparse_attention/bsa) 已迁离旧 `fe-oss-apis` 地址。历史 URL/哈希不改写；本轮新网页只作为官网直读入口和原创摘要依据，不能将它们的新正文冒充旧固定原件，也不随提交整页复制。登记的 attention 网页内容已变化，源码支持面与滚动网页分别核对；本轮没有运行 NVIDIA/HCU 设备测试。
+
 ## 来源与版本复核
 
 - [nvidia-cudnn-frontend: docs/quickstart.mdx](https://github.com/NVIDIA/cudnn-frontend/blob/f88a1ef2a35bc405967691dd798eb062298fcd9a/docs/quickstart.mdx)
@@ -116,7 +138,7 @@ Graph/plan 变化联动安装和性能案例；SDPA 变化同时复核 TE attent
 - [nvidia-cudnn-frontend: docs/fe-oss-apis/overview.md](https://github.com/NVIDIA/cudnn-frontend/blob/a7269d7607db343fb099dabf6d8fef47f4a2498c/docs/fe-oss-apis/overview.md)
 - [nvidia-cudnn-frontend-docs: quickstart](https://docs.nvidia.com/cudnn/quickstart/)
 - [nvidia-cudnn-frontend-docs: attention](https://docs.nvidia.com/cudnn/operations/Attention)
-- [nvidia-cudnn-frontend-docs: open-kernels](https://docs.nvidia.com/cudnn/fe-oss-apis/overview)
+- [历史官网 open-kernels 固定证据](https://docs.nvidia.com/cudnn/fe-oss-apis/overview)
 
 本文根据列出的固定源码和教程整理。官网内容指纹与 Git 提交分别记录；官网最新、源码分支、已发布 wheel 和实际 HCU 分支不是同一个版本。以上为源码/教程阅读与 HCU 适配建议，未在 HCU 上执行这些 NVIDIA 示例或宣称性能、loss 验证通过。更新时同时复核本页、同库总览、相关案例及 Skill。
 

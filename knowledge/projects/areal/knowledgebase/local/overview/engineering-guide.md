@@ -10,9 +10,25 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: fixed delta and actual rollout/training/recovery consumer review; no HCU runtime validation
 sources:
+- source: inclusionai-areal
+  path: areal/engine/awex/qwen3_5_fp8.py
+  commit: d0e216f7a8bc3f794de45ea290325843443cae7e
+  sha256: 22fa79c99f2a61e0747608e873cd162811008b47c7841416f7c1fb41d8b0ade6
+- source: inclusionai-areal
+  path: areal/api/cli_args.py
+  commit: d0e216f7a8bc3f794de45ea290325843443cae7e
+  sha256: 2811cf37bd82a84cb4fd88776681c9f828ed6e543041c7aa3cdbc207c1969ee6
+- source: inclusionai-areal
+  path: areal/engine/megatron_engine.py
+  commit: d0e216f7a8bc3f794de45ea290325843443cae7e
+  sha256: bfecc5c6ff744a2a17f696524167d9591ef16fb7ac6269a841ece18a58064263
+- source: inclusionai-areal
+  path: areal/engine/awex/adapters/megatron_adapter.py
+  commit: d0e216f7a8bc3f794de45ea290325843443cae7e
+  sha256: 6edd2bf18ebdd3c66af173e8e25c4ee759d9331fc0427c24763546c7705d0a14
 - source: inclusionai-areal
   path: README.md
   commit: 27879753c7611fee9a0af6e71a4f838db27b72a7
@@ -195,6 +211,18 @@ retrieved_on: '2026-11-18'
 ---
 
 # AReaL 工程指南
+
+## 2026-11-27：FP8 计算、存储和传权分开选择
+
+当前 `d0e216f7a8bc3f794de45ea290325843443cae7e` 将 FP8EngineConfig.apply_to 用于配置映射，direct_convert 保留为 AReaL 导出策略。Qwen3.5 使用 Megatron-Bridge 的 FP8 训练要求 BF16 参数存储、fp8_config.param=false、ddp.fp8_param_gather=false，且训练输入为 BF16 checkpoint；FP8 rollout 另由 sglang.model_path 选择。AWEX Qwen3.5 FP8 policy 在已识别配置下禁止 DTE delta，要求全量传权并验证 metadata；不能把 FP8 compute 等同于训练 master/通信/export 全部 FP8。
+
+Qwen35FP8Policy 限定 dynamic E4M3、128×128块和未打包 FP32 wire scales；先经原 converter 得到最终推理布局，再按块量化。融合投影各部分的排除精度必须一致，TP需满足实际Q/KV/GDN分段对齐，PP>1不允许逐层投影排除不一致。metadata逐 rank 核对 weight/scale 的shape、offset与sharding。对应 receiver 对 DeepGEMM packed scale 使用单独 FP32接收buffer，finish_update 转换后原位copy回真实weight/scale并同步，地址/stride/dtype/设备变化会拒绝并要求重建AWEX/图；不能在每次refit重新绑定Graph仍引用的存储。它是明确模型/后端合同，没有扩展到所有FP8模型。
+
+SGLang 配置的 fp8_gemm_runner_backend 在 CLI 构建时转为 fp8_gemm_backend，另增 linear-attention prefill/decode 与 mm_process_config；None 保留后端默认。Ray role spec 新增 ray_runtime_env，显式 env_vars 覆盖其中 env_vars，同角色 specs 的环境与资源应一致，镜像还需匹配实际 Ray/Python 并可导入 AReaL。字段登记只表明官方入口，HCU 的实际 backend、ABI 与模型质量仍按部署版本核对；请求 timeout/lease、回调和 frozen draft 的变化见恢复专题。
+
+补充调用证据：[areal/engine/awex/qwen3_5_fp8.py](https://github.com/areal-project/AReaL/blob/d0e216f7a8bc3f794de45ea290325843443cae7e/areal/engine/awex/qwen3_5_fp8.py)。
+
+固定证据：[areal/api/cli_args.py](https://github.com/areal-project/AReaL/blob/d0e216f7a8bc3f794de45ea290325843443cae7e/areal/api/cli_args.py)、[areal/engine/megatron_engine.py](https://github.com/areal-project/AReaL/blob/d0e216f7a8bc3f794de45ea290325843443cae7e/areal/engine/megatron_engine.py)、[areal/engine/awex/adapters/megatron_adapter.py](https://github.com/areal-project/AReaL/blob/d0e216f7a8bc3f794de45ea290325843443cae7e/areal/engine/awex/adapters/megatron_adapter.py)。本节为源码/文档阅读，未执行上游训练、设备传输或故障注入；下文历史机制保留各自的固定版本。
 
 ## 1. 定位与版本边界
 

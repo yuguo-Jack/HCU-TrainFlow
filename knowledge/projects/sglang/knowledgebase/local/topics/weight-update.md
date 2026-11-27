@@ -10,10 +10,30 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: sgl-project-sglang
+  path: python/sglang/srt/managers/scheduler_components/weight_updater.py
+  commit: b7b58a515355e17c1b019c16989f149f260bb3ca
+  sha256: ca53f1ea93c2c7695c0d33b9a5d5c221c3677097b1cd339faf79f59e29894097
+- source: sgl-project-sglang
+  path: python/sglang/srt/model_executor/model_runner_components/weight_updater.py
+  commit: b7b58a515355e17c1b019c16989f149f260bb3ca
+  sha256: 82c6959149e1078513d0a16f7b672a98bfd95ea6ffbf2ebbda0ba4c652b081cf
+- source: sgl-project-sglang
+  path: python/sglang/srt/managers/tokenizer_control_mixin.py
+  commit: b7b58a515355e17c1b019c16989f149f260bb3ca
+  sha256: b43541c66363c6c5f946ab622c249061e9bda268ea105f60f12924c85b50972b
+- source: sgl-project-sglang
+  path: python/sglang/srt/distributed/communication_op.py
+  commit: b7b58a515355e17c1b019c16989f149f260bb3ca
+  sha256: c979f66fec536cba513fe642e1aeb1bc35f35f074c029811eb30a56e449f759e
+- source: sgl-project-sglang
+  path: test/registered/unit/model_executor/test_weight_update_tensor_rank.py
+  commit: b7b58a515355e17c1b019c16989f149f260bb3ca
+  sha256: 0e80a750634ff902c0ac5d50fd08dc21d9c012e0ef28e17c8e44fb944951de4d
 - source: sgl-project-sglang
   path: docs/docs/advanced_features/sglang_for_rl.mdx
   commit: fd19cfb660f42bd3ceb6df7598bd343572e30d2c
@@ -147,7 +167,7 @@ RL 更新不仅是搬运参数：训练端完成 optimizer 后，多个生成副
 
 begin 当前先对所选全部 runner 调用派生权重缓存检查，任何一个不支持即在本 manager 开始 restore 前返回失败；这也覆盖绕过普通 load 的 P2P/RDMA 写入方。检查通过后才逐 runner 调用 `restore_weights_before_loading` 撤销部分量化原地 packing，记录会话并做 TP barrier。此提前检查缩小了拒绝前的副作用，但不是跨 rank 的事务：各 rank 配置和判断必须一致，后续 prepare/load/end 仍可能失败。
 
-`loaded_weights` 仍是会话中的一个 bool：只有一次更新所选 runner 全部成功才设为真，不能表示每个角色分别完成了哪一步。end 使用 begin 保存的 selector，并以 `not loaded_weights` 决定是否执行 post-load，之后再清会话和 barrier。target 已写、draft 失败或 end 抛异常时可能留下部分参数、layout 或开放会话；没有逐 runner 日志或快照式回滚。
+`loaded_weights` 仍是会话中的一个 bool：只有一次更新所选 runner 全部成功才设为真，不能表示每个角色分别完成了哪一步。end 使用 begin 保存的 selector，并以 `not loaded_weights` 决定是否执行 post-load。本轮固定 `b7b58a515355` 在各 runner 收尾后检查 fused checkpoint 权重残留的半边，清会话，再跨实际控制请求组合并错误并返回业务失败；收尾自身抛异常仍可能留下开放会话。target 已写、draft 失败或 end 返回失败都不构成快照式回滚。
 
 调用方还要保持 selector 一致：manager 仅检查会话存在，各次 update 用该请求的 selector，end 才用 begin 保存的 selector；未逐次校验二者相等。当前 Python Engine 的 begin 暴露 selector，而 tensor/distributed update 封装默认请求 all，不会自动继承 begin 的 target/draft 选择。tokenizer 的锁按各次控制调用取得，并非覆盖整个 begin→end 窗口的持续隔离；tensor/distributed/IPC 控制入口还要求服务内部 DP size 为 1。多个独立 rollout 副本仍由训练消费者协调，不能由一次 RPC 推出全部副本同步或整个窗口已排空。
 
@@ -170,6 +190,14 @@ disk 更新当前只接受 `DefaultModelLoader` 及其子类，冷启动支持�
 checkpoint-engine IPC 使用独立 worker 封装；其量化/模型 post-hook 异常在该封装中仅记 warning，没有重新抛出。上层 RPC 因而可能返回成功而收尾未完成。验收同时检查 post-hook 日志、scale/派生状态和固定输入数值，不能以“IPC 已完成”替代模型可用。`WeightExporter` 另尊重模块的 `_weight_export_error`。当前远端 seed/send 可直接返回 `(False, reason)`，`get_weights_by_name` 可返回 `None`，保存请求则可能转成失败 RPC；调用者须核对业务结果，不能只验传输或 HTTP 返回。接收 API 存在不保证该模型能作为导出端。
 
 loader 的 post-load 还包括设备特定 padding、共享专家配置决策和模块自己的 `refresh_gemma_weight` / `refresh_conv_weights`；IPC cache 的别名恢复同样改用后者，不能只补参数而跳过派生状态。PT 文件加载现在坚持 `weights_only=True`，移除了 legacy tar 的非安全加载回退；旧 checkpoint 格式失败应先确认格式/转换与可信来源，不以关闭限制作为通用恢复。dummy 初始化的 uint8 `weight_scale_inv` 使用 UE8M0 中性值 127，这不是在线 refit 已获得真实 scale 的证明。
+
+## fused 半边、IPC payload 与完成结果
+
+本轮固定 `b7b58a515355e17c1b019c16989f149f260bb3ca` 的 begin/disk load 会丢弃此前遗留的 checkpoint 半边，避免与新一轮误配；end 收尾后发现仅送来一半时，报告对应 fused 参数仍保留旧值。它只覆盖实现该 loader 合同的模块，不是所有参数名/分片完整性的通用验证。checkpoint-engine IPC 另在进入前清残留、结束后只记录未成对错误日志，仍可能返回成功；故 IPC 回执、post-hook、真实参数与 logits 必须一起检查。
+
+tensor manager 按部署 TP rank 将 `LocalSerializedTensor` 解开一次，再交给选定 target/draft runners；无所选 runner 的 PP stage 不打开句柄，重建引用在 flush/empty-cache 前释放。新增测试检查一次重建、角色空缺、引用释放和会修改权重表示的 Gemma loader，不代表任意平台/模型已验。普通 payload、flattened bucket 和共享 daemon 存储是不同所有权合同，不能混用其存活或释放方式。
+
+begin/end、tensor/IPC 及内存交接的 barrier/all-gather 现在使用 `control_request_*`：local broadcast 仅覆盖当前步执行请求的 attention TP/CP shard，其余覆盖 TP。distributed/plugin 接口的 DP 门禁仍独立保留，不能照抄旧全 TP 同步写法或从新控制组推断全部 DP 传权已支持。
 
 ## Flat bucket：字节与生命周期
 

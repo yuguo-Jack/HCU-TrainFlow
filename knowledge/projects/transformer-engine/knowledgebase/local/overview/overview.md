@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 retrieved_on: '2026-11-04'
 sources:
 - source: nvidia-transformerengine
@@ -70,6 +70,18 @@ sources:
   path: index
   commit: 72dfe3c00c835bfb71c36479763bab8eeae6d77778d3365ad380723d9ea62843
   sha256: c563e1c9e35db804f571ee461bac5ec9e318903877452d3be8671e00ea63bb52
+- source: nvidia-transformerengine
+  path: docs/envvars.rst
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: a600d4fff5e53edfce59eb309657d26a136378ee0bb3af8a8d31f93d8fb519c6
+- source: nvidia-transformerengine
+  path: transformer_engine/pytorch/ops/fused/grouped_mlp.py
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: 38d6d5aefbfa6ed258bfb5a9f83213cba569c5ed1dfb78f6b1e8fbd675cf7267
+- source: nvidia-transformerengine
+  path: transformer_engine/pytorch/module/base.py
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: 3be70209e9b0ae7530cc0e738b02c8573d5086d706a9cf96d0df98e4a5adcef6
 ---
 
 # Transformer Engine 官方工程：定位、目录与训练调用链
@@ -112,7 +124,7 @@ TE 不仅是 FP8 开关。训练引擎把 Linear、归一化、MLP、attention�
 
 ## 来源与版本复核
 
-当前机制复核固定官方 main `8e89d3ad8b2ce7adb9a8ad4bd5798197db16de8b`，日期为2026-11-18；此前固定来源继续保留。Grouped MLP 的 block-scaled 路线与 BF16 canonical-layout 路线分别检查 cuDNN Frontend 版本、wrapper 能力、设备 offsets、权重布局和梯度累加。RMSNorm 新增 cuDNN compact-scale→GEMM swizzle 路线；默认 TE column-only 包装的形状缺口仍按具体调用条件保留。Graph RNG 与 recipe 准入也已变化，不能用旧 Python helper、环境变量或模块行号代表当前实现；详见对应专题。
+本轮机制复核固定官方 main `0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0`，日期为2026-11-27；2026-11-18 的 `8e89d3ad8b2c` 与此前固定来源保留各自适用范围。Grouped MLP 的 block-scaled 路线与 BF16 canonical-layout 路线分别检查 cuDNN Frontend 版本、wrapper 能力、设备 offsets、权重布局和梯度累加。RMSNorm 新增 cuDNN compact-scale→GEMM swizzle 路线；默认 TE column-only 包装的形状缺口仍按具体调用条件保留。Graph RNG 与 recipe 准入也已变化，不能用旧 Python helper、环境变量或模块行号代表当前实现；详见对应专题。
 
 - [nvidia-transformerengine: README.rst](https://github.com/NVIDIA/TransformerEngine/blob/720b25258be3b60f482afff8aef00d4cad88fa16/README.rst)
 - [nvidia-transformerengine: .gitmodules](https://github.com/NVIDIA/TransformerEngine/blob/720b25258be3b60f482afff8aef00d4cad88fa16/.gitmodules)
@@ -128,7 +140,7 @@ TE 不仅是 FP8 开关。训练引擎把 Linear、归一化、MLP、attention�
 - [RMSNorm→MXFP8 融合](../cases/rmsnorm-mxfp8-fusion.md)：分发条件、两向量化布局、FP32 reference、workspace、上限估计及当前 Python column-only 入口缺口。
 - [Grouped MLP 低精度权重布局](../cases/grouped-mlp-weight-layout.md)：NVFP4 单 group 的物理转置与逻辑形状、MXFP8 独立表示、前后向回归。
 
-二者供发现融合和精度问题时按需联查；现有 HCU TE/Flash-Train 能力仍通过 HCU-Knowledge 与实际依赖分支确认。
+二者供发现融合和精度问题时按需联查；现有 HCU TE/Flash-Train 能力仍通过 HCU-Knowledge 与实际依赖分支确认。本轮另核对 grouped MLP 的非融合 GEMM 分发、NVFP4 canonical layout 与单 grouped 参数拒绝、Userbuffers 按层初始化，以及实验 activation table 的舍入边界，见相应专题。
 
 ## 本次补充的实现与测试依据
 

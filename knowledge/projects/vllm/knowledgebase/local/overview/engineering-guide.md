@@ -10,10 +10,30 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: reviewed implementation chains and official guides; not all models, backends
   or HCU runtime qualification
 sources:
+- source: vllm-project-vllm
+  path: docs/getting_started/installation/gpu.rocm.inc.md
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: 558cbbb2f8697337030e7f41f3cc2b0b72ccfd74be624f743454305fe3eae402
+- source: vllm-project-vllm
+  path: docs/training/weight_updates/README.md
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: a7b75e8b6d88fa70b7b08909c5cec2ec4320bf7f5822ae09948e64fa610fcff7
+- source: vllm-project-vllm
+  path: docs/training/weight_updates/direct_reload.md
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: ffc05f841f1b4dd05132baa176bfe46ffd7e80f4a2a861096d36a66d1909d15a
+- source: vllm-project-vllm
+  path: vllm/model_executor/model_loader/reload/direct.py
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: 79e0cc1449976c9298b8934e9e96de6ed883725fce91ab1b27920fac3270ab55
+- source: vllm-project-vllm
+  path: vllm/v1/worker/gpu_worker.py
+  commit: b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99
+  sha256: 24f8db8a5b24a398a3b53bbaa61049c7f6e86cb7ed0e3140796203e23ea84614
 - source: vllm-project-vllm
   path: README.md
   commit: 25e7c5728d834335288d080e1c36810fa111d4da
@@ -122,7 +142,7 @@ vLLM在RL中提供高吞吐rollout、eval及训练后的权重安装，负责推
 
 当前固定pyproject声明Python ≥3.11且<3.15，build依赖指定Torch；源码setup依据目标平台构建扩展，ROCm官方指南与HCU镜像配方应分别阅读。遵循实际HCU fork支持的Torch/DTK/编译器/通信版本，记录wheel来源、source SHA、扩展路径和backend日志；`vllm.__version__`不是动态库加载证据。
 
-ROCm wheel 另受 Python 和平台变体约束：当前指南仅提供 Python 3.12 的 ROCm wheel，其他 Python 版本的安装可能回退到 CUDA wheel。`rocm100`、`rocm721` 与已停止更新的旧 `rocm72` 源不能混用；pip 的 ROCm 10.0/TheRock 路线也不能替代 HCU 镜像配方。按明确 wheel URL/标签、依赖和加载日志验身份，不以安装命令成功作为平台匹配证明。
+ROCm wheel 另受 Python 和平台变体约束：本轮 `b7a65380bc03` 的指南将默认 `rocm100` nightly 改为 Python 3.14，表中的旧 `rocm700` / `rocm721` 仍列 Python 3.12，不能把新默认要求推广到所有旧 wheel。解释器或 index 不匹配可能回退到 CUDA wheel。`rocm100`、`rocm721` 与已停止更新的旧 `rocm72` 源不能混用；pip 的 ROCm 10.0/TheRock 路线也不能替代 HCU 镜像配方。按明确 wheel URL/标签、依赖和加载日志验身份，不以安装命令成功作为平台匹配证明。
 
 从HCU消费者既有rollout脚本选择serve或嵌入式LLM/AsyncLLM；固定模型config/tokenizer、TP/PP/DP/EP、attention/quantization、max-model-len、scheduler预算和memory配置。训练main与推理main各自latest并不保证兼容，wire params、loader格式和控制端必须成组锁定。
 
@@ -157,6 +177,12 @@ ROCm wheel 另受 Python 和平台变体约束：当前指南仅提供 Python 3.
 ## HCU 使用前的独立核对
 
 HCU 侧若通过 vLLM 插件接入，基础包、插件及算子扩展是不同版本；先确认实际 entry points、兼容性 gate、doctor/启动日志、worker 与 model-runner 加载链。稳定参考与活跃开发分支分别核对，不能把官方 main 的新 weight-transfer/sleep API 自动视为较早 HCU 包已支持。HCU-Knowledge 提供当前仓/分支、模型与优化案例；据其固定证据和现场基础包版本继续读实际源码，避免用旧整体 fork 的安装/patch 方式覆盖新插件。
+
+## 当前主干的 reload 与文档入口
+
+本轮固定官方 main `b7a65380bc03ee99cd3c1d70a4fb1de0d784ba99`；旧 `a2915755bf1d` 及更早引用保留历史。权重教程现位于 `docs/training/weight_updates/README.md`、`engines/` 及 `direct_reload.md` / `layerwise.md`，旧 `weight_transfer` 固定链接只代表当时版本。新的 `auto` 默认在配置 runtime weight transfer 且准入时选 direct，实际 reload 模式由模型冷启动记录决定；不再只读取一个全局环境变量就能判断运行中的模型。
+
+direct 完整性检查、允许 loader `copy_` cast 的 LoadPlan，以及任何模式 finish 失败后结束会话，均需和 consumer 的完整更新协议一起使用。新文档与固定源码对部分 online quantization 准入有分歧，详见[传权专题](../topics/weight-transfer.md#当前-direct-默认完整性与文档分歧)，不据教程自动切换量化或运行依赖。sleep/wake 还新增实际 loader 的生命周期 hook，level2 醒来只恢复存储不代表权重可读，见[显存专题](../topics/memory-and-scheduling.md)。本轮未执行上游/HCU 训练或设备测试。
 
 ## 固定证据与验证范围
 

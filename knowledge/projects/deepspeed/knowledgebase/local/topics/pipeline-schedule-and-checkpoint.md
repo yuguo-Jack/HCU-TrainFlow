@@ -10,10 +10,18 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: selected mechanisms, recipes and tests at pinned official source; not every
   model/backend and no HCU runtime execution
 sources:
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/engine.py
+  commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
+  sha256: e3c0174b7b25412b0f5ba7b185cfd235b6ece57975488c6eec25ad8bdb5a59fc
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/zero/stage3.py
+  commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
+  sha256: 9e2e6872918db16ad24124fdf41de5ec0500b277df5319c0c75a5cd9d55f675a
 - source: deepspeedai-deepspeed
   path: deepspeed/runtime/pipe/engine.py
   commit: d8241a9ba266405e1a58fadf19e24b2370f6d7fa
@@ -82,6 +90,16 @@ retrieved_on: '2026-11-18'
 ---
 
 # DeepSpeed Pipeline：1F1B、batch、activation 与 checkpoint
+
+## 2026-11-27：完成后发布与 module-only 的 NVMe 约束
+
+`f449c46406ae7f9dffe7917c1bfa203445c00cf5` 的同步及 decoupled commit 都先等待各 rank 文件完成，再由 rank0 经临时文件、flush/fsync、os.replace 更新 latest。SuperOffload 会在下一 backward 改写共享 FP32/Adam 存储之前提交 decoupled save。原子替换 latest 只保护指针发布，不把自定义存储或所有外部 writer 变成已验证的持久化协议；恢复验证仍读取实际 payload。
+
+NVMe `load_module_only=True` 有独立路径：要求相同 DP、按序参数名/shape、optimizer subgroup 与 swap 配置，拒绝 custom_load_fn。`load_module_only_nvme_checkpoint` 验证 subgroup 数、dtype、swap ID/文件大小及存储布局，载入保存的 FP32 masters 再 materialize 模型，保留现有 optimizer 状态；不能套用普通 model.load_state_dict 后 refresh masters，也不允许借此变拓扑。partial-offload 备用 optimizer 的 moments 现在参与保存和恢复，按实际 CPU/设备 owner 回填。
+
+Universal load 从 zero/ 重新切参数，但另从 module state 复制 persistent buffers（例如 MoE router bias），shape 不符报错，缺字段仅告警并保留初始化值。跨布局 Universal 不再检查旧 dense folding 元数据相等；这仍受格式、模型和转换支持约束。验收增加 router buffer、备用 optimizer、NVMe module-only 的首步更新，以及 latest 发布前失败仍保留旧可恢复代次。
+
+固定证据：[deepspeed/runtime/engine.py](https://github.com/deepspeedai/DeepSpeed/blob/f449c46406ae7f9dffe7917c1bfa203445c00cf5/deepspeed/runtime/engine.py)、[deepspeed/runtime/zero/stage3.py](https://github.com/deepspeedai/DeepSpeed/blob/f449c46406ae7f9dffe7917c1bfa203445c00cf5/deepspeed/runtime/zero/stage3.py)。本节为源码/文档阅读，未执行上游训练、设备传输或故障注入；下文历史机制保留各自的固定版本。
 
 ## 入口和重要限制
 

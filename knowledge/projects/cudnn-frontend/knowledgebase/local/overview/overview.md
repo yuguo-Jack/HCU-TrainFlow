@@ -9,9 +9,25 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 retrieved_on: '2026-11-04'
 sources:
+- source: nvidia-cudnn-frontend
+  path: CMakeLists.txt
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: 231ce3f35e09281c4717a30f40c74b177a74e1eb7d98b46e0ebb83f56526c9c5
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/_pygraph.py
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: a5bd2a0ec7efab38d972c4d705b5d775f57ebb454e36ade74fe6e01651c2c378
+- source: nvidia-cudnn-frontend
+  path: docs/operations/Attention.md
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: 783a6c894a57e3bf956222b4827465ef8323f7d84a9f5c32fc4165baa229a001
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/gemm/cutedsl/grouped/swiglu/api.py
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: a43598722086ec9ccca002003e713eca310c1ad07804642c46e382183a1c0dbf
 - source: nvidia-cudnn-frontend
   path: README.md
   commit: f88a1ef2a35bc405967691dd798eb062298fcd9a
@@ -96,7 +112,7 @@ cuDNN Frontend（常被写成 cudnn-fronted）提供 C++/Python 图接口，也�
 | `python/cudnn/gemm/frost/` | 图分析、融合 IR、planning/heuristics、架构特定编译和 kernel 模板。 |
 | `python/cudnn/block_sparse_attention/` 等 | 稀疏 attention 的接口与实现；不同稀疏语义须分别阅读。 |
 | `samples/python/`、`samples/cpp/`、`samples/frost/` | 可执行教程、完整构图及训练前反向例子。 |
-| `test/python/`、`docs/operations/`、`docs/fe-oss-apis/` | 支持面、正确性、格式、stream 与缓存契约。 |
+| `test/python/`、`docs/operations/`、`docs/developer/` | 支持面、正确性、格式、stream 与缓存契约。 |
 | `CMakeLists.txt`、`setup.py`、`pyproject.toml`、`LICENSING.md` | 构建和依赖；不同目录许可可能不同，应核对具体文件。 |
 
 ## HCU 工作流如何采用
@@ -109,6 +125,12 @@ cuDNN Frontend（常被写成 cudnn-fronted）提供 C++/Python 图接口，也�
 
 `python/cudnn/sdpa/frost/SUPPORT_MATRIX_TRACKER.md` 在本固定版本已明确标为历史 tracker，正文可能混有旧快照与开发记录。当前支持入口转到同目录 `support/README.md` 及分架构页；缺少已迁移章节不等于该功能不支持。查某个训练模式时，应读对应固定页、实际 plan admission 和测试，不能沿旧表推导全部架构的最新支持，也不因显式 engine 拆分就认定数学语义或默认选择都变了。
 
+## 现行官网导航与源码边界
+
+开放操作的当前官网入口为 [Operations overview](https://docs.nvidia.com/cudnn/latest/operations/overview)，BSA 为 [Block Sparse Attention](https://docs.nvidia.com/cudnn/latest/operations/sparse_attention/bsa)。旧 `fe-oss-apis` 网页 URL 和哈希保留为当时固定历史，不能继续当作当前导航。本轮新版网页采用官网直读与本地原创说明，不随本仓复制整页；源码固定证据另按对应文件许可处理。
+
+本轮实际变更涉及无显式 handle 时的当前流、按 handle 设备规划/编译、逐实现的 Stats-stride note、ragged 对齐，以及 Grouped GLU 的 gate/up 排列。源码中的1.34.0是所选 develop 树的项目版本，不证明 stable wheel 或 HCU 具备相同能力。完整 SDPA 训练仍需同一 forward/backward 的 Stats、mask、dtype 与真实选定 plan，不能把新增 decode-only 导出当作训练反向支持。
+
 ## 来源与版本复核
 
 - [nvidia-cudnn-frontend: README.md](https://github.com/NVIDIA/cudnn-frontend/blob/f88a1ef2a35bc405967691dd798eb062298fcd9a/README.md)
@@ -117,13 +139,13 @@ cuDNN Frontend（常被写成 cudnn-fronted）提供 C++/Python 图接口，也�
 - [nvidia-cudnn-frontend: python/cudnn/_pygraph.py](https://github.com/NVIDIA/cudnn-frontend/blob/f88a1ef2a35bc405967691dd798eb062298fcd9a/python/cudnn/_pygraph.py)
 - [nvidia-cudnn-frontend: docs/fe-oss-apis/overview.md](https://github.com/NVIDIA/cudnn-frontend/blob/a7269d7607db343fb099dabf6d8fef47f4a2498c/docs/fe-oss-apis/overview.md)
 - [nvidia-cudnn-frontend-docs: index](https://docs.nvidia.com/cudnn/overview)
-- [nvidia-cudnn-frontend-docs: open-kernels](https://docs.nvidia.com/cudnn/fe-oss-apis/overview)
+- [历史官网 open-kernels 固定证据](https://docs.nvidia.com/cudnn/fe-oss-apis/overview)
 
 本文根据列出的固定源码和教程整理。官网内容指纹与 Git 提交分别记录；官网最新、源码分支、已发布 wheel 和实际 HCU 分支不是同一个版本。以上为源码/教程阅读与 HCU 适配建议，未在 HCU 上执行这些 NVIDIA 示例或宣称性能、loss 验证通过。更新时同时复核本页、同库总览、相关案例及 Skill。
 
 ## 版本线与当前能力入口
 
-源码专题本次跟踪官方 `develop@623ad8ff498acdaa860fbc8191d2afeaea90e400`，项目版本仍为1.33.0，选定源码复核日期为2026-11-18；此前固定原件与引用继续保留。已发布包、`main` 和官网滚动版本另行确认，不能按分支名字认定它们包含相同机制。运行配方必须固定实际 Frontend、cuDNN backend、CUDA、GPU 和可选 DSL 版本。
+源码专题本次跟踪官方 `develop@cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd`，项目版本为1.34.0，选定源码复核日期为2026-11-27；此前 `623ad8ff498a` 的1.33.0及更早固定原件与引用继续保留其历史范围。已发布包、`main` 和官网滚动版本另行确认，不能按分支名字认定它们包含相同机制。运行配方必须固定实际 Frontend、cuDNN backend、CUDA、GPU 和可选 DSL 版本。
 
 [FlexAttention plan 与 autograd](../topics/flex-attention-plans.md) 补足可编译稀疏 mask 的执行生命周期；[开放 Kernel](../topics/open-kernel-fusions.md) 包含 grouped GEMM、BSA/DSA 的缓冲与精度约束。这些源码结论是候选方法，不构成 HCU 库的支持清单。
 

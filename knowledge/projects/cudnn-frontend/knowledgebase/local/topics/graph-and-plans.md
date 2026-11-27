@@ -9,9 +9,29 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 retrieved_on: '2026-11-04'
 sources:
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/_pygraph.py
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: a5bd2a0ec7efab38d972c4d705b5d775f57ebb454e36ade74fe6e01651c2c378
+- source: nvidia-cudnn-frontend
+  path: include/cudnn_frontend/graph_interface.h
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: 95d0ec9cc4a4bc088c2b801f27408c5621a91aca7b2c9ab98e89ab0a2b151307
+- source: nvidia-cudnn-frontend
+  path: include/cudnn_frontend/plans.h
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: 9123f8cbab83931ba75717c94b817ff9ae2af16f72089c2c834e38ef1d40a516
+- source: nvidia-cudnn-frontend
+  path: docs/utilities/python_graph_and_execution_backends.md
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: d98dee2c9544eb75a324d784b3dc7ac57cbd164541bab3cb1229280477ee2e32
+- source: nvidia-cudnn-frontend
+  path: docs/operations/Attention.md
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: 783a6c894a57e3bf956222b4827465ef8323f7d84a9f5c32fc4165baa229a001
 - source: nvidia-cudnn-frontend
   path: docs/developer/graph-api.mdx
   commit: f88a1ef2a35bc405967691dd798eb062298fcd9a
@@ -145,7 +165,7 @@ heuristic A/B 提供候选，fallback 注重可运行性；候选还需 check_su
 
 固定 `623ad8ff498a` 明确区分 recipe 与编译二进制缓存：持久化 recipe 要按 Frontend build/version 及目标环境隔离。旧 engine id 即使保留，也不保证当前版本仍接收旧 graph/config；SM90、SM100/SM103、SM107 和 SM120 的部分实现已拆分显式 owner。退役 recipe 应作为 cache miss 丢弃并从 heuristics 重建完整 engine/knob 组合，不能仅改 id 或把 `frontend_version` 当自动 fallback 开关。Python deserialize 遇到不再准入的 recipe 会报错并恢复空目标，而不是静默替换实现。
 
-运行时布局资格来自最终选定 plan 的 `get_behavior_notes()` / `get_behavior_notes_for_plan_at_index(i)`。新 `SUPPORTS_SDPA_STATS_STRIDE_OVERRIDE` 只承诺对应 override-enabled half THD、packed HN Stats 与 prepared binder 的已准入组合，不允许改 packing、dtype、容量或绕过 ragged/override 边界；SM121 仍未获该资格。没有此 note 就继续既有 NH 路线，不能从名字含 FROST 或架构号猜能力，也不为选 Stats 布局先过滤掉整个候选池。使用这个新 enum 的消费者还须明确所用 FE 版本提供该字段。
+运行时布局资格来自最终选定 plan 的 `get_behavior_notes()` / `get_behavior_notes_for_plan_at_index(i)`。`623ad8ff498a` 的历史资格列表不再代表当前完整设备范围；`cce3d38a59f3` 改按实际实现声明，覆盖它准入的设备，并要求 override-enabled half THD、packed HN FP32 Stats、对应 prepared binder 和已安装扩展能力；其中也可包含 half Q/O 模板准入的 FP8 K/V。它不允许改 packing、dtype、容量或绕过 ragged/override 边界。可接受 NH staging 的调用保留完整候选池并缓存最终 plan 的布局选择；若 direct HN 和变 head stride 是硬要求，则在 create_execution_plans 后、build_plans 前显式 select_behavior_notes，过滤后无合格 plan 应失败。不能按 FROST 名或架构号猜能力，消费者仍须要求所用 FE 版本提供该 enum。
 
 Python execute 对可观察的连续 workspace 容量检查本次 shape/plan 的需求，并按 Handle 的真实 device/stream 进入执行上下文；裸整数地址容量未知仍由调用方保证。C++ plan 反序列化新增先解析/校验元数据、replacement 链与 owned spans 后发布执行状态的保护，畸形 payload 返回错误。它不替代调用方对可信固定原件、缓冲所有权和跨版本资格的核验。
 
@@ -164,6 +184,14 @@ dynamic shape 的一般 override 接口仍区分 build 与 execute，但本版 S
 autotune callback 可排序/裁剪候选，但当前实现先验证返回的 plan 非空、已构建且不重复，再将 plan 和相关元数据一起重排，candidate 指向新首项。旧 index、workspace、notes 不应脱离排序结果复用；失败回退也要确认实际候选。OSS RMSNorm+SiLU build 失败会取消其候选并尝试 cuDNN plans，两者都失败时保留复合错误，不能把存在 engine 对象当已经构建成功。
 
 FlashInfer 消费的 `selected_engine`、`backend_plan_entries()` 与 native binder 能力名已明确为对外合同。`cudnn.sdpa_capabilities()` 返回当前扩展支持的 capability 名集合，`selected_engine is None` 表示所选 cuDNN backend entry，而不是无计划；backend entries 为空也不能由其他 Python engine 可用来填补。CuTe DSL 的设备感知资格另看 `cutedsl_runtime_available(device_cc)`，仅检查包版本不足以证明目标架构可编译。host-only consumed-surface 测试固定名称和签名，仍不证明设备数值或性能。
+
+## 执行 stream、数值请求与恢复 plan 的当前合同
+
+固定 `cce3d38a59f3` 将没有显式 handle 的 Python/backend 执行统一到调用方在 plan 设备上的当前 Torch stream；带 handle 时仍遵循其 device/stream。planning 和 Python JIT 也在所选 handle 的设备域内完成，再恢复调用者上下文。旧版“未提供 handle 就走默认0流”的假设不能用于该版；caller-owned workspace、输出和保存量仍按真实消费流保活，并发调用不因此可共享 scratch。
+
+`BATCH_INVARIANT` 是 Python graph frontend-only 数值请求，会拒绝 backend/delegating plan，并让 graph key 区分同节点的普通请求；`matmul(enable_pdl=True)` 还要求此 note。它不是所有 FROST/SDPA 的通用保证，不能与确定性或 HCU 支持画等号。持久化须保存实际合格 Python plan，旧 backend blob 不能满足该请求；没有合格实现则拒绝，不静默回退。
+
+对带 ragged offsets 的 SDPA operand，batch stride 不再实际寻址，build/runtime override 不检查这个闲置 stride；head/sequence 等仍寻址的 stride 和设备指针对齐继续检查，调用者负责每个 ragged sequence start 对齐。plan-only 序列化保留这项 addressing mode。C++ 恢复 plan 的 name/engine/knob 查询可从执行 plan 取回配置，但不可表示的公共 knob 会拒绝；有查询结果仍不代表可跨版本重用。
 
 ## 来源与版本复核
 

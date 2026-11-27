@@ -10,10 +10,38 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: selected mechanisms, recipes and tests at pinned official source; not every
   model/backend and no HCU runtime execution
 sources:
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/reflow/engine.py
+  commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
+  sha256: 5c3aa4dfc174616e052627f044d03b125197c5cda9e5e496fd2e52520750f3e3
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/reflow/reflow_config.py
+  commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
+  sha256: d40f134d4e69ec4e3526235cd1ed9583448231eefd6099c149571880fa65459b
+- source: deepspeedai-deepspeed
+  path: deepspeed/__init__.py
+  commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
+  sha256: 59b0fe30903ba8fcf3da74b5039d857790a14f744302aad655d7a82ab8d14911
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/engine.py
+  commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
+  sha256: e3c0174b7b25412b0f5ba7b185cfd235b6ece57975488c6eec25ad8bdb5a59fc
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/zero/config.py
+  commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
+  sha256: 1b2cfb2bd698035a605edc64516125b61c1abede35b7c42b4d496987ef796b26
+- source: deepspeedai-deepspeed
+  path: accelerator/cuda_accelerator.py
+  commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
+  sha256: a79495c7a356e4298965aadbed7d82111204ac3fe4d5a5841e8ce4cb0ea804f3
+- source: deepspeedai-deepspeed
+  path: setup.py
+  commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
+  sha256: 9e258ac58808040a462dba7a0ab1973d946672e105bb4d564a4eed03ae96fed9
 - source: deepspeedai-deepspeed
   path: README.md
   commit: d8241a9ba266405e1a58fadf19e24b2370f6d7fa
@@ -166,6 +194,16 @@ retrieved_on: '2026-11-18'
 ---
 
 # DeepSpeed：训练引擎、ZeRO、流水线与恢复工程指南
+
+## 2026-11-27：新入口与兼容边界
+
+当前核对 master `f449c46406ae7f9dffe7917c1bfa203445c00cf5`。`zero_optimization.reflow` 新进入配置和 optimizer dispatch：只接受 ZeRO-3、完整 CPU/NVMe optimizer offload（ratio=1），与 ZenFlow、super_offload 互斥。engine 选取独立 Reflow Stage3/CPUAdam/CPULion，拒绝非 FP32 optimizer states、Muon 和未识别的客户 optimizer；已绑定原 optimizer 的 scheduler 实例也拒绝 remap，需保留 scheduler factory/配置入口。remap 重建参数组和超参，没有迁移客户 optimizer 现有 moments，不能用它替代 checkpoint 状态恢复。bucket 内异步 CPU 更新属于独立路径，不能套用普通 Stage3 的完整生命周期结论。已有 offload 的梯度/流修订和 checkpoint 发布见两个专题。
+
+AutoSP 的 SP>1 现在在 initialize 阶段要求 DeepCompile、ZeRO-0/1、world size 可整除；自动建立 DP×SP mesh，实际 SP group 必须与配置一致。AutoTP 仍不能和进程内现存 data/sequence mesh 组合，不能用绕过门禁维持一份错误归约组。AutoEP deferred wgrad 需要 engine 管理累积窗口，拒绝 ZenFlow/DeepCompile，边界 backward 后还有 staged rows 则 step 报错，避免晚一步更新。新增 subchannel 量化在 AutoEP 后、ZeRO 前转换，拒绝 PipelineModule/AutoTP；CUDA accelerator 对 HIP 返回空支持格式，不能视为 HCU 可用。安装脚本已移除 `ds_bench`，诊断入口按当前实际安装核对。
+
+补充调用证据：[deepspeed/runtime/reflow/engine.py](https://github.com/deepspeedai/DeepSpeed/blob/f449c46406ae7f9dffe7917c1bfa203445c00cf5/deepspeed/runtime/reflow/engine.py)、[deepspeed/runtime/reflow/reflow_config.py](https://github.com/deepspeedai/DeepSpeed/blob/f449c46406ae7f9dffe7917c1bfa203445c00cf5/deepspeed/runtime/reflow/reflow_config.py)。
+
+固定证据：[deepspeed/__init__.py](https://github.com/deepspeedai/DeepSpeed/blob/f449c46406ae7f9dffe7917c1bfa203445c00cf5/deepspeed/__init__.py)、[deepspeed/runtime/engine.py](https://github.com/deepspeedai/DeepSpeed/blob/f449c46406ae7f9dffe7917c1bfa203445c00cf5/deepspeed/runtime/engine.py)、[deepspeed/runtime/zero/config.py](https://github.com/deepspeedai/DeepSpeed/blob/f449c46406ae7f9dffe7917c1bfa203445c00cf5/deepspeed/runtime/zero/config.py)、[accelerator/cuda_accelerator.py](https://github.com/deepspeedai/DeepSpeed/blob/f449c46406ae7f9dffe7917c1bfa203445c00cf5/accelerator/cuda_accelerator.py)、[setup.py](https://github.com/deepspeedai/DeepSpeed/blob/f449c46406ae7f9dffe7917c1bfa203445c00cf5/setup.py)。本节为源码/文档阅读，未执行上游训练、设备传输或故障注入；下文历史机制保留各自的固定版本。
 
 ## 1. 定位与使用边界
 

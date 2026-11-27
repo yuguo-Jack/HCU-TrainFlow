@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 retrieved_on: '2026-11-04'
 sources:
 - source: nvidia-transformerengine
@@ -78,6 +78,18 @@ sources:
   path: advanced-optimizations
   commit: 72dfe3c00c835bfb71c36479763bab8eeae6d77778d3365ad380723d9ea62843
   sha256: c977c8d5cc732d9bb29b43914503a926f139746296f0d390a7b185b128ffe16c
+- source: nvidia-transformerengine
+  path: transformer_engine/pytorch/module/base.py
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: 3be70209e9b0ae7530cc0e738b02c8573d5086d706a9cf96d0df98e4a5adcef6
+- source: nvidia-transformerengine
+  path: transformer_engine/pytorch/module/linear.py
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: 0ddf2ca05d70df3d76ad215da35ffde9c5a2cedc9e6288518b7971371f6db489
+- source: nvidia-transformerengine
+  path: transformer_engine/pytorch/module/layernorm_mlp.py
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: cc49071ef4ba528110a08a5d99293b2c24bb3137a15fc4a3e13cb89775e3a6bf
 ---
 
 # TE 并行与显存：Userbuffers、CP、Graph 和 Offload
@@ -107,6 +119,10 @@ HCU 侧先确认当前 TE 已支持的 overlap 路径、通信实现和 buffer �
 教程及 `cpu_offload.py` 将中间张量搬离设备并安排取回。分析时至少保存：哪些 tensor 可 offload、写入/读取位置、恢复时限、pinned host 内存、总线带宽、额外 stream/event、重算和 graph 的兼容性。平均 allocated 较低仍可能在 backward、checkpoint 或取回叠加时 OOM。
 
 按无 overlap/no offload 基线、单独开启、组合开启做有针对性的对照，记录 peak allocated/reserved 与吞吐、p95 step、正确性。内存压得过满会削弱运行余量；不要为了短时峰值吞吐接受无法稳定保存/恢复的配置。组合变更稳定后再做阶段 loss 回归。
+
+## 按层初始化 Userbuffers
+
+固定 `0c4a13f48b01` 的 `initialize_ub(..., ub_names=...)` 可仅为 `qkv`、`proj`、`fc1`、`fc2` 的指定子集建 communicator；未指定仍初始化全部。启用 overlap 的 Linear 在构造时检查对应名字，LayerNormMLP 按实际选项分别要求 fc1/fc2，不能只检查全局 UB manager 已初始化。缩小集合可以避免无用 communicator/buffer，但必须覆盖后续真实模块和其 fprop/dgrad/wgrad 配置；缺项应修正初始化或关闭对应 overlap，不忽略错误。这里是 NVIDIA Userbuffers 的接口变化，HCU 是否承接由实际分支核对。
 
 ## 来源与版本复核
 

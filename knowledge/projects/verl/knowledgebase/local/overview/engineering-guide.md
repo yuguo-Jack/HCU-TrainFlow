@@ -10,9 +10,25 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: fixed source delta and current V1/backend/restore consumers; historical evidence retained; no HCU runtime validation
 sources:
+- source: volcengine-verl
+  path: pyproject.toml
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: 6bbf8903e5503acfce8a8e99f61f69cc989186a7d8f6e7fe93c1d7609b27f07f
+- source: volcengine-verl
+  path: setup.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: 1a2e47140d393cd11ac58cdd10cd164c854326297cce274e8b84439ba121ec4d
+- source: volcengine-verl
+  path: verl/workers/config/rollout.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: bbec6567b8c4b09952467e5138faf0c73a4be6ac0de12771253e28e5e21d63c3
+- source: volcengine-verl
+  path: verl/trainer/ppo/v1/trainer_base.py
+  commit: f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c
+  sha256: dd30c1228fac77e2adbf0866d1cdf6f484eac7b43106fb1d79591a17079a1139
 - source: volcengine-verl
   path: README.md
   commit: 31cfccb4dbad8f1f4aa41a34eb589afbe283e8fe
@@ -150,6 +166,14 @@ retrieved_on: '2026-11-18'
 
 # verl：RL 数据流、训练后端、动态批次与权重同步指南
 
+## 2026-11-27：依赖按 rollout ABI 分叉
+
+当前 `f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c` 的 pyproject 把 native ABI 栈交给互斥 rollout extras：vLLM=0.34.0/Torch2.14.0/TorchVision0.29，SGLang=0.5.20/Torch2.13.0/TorchVision0.28；trainer-only 另有 native-cu130torch213。Transformers 的 pyproject 固定值为5.18.0，setup 允许<5.19并排除5.6.0，TransferQueue 下限升0.1.12。历史“所有 backend 同 Torch2.13”只适用于旧基点；不能跨两种 wheelhouse/torch世界混装，也不能将 CUDA extras 作为 HCU 安装配方。
+
+V1 初始化保留 vllm_ipc checkpoint backend，其余仍规范为 naive；sampler poll_interval 必须有限且>0。权重同步、外部 KV 版本 salt、LoRA resync 与 trainer exporter 的新约束见[权重专题](../topics/weight-cache-and-checkpoint.md)，多查询 fused loss 与 score-centering 的静态 padding 见[loss 专题](../topics/dynamic-batch-and-loss.md)。源码入口/软件依赖推进不代表 HCU 对这些新 backend 已验。
+
+固定证据：[pyproject.toml](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/pyproject.toml)、[setup.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/setup.py)、[verl/workers/config/rollout.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/verl/workers/config/rollout.py)、[verl/trainer/ppo/v1/trainer_base.py](https://github.com/verl-project/verl/blob/f4fb2b63fd00af9bf4c9f584c336436e3cdbc72c/verl/trainer/ppo/v1/trainer_base.py)。本节为源码/文档阅读，未执行上游训练、设备传输或故障注入；下文历史机制保留各自的固定版本。
+
 ## 1. 定位和版本边界
 
 verl 将 rollout、reward、reference/value、advantage 与 actor 更新表达成分布式数据流，并接入 FSDP/FSDP2、Megatron 等训练和 vLLM/SGLang 等生成后端。优化对象是整个 RL 迭代的关键路径，训练 kernel 高效不代表生成、调度和权重发布同样高效。
@@ -183,7 +207,7 @@ README 说明 `recipe` 已迁到独立 `verl-project/verl-recipe`，需要时 `g
 
 当前依赖层把 VeOmni 单独列为训练 backend，CI 的 veomni-sft 附加项不是完整的用户环境；Megatron/FSDP 等 Liger pin 也固定到0.8.4。这里是官方 CUDA/Torch 配对和安装元数据，不能自动装入活动 HCU 镜像。顶层脚本、模型 backend、extras 与实际 worker import 继续成组核对。
 
-当前官方统一pin推进到 vLLM0.32.0、Transformers5.16.1、tokenizers0.23.2、TE2.20.2、ModelOpt0.47.0，Megatron extra新增native DeepEP1.2.1；安装教程要求单独提供NVSHMEM3.4.5及loader配置。wheelhouse仍面向cu130/Torch2.13/CPython3.12，不提供FlashComm import重定向或任意GB200跨节点资格。包存在、import成功和互联/dispatcher实际可用分别核对，不能据此升级HCU依赖。
+2026-11-18 固定 `b0871fd8` 的官方统一pin为 vLLM0.32.0、Transformers5.16.1、tokenizers0.23.2、TE2.20.2、ModelOpt0.47.0，Megatron extra新增native DeepEP1.2.1；安装教程要求单独提供NVSHMEM3.4.5及loader配置。wheelhouse仍面向cu130/Torch2.13/CPython3.12，不提供FlashComm import重定向或任意GB200跨节点资格。包存在、import成功和互联/dispatcher实际可用分别核对，不能据此升级HCU依赖。
 
 ## 4. 启动、配置和测试
 

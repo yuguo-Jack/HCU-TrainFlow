@@ -13,6 +13,14 @@ pr_sources:
 sources:
 - source: deepspeedai-deepspeed
   path: deepspeed/runtime/zero/stage_1_and_2.py
+  commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
+  sha256: 5a1be1a9cb31fbd06748f3c5dab31b90da966aa714d00a46adef953c0ee5861e
+- source: deepspeedai-deepspeed
+  path: tests/unit/runtime/zero/test_zero_tensor_fragment.py
+  commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
+  sha256: 0dd018a5eecc635ca0e9de01f719e9083b65d766d38a93216a9da71c1bf28d93
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/zero/stage_1_and_2.py
   commit: d8241a9ba266405e1a58fadf19e24b2370f6d7fa
   sha256: 0dd8a8c856a90e2aa0dae70d8d03f961d1b346800fdcabbf8e29ed149aec8bd8
 - source: deepspeedai-deepspeed
@@ -23,11 +31,19 @@ sources:
   path: deepspeed/runtime/zero/config.py
   commit: 5420b75de3226e95b6412ed2d95380c0a819c89a
   sha256: 34033db3576399499f67ed1b37d90c279a0506dd2b5bddda1715f3c189592f73
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 retrieved_on: '2026-11-18'
 ---
 
 # DeepSpeed ZeRO-1/2 offload：梯度所有权与流顺序
+
+## 2026-11-27：当前共享路径的进一步修订
+
+固定 `f449c46406ae7f9dffe7917c1bfa203445c00cf5` 继续保留本文 copy/ready/reuse 合同，并把 gradient stream safety 扩到无 overlap 且非 ZenFlow 的正常归约路径；超大参数不经 contiguous buffer，也必须跟踪生产流并在异步归约消费期保活。fallback 会等待 bucket 生产事件并为真实梯度存储登记消费流。关闭 overlap 因而仍需验跨 autograd stream 的生命周期。
+
+动态 reload HP/LP/optimizer states 后会重新链接高精度参数 fragments；新增 fragment 测试检查映射不把 AccumulateGrad 节点跨迭代保活，并检查后续 gradient hook 使用实际 backward stream。测试定义是回归参考，没有在本轮执行设备测试；历史 PR 的原始改因和其基线保持不变。
+
+固定证据：[deepspeed/runtime/zero/stage_1_and_2.py](https://github.com/deepspeedai/DeepSpeed/blob/f449c46406ae7f9dffe7917c1bfa203445c00cf5/deepspeed/runtime/zero/stage_1_and_2.py)、[tests/unit/runtime/zero/test_zero_tensor_fragment.py](https://github.com/deepspeedai/DeepSpeed/blob/f449c46406ae7f9dffe7917c1bfa203445c00cf5/tests/unit/runtime/zero/test_zero_tensor_fragment.py)。本节为源码/文档阅读，未执行上游训练、设备传输或故障注入；下文历史机制保留各自的固定版本。
 
 ## 问题与动机
 

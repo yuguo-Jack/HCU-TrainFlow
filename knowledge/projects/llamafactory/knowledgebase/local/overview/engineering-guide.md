@@ -10,10 +10,26 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: hiyouga-llama-factory
+  path: src/llamafactory/hparams/parser.py
+  commit: aef9c06ff4e24839a282e70e1c8cac211a609814
+  sha256: 23debe539c58d48e0b62443b1eccc90e0d57112b3fe7e7ea832b8a5b19c0c2da
+- source: hiyouga-llama-factory
+  path: src/llamafactory/train/tuner.py
+  commit: aef9c06ff4e24839a282e70e1c8cac211a609814
+  sha256: 51d7d5e0cde6deb253d385c54cdb1d3482726c9d954ab6cba3941fada901f531
+- source: hiyouga-llama-factory
+  path: src/llamafactory/v1/core/base_trainer.py
+  commit: aef9c06ff4e24839a282e70e1c8cac211a609814
+  sha256: 46d7297663accbdae75fadc16fbcdb16cfc1a6d0110e516972bb9e421b9b6149
+- source: hiyouga-llama-factory
+  path: README.md
+  commit: aef9c06ff4e24839a282e70e1c8cac211a609814
+  sha256: 1d3de924333332e81a9d7b878136452123c53f4210143de57d474e19ccc2163b
 - source: hiyouga-llama-factory
   path: README.md
   commit: 702005ce5237ae10f3c572c3f7741ecfd1422fc9
@@ -110,6 +126,14 @@ retrieved_on: '2026-11-18'
 ---
 
 # LlamaFactory：SFT 工程、两代训练入口与显存优化指南
+
+## 2026-11-27：legacy 参数迁移与 v1 更新边界
+
+当前 main `aef9c06ff4e24839a282e70e1c8cac211a609814` 的 legacy dict/YAML 参数入口在 parser dataclass 已没有 warmup_ratio 时，把它映射到 warmup_steps；已有 truthy warmup_steps 优先。仍声明旧字段的版本保持原行为，list/CLI 路径没有调用此 helper，不能宣称所有输入形式都等价兼容 Transformers v5。迁移验收检查实际 scheduler 的 warmup 步数和学习率轨迹。
+
+legacy tuner 新增 stage=decision 路由，不能自动沿用 causal SFT 的 labels/loss 验收。v1 非 DeepSpeed 分支在累积 backward 完成后显式调用所选 DistributedPlugin.synchronize_gradients，再算全局 norm、clip 和 optimizer step；DeepSpeed 保持其 backward/step owner。CP/packing 的数学关系没有因此自动更改，实际 plugin 完成与分组仍需验证。README 对 EXAONE-4.5 text 明确要求 Transformers>=5.8.0，新增模型表中的 fine-tuning unverified 提示仍保留其限定。
+
+固定证据：[src/llamafactory/hparams/parser.py](https://github.com/hiyouga/LlamaFactory/blob/aef9c06ff4e24839a282e70e1c8cac211a609814/src/llamafactory/hparams/parser.py)、[src/llamafactory/train/tuner.py](https://github.com/hiyouga/LlamaFactory/blob/aef9c06ff4e24839a282e70e1c8cac211a609814/src/llamafactory/train/tuner.py)、[src/llamafactory/v1/core/base_trainer.py](https://github.com/hiyouga/LlamaFactory/blob/aef9c06ff4e24839a282e70e1c8cac211a609814/src/llamafactory/v1/core/base_trainer.py)、[README.md](https://github.com/hiyouga/LlamaFactory/blob/aef9c06ff4e24839a282e70e1c8cac211a609814/README.md)。本节为源码/文档阅读，未执行上游训练、设备传输或故障注入；下文历史机制保留各自的固定版本。
 
 ## 定位与入口边界
 

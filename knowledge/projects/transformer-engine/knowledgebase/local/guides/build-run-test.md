@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 retrieved_on: '2026-11-04'
 sources:
 - source: nvidia-transformerengine
@@ -80,6 +80,18 @@ sources:
   path: installation
   commit: 72dfe3c00c835bfb71c36479763bab8eeae6d77778d3365ad380723d9ea62843
   sha256: b7e910d5d655fb7af9f95d848f5314d6e93a4adec822665d6f503de9ee85ed17
+- source: nvidia-transformerengine
+  path: docs/envvars.rst
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: a600d4fff5e53edfce59eb309657d26a136378ee0bb3af8a8d31f93d8fb519c6
+- source: nvidia-transformerengine
+  path: transformer_engine/pytorch/ops/fused/grouped_mlp.py
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: 38d6d5aefbfa6ed258bfb5a9f83213cba569c5ed1dfb78f6b1e8fbd675cf7267
+- source: nvidia-transformerengine
+  path: tests/pytorch/test_grouped_mlp.py
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: bbdbc09c76632f51baedb25e1665b9ed48b7f07c7ebc04320d6cf3898495fcaa
 ---
 
 # TE 安装、运行、单测与 HCU 环境接入
@@ -115,6 +127,12 @@ CuTeDSL 路线要求构建时启用且满足 `apache-tvm-ffi`、`nvidia-cutlass-
 | 训练集成 | 多 microbatch、重算、graph、checkpoint 和对应并行域回归；阶段候选稳定后验 loss。 |
 
 在 NVIDIA 配套环境可先运行 `python -m pytest --collect-only -q tests/pytorch/test_numerics.py` 查看当前版本用例，再选择匹配模型的测试。收集成功、skip 或 fallback 不代表算子通过；HCU 分支的测试入口可能不同，必须从其脚本核实。没有 NV 环境仍可用独立高精度参考与 HCU 已验证基线建立局部证据。
+
+## 当前 grouped MLP 开关与版本配对
+
+固定 `0c4a13f48b01` 新增 `NVTE_DISABLE_CUDNN_UNFUSED_GEMM_IN_GROUPED_MLP=1`，把无融合 activation 的 FC2 forward、FC1 input-gradient 和 weight-gradient GEMM 切到 cuBLAS；它不关闭整个 MLP 融合。旧 `NVTE_DISABLE_CUTEDSL_WGRAD_FUSED_GROUPED_MLP` 仅在新变量未设置时作为弃用别名，作用已扩大，不能继续按名字理解为只改 wgrad。实现缓存第一次读取结果，任务对照应固定进程启动环境，不能假定中途改变量会生效。
+
+NVFP4 的 FC2 forward / FC1 dgrad 走 CuTeDSL 还要求 wrapper 声明 canonical-layout 能力及输入 GEMM-swizzled scales；环境文档以 Frontend 1.32.1 为该能力边界，实际分发仍看能力 flag。dense single-group 路线保持其 dense GEMM；NVFP4 配 `single_grouped_weight=True` 现明确拒绝。安装、融合准入、方向级分发与设备数值是四项独立检查，未因此安装 NV 包或扩大 HCU 支持。
 
 ## 来源与版本复核
 

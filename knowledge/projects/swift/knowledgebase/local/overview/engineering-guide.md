@@ -10,10 +10,22 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: modelscope-ms-swift
+  path: docs/source_en/GetStarted/SWIFT-installation.md
+  commit: 8ea87b61288b2642fa9cc38b95e95d10416609e0
+  sha256: 33067ae58930ce347d509bafe27c0bd6fe4e05d1141a0aaf6c60bd914d3a79f1
+- source: modelscope-ms-swift
+  path: swift/template/base.py
+  commit: 8ea87b61288b2642fa9cc38b95e95d10416609e0
+  sha256: ec65922c39eb751c3d0fb6eee644477e94e2fb07107b71ce1024513cab9d4a94
+- source: modelscope-ms-swift
+  path: swift/megatron/model/utils.py
+  commit: 8ea87b61288b2642fa9cc38b95e95d10416609e0
+  sha256: 2ee0574a1112d381eb58081a2650729f6fe93f055ad069663c5493e6463b4c38
 - source: modelscope-ms-swift
   path: README.md
   commit: 9853e4672d014e35e2b6ba1bfd26d8204100adbb
@@ -118,6 +130,14 @@ retrieved_on: '2026-11-18'
 ---
 
 # ms-swift：训练入口、数据契约、Megatron 与 GRPO 工程指南
+
+## 2026-11-27：模板选择与导出配置的当前入口
+
+当前 `8ea87b61288b2642fa9cc38b95e95d10416609e0` 的安装文档推荐 Transformers 5.23.0，PEFT 范围改为>=0.11,<0.23，并撤下原 Torch/vLLM 的具体推荐值。这个文档矩阵不是现场依赖升级指令，仍以目标 commit 的 package 约束、真实模型/插件和 HCU 已验组合确定安装。
+
+Template 的 thinking 默认由 template_meta.default_enable_thinking 决定，force_thinking 模型会覆盖显式 False 并告警；请求 chat_template_kwargs、模板 kwargs 和构造默认值的优先级及工具轮次处理见 SFT 专题。Megatron HF config 导出删除旧 quantization_config 后，若 bridge 提供 patch_export_hf_config 则先调用它，再做本地 FP8 config 回写；检查实际 bridge/model 版本、最终保存配置和可重新加载性，不能把可选 hook 等同于所有模型量化导出已正确。
+
+固定证据：[docs/source_en/GetStarted/SWIFT-installation.md](https://github.com/modelscope/ms-swift/blob/8ea87b61288b2642fa9cc38b95e95d10416609e0/docs/source_en/GetStarted/SWIFT-installation.md)、[swift/template/base.py](https://github.com/modelscope/ms-swift/blob/8ea87b61288b2642fa9cc38b95e95d10416609e0/swift/template/base.py)、[swift/megatron/model/utils.py](https://github.com/modelscope/ms-swift/blob/8ea87b61288b2642fa9cc38b95e95d10416609e0/swift/megatron/model/utils.py)。本节为源码/文档阅读，未执行上游训练、设备传输或故障注入；下文历史机制保留各自的固定版本。
 
 ## 定位与阅读路线
 

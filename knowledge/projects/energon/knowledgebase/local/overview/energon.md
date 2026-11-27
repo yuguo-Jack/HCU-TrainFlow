@@ -10,10 +10,18 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: nvidia-megatron-energon
+  path: docs/source/basic/save_restore.md
+  commit: a3175bc4eb65d9abb4771e45114b3030515c4312
+  sha256: 5b28c4ba89f310df017a6fba8b4b8d6d3de04791f40e178908205380a7dcca27
+- source: nvidia-megatron-energon
+  path: docs/source/advanced/parallelism.md
+  commit: a3175bc4eb65d9abb4771e45114b3030515c4312
+  sha256: 25f7cf988b4a5862b70555a562daa2c6a9f996b5aeb845adddcf4fd230a4e6e2
 - source: nvidia-megatron-energon
   path: README.md
   commit: e33bbe768a4f7a629377a365c8af9a7b98b1219e
@@ -104,10 +112,14 @@ sources:
   sha256: 3ec4dcaa9a6d5ebeccc35b8f7b9a5076beb4d93af20077e8f86d431b19226b3a
 pr_sources:
 - pr-nvidia--megatron-energon-302
-retrieved_on: '2026-11-18'
+retrieved_on: '2026-11-27'
 ---
 
 # Megatron Energon：数据组织、Packing、吞吐与确定性恢复
+
+## 当前 develop 的拓扑与状态入口
+
+固定 develop `a3175bc4` 把常规每 DP rank 的精确续训、recipe 拓扑迁移和逻辑 worker 伸缩列为不同入口。精确续训仍锁定 Energon 版本与数据拓扑。物理 rank/worker 数确需变化时，先核对版本是否支持 `WorkerConfig.logical_workers` 与按逻辑组保存/恢复的接口，再按 [恢复与吞吐](../topics/energon-recovery-throughput.md) 验证样本进度与预取。旧版构建出的 state 文件应按对应旧版恢复说明读取。
 
 ## 1. 定位与训练链路
 

@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 融合算子、Grouped GEMM、低精度、专家计算 | HCU Transformer Engine、Flash-Train、Primus Turbo；Primus/Primus-LM patch 的实际调用 | 先复用已有后端；核对 fwd/bwd、cast/累加精度、真实 dispatch、DTK/CK/AICC 与目标 gfx |
 | 集合通信、P2P、CPU proxy 或链路利用率 | HCU RCCL、UCCL | UCCL collective、P2P、EP 是不同路径；不能按仓名整体替换 RCCL |
-| MoE token dispatch/combine | HCU DeepEP、UCCL EP、MoonEP | 节点范围、dtype、路由顺序、空专家、异步完成、handle/buffer 生命周期和反向必须匹配 |
+| MoE token dispatch/combine | HCU DeepEP、UCCL EP、MoonEP | 核对节点范围、dtype、路由顺序、空专家、完成事件和反向。UCCL 低延迟 dedup 需要成对调用并保留匹配的 handle。DeepEP 与 MoonEP 分别按运行版本核对接收回调、event 与 buffer 生命周期 |
 | 专家复制、负载重路由、权重与梯度归并 | HCU UltraEP 与实际 rocSHMEM provider | 不等同于单纯 dispatch 库；额外显存与训练状态一致性都要验证 |
 | 通算融合、设备侧通信与推进 | HCU rocSHMEM、MORI、Flux 及上列库 | 需要实际 provider、可见性/同步、资源争用和消费者调用链证据 |
 | GEMM、编译器或 runtime 本身限制 | HCU rocBLAS/hipBLASLt、CK、AICC/DCC、Galaxy | 同 shape 重现、当前实际分支与加载制品；必要时修改重编，隔离候选依赖 |

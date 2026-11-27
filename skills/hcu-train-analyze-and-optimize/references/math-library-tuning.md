@@ -47,9 +47,9 @@ export HIPBLASLT_LOG_FILE="${diagnostic_dir}/hipblaslt.rank${RANK}.%i.log"
 
 仅在真实 GEMM 同条件性能偏低、确有优化空间时进入，不作为所有任务的必经步骤。以用户指定的[《ROCBLAS自动化选优脚本使用说明（持续更新）》](https://kcnm6g5dkw5p.feishu.cn/docx/L6Z3dA3osolfS4xv63jc5qsqnhf)为主入口，通过 HCU-Knowledge 联查匹配库版本；按当前说明取得推荐工具，不默认镜像自带副本最新，也不照搬旧 PPT/业务案例。
 
-1. **用真实 size 有界选优。** 将原生 bench 日志和调用次数交给 HCU `auto_select_tools`，按当前教程核对输入完整性、硬件/CU 和空闲卡；工具及输出放任务内副本，不覆盖共享库。具体参数、清理行为和结果格式在执行时查教程/本版脚本，不在工作流固化。
+1. **用真实 size 有界选优。** 将原生 bench 日志和调用次数交给 HCU `auto_select_tools`，按当前教程核对输入完整性、硬件/CU 和空闲卡。飞书修订 580 指向对应 DTK 安装树的 `lib/rocblas/auto_select_test/auto_select_tools`，此前 ZIP 入口只用于原版本复现。按匹配 DTK 取得工具，副本及输出留在任务目录；具体参数和清理行为继续查本版脚本。
 2. **确认命中，再看模型收益。** 隔离加载选优配置，按教程核对实际库、配置及 code object；干净环境做独立正确性、单测和模型性能对照，稳定阶段验 loss。工具自身的“选优成功”或 GFLOPS 比值不能代替这些验收，配置也不能跨库版本直接复用。
-3. **按结果交接。** 有效结果保留配置、比较 CSV、硬件/CU 和模型收益，按当前说明提交到适用的 `blas-tuning-results` 分支；接收版本要求随发布核对。仍无收益先查配置是否命中、是否被模型并发拖慢；仍有库内性能缺口则带完整日志、次数和已尝试结果交用户协调数学库。
+3. **按结果交接。** 有效结果保留配置、比较 CSV、硬件/CU 和模型收益，当前说明将最终结果放在 `optimization_results/merged_results_*.csv`，执行时核对实际产物。按当前说明提交到适用的 `blas-tuning-results` 分支，接收版本要求随发布核对。仍无收益先查配置是否命中、是否被模型并发拖慢；仍有库内性能缺口则带完整日志、次数和已尝试结果交用户协调数学库。
 
 工具选项与比较列也须查原文和实际脚本。当前教程的清理选项可能删除过程/配置，更新目标配置选项会覆盖测试包；在任务副本中执行，保留原配置用于回退。CSV 按列名读，不按两种示例中的位置猜 M/N/K/B；TF32 的输入来源支持不同，不能由一种日志支持外推全部格式。逐项用原始 old/new 时间或吞吐检查退化，某些汇总 ratio 会将慢例钳成 1；空结果、缺 kernel 选择文件或测试未执行均保留失败，不据该 ratio 宣称全部不退化。
 
@@ -67,6 +67,8 @@ hipBLASLt/grouped GEMM 当前仍按真实复现交接，不套用 rocBLAS 自行
 新增 handle 策略或 cached solution 接入时，再检查框架实际调用：当前 `c8f09a6b704e39a7a937268b81d259b82e446903` 中默认 `miopenTuningPolicyNone=1` 沿用环境 FindMode，`Search=3` 在已读卷积/BatchNorm 路径强制 Normal Find。其他策略枚举存在不证明已经实现同名清库/写库动作；环境值有静态缓存，进程内修改后须确认实际状态。`MIOPEN_FIND_KERNEL_TIMES` 改的是选优测量重复数，正式步时须计入真实启动成本并单列稳态，不能解释为训练算子永久执行多遍。
 
 `GetCachedSolution` 查询 FDB，`CacheMiss` 不自动执行 Find；`RunCachedSolution` 精确选择 solver、不自动换解，但仍可能准备或编译 kernel。调用方明确 miss/错误的重新选优策略，核对确定性、problem、workspace、solver 与库/设备身份；跨进程重新创建 handle、descriptor 和 buffer，只复用无指针 metadata。它不是跨 DTK/硬件的稳定 ABI 保证。先用原策略作对照，验实际执行与数值/性能后再保留，不能以缓存查询成功代替模型验收。
+
+DTK develop `271b4ad0` 的 CMake 版本为 2.20，RNN hipnn Find 将第一次 invoker 调用单独预热，再进入 `RunFindKernelAndMeasure` 的默认采样。遇到 RNN 选核耗时时分别记录预热、查找、缓存命中和真实执行；卷积与其他 solver 按各自路径分析。固定入口见[RNN Find 实现](http://42.228.13.241:20080/dcutoolkit/deeplearing/miopen/-/blob/271b4ad0f151a1e794cf53da663329af5597d94c/src/include/miopen/rnn/rnn_hipnn_find.hpp)。
 
 当前 `592d0c39b4d5876f82292a4e52f2282ff48c4044` 的 [公开 FindMode 声明](http://42.228.13.241:20080/dcutoolkit/deeplearing/miopen/-/blob/592d0c39b4d5876f82292a4e52f2282ff48c4044/include/miopen/miopen.h) 区分 Normal=1、Fast=2（FDB miss 后 Immediate fallback）、Hybrid=3（miss 后 Find）与 DynamicHybrid=5（miss 后跳过非 dynamic kernel）；环境可覆盖默认。setter 能读写枚举不证明每条 solver 路线都已测试，内部环境扩展也不能由公共枚举反推。新增 forward/dgrad/wgrad `GetWorkSpaceSizeRange` 的[实现](http://42.228.13.241:20080/dcutoolkit/deeplearing/miopen/-/blob/592d0c39b4d5876f82292a4e52f2282ff48c4044/src/convolution_descriptor.cpp)只统计未禁用且适用的 Hipnn solver，关闭 search/perfdb 访问，无适用项会失败；它不是全后端 autotune，也不能当成模型峰值显存或当前 wheel 公共 ABI 已支持的证明。
 

@@ -9,9 +9,33 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 retrieved_on: '2026-11-04'
 sources:
+- source: nvidia-cudnn-frontend
+  path: docs/operations/Attention.md
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: 783a6c894a57e3bf956222b4827465ef8323f7d84a9f5c32fc4165baa229a001
+- source: nvidia-cudnn-frontend
+  path: docs/utilities/python_graph_and_execution_backends.md
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: d98dee2c9544eb75a324d784b3dc7ac57cbd164541bab3cb1229280477ee2e32
+- source: nvidia-cudnn-frontend
+  path: include/cudnn_frontend/graph_interface.h
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: 95d0ec9cc4a4bc088c2b801f27408c5621a91aca7b2c9ab98e89ab0a2b151307
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/sdpa/frost/support/README.md
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: 0bc559cfd9474f6d252d6aedca958728185a998cf62e2556ef07ab5d94888614
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/sdpa/frost/support/sm100.md
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: 5404c47f4a5b508da1d0e4971057ed13912de2a8cc6bf77c8226bdf88bd7dc73
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/sdpa/frost/support/sm107.md
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: 05ddcdb69ded1595e3755dec0ae5c173ed18981de2036a94d219468c9d5bd424
 - source: nvidia-cudnn-frontend
   path: docs/operations/Attention.md
   commit: f88a1ef2a35bc405967691dd798eb062298fcd9a
@@ -138,6 +162,12 @@ FP8 `Amax_S` 已标为弃用，声明它为输出会排除 FROST FP8 选择；�
 `diagonal_alignment` 只与 band bounds 组合；`use_causal_mask` 固定 top-left，bottom-right causal 使用对应专用参数。`diagonal_band_left_bound=0` 会掩掉对角线及以前的 key，不能用0表示关闭 sliding window；与 right_bound=0 一起可形成全空行。Paged KV 的逻辑最大长度不必整除 page size，bias/rng_dump 的末维跟逻辑长度而不是向上取整的 page capacity；Q/KV 两侧长度和 padding-mask 条件也不能省略。
 
 MXFP8 新 `causal_exclude_own_block=B` 改变数学语义：query i 只读 `j < B*floor(i/B)`，前 B 行无 key；调用方另算本块并按 stats 合并。当前仅所列 SM100/SM103、B=32、D128、dense/unpadded/unpaged forward 等受限组合准入，backward 拒绝，不是可以直接替换普通 causal attention 的提速开关。数值 reference 应体现两部分及空行，而非给同一个开关名就默认等价。
+
+## 当前 mask、ragged 和逐 plan 支持
+
+`cce3d38a59f3` 的官方 SDPA 说明进一步限定：legacy `use_causal_mask=True` 是 top-left，与 `diagonal_alignment=BOTTOM_RIGHT` 混用在所有 fwd/bwd API（包括 FP8/MXFP8）都会拒绝；bottom-right 应用专用 flag，或把该 API 对应的 right-band bound 设0并配 alignment。不同 API 的参数名为 `diagonal_band_right_bound` 或 `right_bound`，仅设置 alignment 不启用 mask。
+
+ragged offsets 替代 batch stride，但 head/sequence/feature stride 仍参与实际存储寻址；不能将文档“batch stride ignored”理解成任意 stride 均可忽略。对齐和 runtime Stats-stride override 按最终 plan 的实现声明检查，见 [Graph 合同](graph-and-plans.md#recipe-资格能力声明与反序列化)。官方 FROST 表把 FP16/BF16 fprop、bprop、deterministic、padding、THD 与架构分别列出，部分 backward 仍 opt-in；它不扩大 backend 的支持表，也不允许从有 forward 推断有匹配训练 backward。新增 decode D256 测试属于推理路径阅读证据，未在本轮运行，不能当训练数值通过。
 
 ## 来源与版本复核
 

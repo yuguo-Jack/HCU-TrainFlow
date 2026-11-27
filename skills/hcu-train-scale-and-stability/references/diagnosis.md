@@ -175,6 +175,8 @@ RL 另对齐 policy/权重版本、rollout 样本及数据年龄、logprob/rewar
 
 Primus Safe 等工作负载控制层还需分别验收训练资源、可选通知 CRD/client/Secret 和实际消息送达；作业已创建可能伴随通知创建失败。恢复关联 workload UID，避免同名重建混入旧事件。Ray 等镜像依赖按当前模板核对，不能依据旧日志假定会运行时安装；数据路径通过配置校验也不代表每个远端成员均可读。
 
+Primus-SaFE 的 PyTorchJob 整任务重试保留 Workload 历史，核对本次目标任务与 Pod 清理后，再接受下一次调度和新的执行对象 UID。RayJob 分别检查 Head/Worker 环境初始化、集群就绪与训练提交。排障时按失败阶段查证，使用[当前手册与代码流程](evidence-sources.md#hcu-入口与值得警惕的差异)定位对应对象和日志，并沿项目[接入契约](../../../docs/operations.md#衔接站点恢复器)核销旧成员。
+
 Ray 原生成功但训练分析未完成时，按项目[接入契约](../../../docs/operations.md#衔接站点恢复器)核对当前 Workload/RayJob UID、dispatch、最终原生 attempt 和已排干提交的分析结果。CRD 不存在的可选回退、有 CRD 却无 Session 的等待、API 错误分别处理；旧日志或未知故障字段不当 clean。确认故障后的重新派发使用同一剩余重启预算，仍须旧成员核销和完整 checkpoint 恢复，不把控制层成功判定当数值/训练目标已验收。
 
 ## 9. 收尾：恢复不等于根因已经解决

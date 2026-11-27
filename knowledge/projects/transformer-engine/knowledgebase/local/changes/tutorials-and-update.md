@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 retrieved_on: '2026-11-04'
 sources:
 - source: nvidia-transformerengine
@@ -92,6 +92,26 @@ sources:
   path: getting-started
   commit: 72dfe3c00c835bfb71c36479763bab8eeae6d77778d3365ad380723d9ea62843
   sha256: a1004c72da2e072bc652a7e061d7f5bb57b44ecc0cc7d4d4a6f54e76c8b5d0b4
+- source: nvidia-transformerengine
+  path: docs/envvars.rst
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: a600d4fff5e53edfce59eb309657d26a136378ee0bb3af8a8d31f93d8fb519c6
+- source: nvidia-transformerengine
+  path: transformer_engine/pytorch/ops/fused/grouped_mlp.py
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: 38d6d5aefbfa6ed258bfb5a9f83213cba569c5ed1dfb78f6b1e8fbd675cf7267
+- source: nvidia-transformerengine
+  path: transformer_engine/pytorch/module/base.py
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: 3be70209e9b0ae7530cc0e738b02c8573d5086d706a9cf96d0df98e4a5adcef6
+- source: nvidia-transformerengine
+  path: tests/pytorch/attention/test_fused_mla.py
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: c1151d25d92dab6ef9fbb24952cd8f3e0a5b5737f7cfca991ca9952469f7df4c
+- source: nvidia-transformerengine
+  path: transformer_engine/pytorch/attention/dot_product_attention/context_parallel.py
+  commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
+  sha256: 048129b9d4f6bb171718a6e4f2f12f1931ce2b4ec2d3fce5fd45f432ec40e102
 ---
 
 # TE 官方教程索引与版本更新方法
@@ -120,6 +140,10 @@ sources:
 网页采集的 `commit` 字段为兼容回执结构使用内容指纹，并标记 `web-content-fingerprint`；它不是 Git SHA。原始 HTML 和可读文本留在私有工作区。作者说明、URL、哈希和来源锁提交；抓取完成不等于教程已逐条运行。
 
 本次源码 `8e89d3ad8b2c` 的变化集中于安装下限、CuTeDSL 分发诊断、FA4 导入条件、Norm 输出 scale 组织、Grouped MLP 与 Graph/recipe 状态。按这些消费者修订现有页，不把滚动官网、源码主干、已发布 wheel 和 HCU fork 合并成一个版本，也没有执行上游设备测试。
+
+## 2026-11-27 的实际增量
+
+官方 main 固定到 `0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0`；登记的八个 TE 官网节点提取正文未变，继续沿用 `72dfe3c0…` 的独立网页证据，不重新总结未变教程。源码增量影响 grouped MLP 的 cuBLAS/CuTeDSL 选择、NVFP4 canonical layout 和 graph 用例、Userbuffers 层集合，以及实验 activation table 的精度边界。MLA 测试改用工程内 RoPE reference、CP 断言等改动不扩大 attention 的设备支持结论。所有新机制均按固定源码解释，不能据 main 变化推断官网 2.21.0、已部署 wheel 或 HCU 分支已经提供。
 
 ## 来源与版本复核
 

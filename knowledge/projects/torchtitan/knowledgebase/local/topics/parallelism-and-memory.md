@@ -9,11 +9,27 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
-retrieved_on: '2026-11-18'
+reviewed_on: '2026-11-27'
+retrieved_on: '2026-11-27'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
 sources:
+- source: pytorch-torchtitan
+  path: torchtitan/distributed/ACTIVATION_REMAT.md
+  commit: f432f8c575d40e7e90da2ff3fabb20dd8e58b5e9
+  sha256: 90aa7b865ee9ad87d664ff99f8dba2bff0df73c855e85a1f88aa5c18a94a45ec
+- source: pytorch-torchtitan
+  path: torchtitan/distributed/activation_remat.py
+  commit: f432f8c575d40e7e90da2ff3fabb20dd8e58b5e9
+  sha256: 9c58881e62e521ee7c397b6250d04e0418e67559973cad14ea87372dcf1bb0e9
+- source: pytorch-torchtitan
+  path: torchtitan/distributed/pipeline_parallel.py
+  commit: f432f8c575d40e7e90da2ff3fabb20dd8e58b5e9
+  sha256: 0bd12c21b5799c529712bc740622da8b766ae6c81907d4fb9bfbde5e850767ee
+- source: pytorch-torchtitan
+  path: torchtitan/components/data/README.md
+  commit: f432f8c575d40e7e90da2ff3fabb20dd8e58b5e9
+  sha256: aec2c89772175be4cf30194fd3ffba8c5dcf532bbccdb02454818361a64df70b
 - source: pytorch-torchtitan
   path: torchtitan/distributed/PARALLELISM_CONTEXT.md
   commit: 485c065cb248863bf2e2c65588becd6d7a8bcf83
@@ -108,6 +124,12 @@ pr_sources:
 - pr-pytorch--torchtitan-5266
 ---
 # TorchTitan 并行域、容量、重算与显存生命周期
+
+## 按模块重算与梯度同步粒度
+
+固定主线 `f432f8c5` 允许按模块名称应用 activation remat policy。PP 分 stage 后每段只看本地模块，未匹配到配置名可能属于其它 stage，需核对实际生效位置。输入或 view 生命周期与各 stage 的 FSDP 挂钩仍需要看 profiler 及 allocated/reserved 峰值。
+
+Local balancing 只重排一个窗口内的 microbatch。默认每 microbatch 同步的 FSDP 可以用它减小等待，PP 或 `defer_fsdp_gradient_reduction` 令同步缩到多 microbatch 的 step 时，决定负载的是每 rank 的 step 总量。GlobalBalancer 按 microbatch 槽位平衡也可能在 PP 中增加空泡。切换配置后按 step 验收 token、loss 与 rank 尾部耗时。
 
 ## 正确计算卡数与 EP
 

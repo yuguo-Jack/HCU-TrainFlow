@@ -9,9 +9,21 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 retrieved_on: '2026-11-04'
 sources:
+- source: nvidia-cudnn-frontend
+  path: CMakeLists.txt
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: 231ce3f35e09281c4717a30f40c74b177a74e1eb7d98b46e0ebb83f56526c9c5
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/__init__.py
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: d89f630ec2acbcac069a945b1e6e9b3f0fab5566e9519ddb6c71e1ed6fb6cd0b
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/_pygraph.py
+  commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
+  sha256: a5bd2a0ec7efab38d972c4d705b5d775f57ebb454e36ade74fe6e01651c2c378
 - source: nvidia-cudnn-frontend
   path: README.md
   commit: f88a1ef2a35bc405967691dd798eb062298fcd9a
@@ -97,6 +109,12 @@ C++ 新增默认关闭的 `CUDNN_FRONTEND_BUILD_AOT_SM120` 及独立 `cudnn_fron
 单测至少覆盖 forward、backward、非连续布局、变长/边界、RNG、不同 head/专家规模及实际需要的精度。运行数为零、unsupported、skip 与 fallback 分开报告。性能分构图/编译、首次调用、稳态 execute 和模型墙钟；同步位置与 workspace 分配边界保持一致。
 
 测试目录会重组。旧 notebook 仍可能引用已经迁移的 `test/python/test_mhas.py`；本次主干实际应在 `test/python/sdpa/` 等路径继续查找。更新时先查树和测试收集，不把旧文档链接存在过当成当前测试覆盖。
+
+## 当前开发树与加载诊断
+
+`cce3d38a59f3` 的 CMake 与 Python 版本推进到1.34.0；默认关闭的 AOT SM120 目标说明改为 `sm_120f`。这些是开发树和可选目标身份，不是要求所有消费者升级。Linux cuDNN 动态加载在既有 `LD_LIBRARY_PATH` / purelib 查找失败后，新增搜索 `sys.path` 中的 cuDNN/cuDNN-JIT wheel 库，支持 user/target 安装等路径；仍须确认实际加载的唯一共享库和 ABI，不能仅验 import 成功。
+
+Python graph 未显式提供 handle 时现按调用方当前 Torch stream 执行（没有加载 Torch 时为0），规划/JIT 目标跟随 handle 的 GPU；多设备或 autograd worker 的上下文需和调用版本一同回归。具体合同见 [Graph 专题](../topics/graph-and-plans.md)。此处只读官方固定实现，未安装/升级 NV 或 HCU 运行包。
 
 ## 来源与版本复核
 

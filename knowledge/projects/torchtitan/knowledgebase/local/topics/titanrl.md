@@ -9,11 +9,31 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
-retrieved_on: '2026-11-18'
+reviewed_on: '2026-11-27'
+retrieved_on: '2026-11-27'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
 sources:
+- source: pytorch-torchtitan
+  path: torchtitan/rl/transport/MODEL_STATE_DICT_TRANSPORT.md
+  commit: f432f8c575d40e7e90da2ff3fabb20dd8e58b5e9
+  sha256: b2ada29f86959af2d478fd0c053fd6682a2ec12267e3026c92eb897f002a703f
+- source: pytorch-torchtitan
+  path: torchtitan/rl/transport/model_state_dict.py
+  commit: f432f8c575d40e7e90da2ff3fabb20dd8e58b5e9
+  sha256: 247b97b735ba8654b0868045d6290382c304483ee915a552f9580e995d5e09d8
+- source: pytorch-torchtitan
+  path: torchtitan/rl/transport/rdma_microbatch.py
+  commit: f432f8c575d40e7e90da2ff3fabb20dd8e58b5e9
+  sha256: ebf05264437cd9e26baf37e726490068a38c667d472f8636eb8df2875d18d7a2
+- source: pytorch-torchtitan
+  path: torchtitan/rl/README.md
+  commit: f432f8c575d40e7e90da2ff3fabb20dd8e58b5e9
+  sha256: 38462d63fc109b59094c28e261fa5888f682bad37a3554aa9b493de215f8a7fd
+- source: pytorch-torchtitan
+  path: tests/rl/unit_tests/cpu/transport/test_rdma_microbatch.py
+  commit: f432f8c575d40e7e90da2ff3fabb20dd8e58b5e9
+  sha256: 01cd3efb478026078c20ef54ef9f9290c3e3839cce11fb490bf68ce977bca4b3
 - source: pytorch-torchtitan
   path: torchtitan/rl/train.py
   commit: 485c065cb248863bf2e2c65588becd6d7a8bcf83
@@ -148,6 +168,12 @@ pr_sources:
 - pr-pytorch--torchtitan-5280
 ---
 # TitanRL：训练生成协同、权重同步与精度边界
+
+## 当前 transport 路径与两类 RDMA
+
+固定主线 `f432f8c5` 将权重同步协议迁到 `torchtitan/rl/transport/MODEL_STATE_DICT_TRANSPORT.md` 与 `torchtitan/rl/transport/model_state_dict.py`。默认传输仍为 `ModelStateDictTransport`，生成端通过 NIXL 或 Mooncake 读训练端 staging。 `gpu_fetch` 仍要求 `model_state_dict_transport=None` 走 TorchStore。核对发布版本、各生成 rank 的完成确认和 staging 寿命后再恢复采样。
+
+trainer microbatch 传输是另外一条 RDMA 路径。batcher 保留并登记大张量，各训练 rank 读各自的列，可用 `Batcher.Config.rdma_min_tensor_bytes=None` 关闭；这和 rollout 权重的发布/读取不能合并为同一份内存估算。看 pinned CPU、注册缓冲区、每 rank 接收峰值和链路失败传播。
 
 ## 组件分工
 

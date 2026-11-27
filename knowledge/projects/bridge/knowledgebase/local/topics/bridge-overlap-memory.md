@@ -8,9 +8,17 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: fixed source delta and actual consumer review; historical pins retained; no HCU runtime validation
 sources:
+- source: nvidia-nemo-megatron-bridge
+  path: src/megatron/bridge/training/config.py
+  commit: 8dc14a3043e62f6ff3ca8b1f0834059164e4ede8
+  sha256: 548aab613d803cb003d05b7b61f3ddd09a623ca62a49b56d44200556fa0e2c3c
+- source: nvidia-nemo-megatron-bridge
+  path: src/megatron/bridge/training/train.py
+  commit: 8dc14a3043e62f6ff3ca8b1f0834059164e4ede8
+  sha256: 344bcbaf18d7e36f7fbf2ab398bf70e93d83414651ea8b1e3719244e85518f9d
 - source: nvidia-nemo-megatron-bridge
   path: docs/training/communication-overlap.md
   commit: 41af2dcf0dfd83c8933f588bb871b7f56dbd4368
@@ -43,10 +51,14 @@ sources:
   path: src/megatron/bridge/training/pretrain.py
   commit: 11d8b349d2daff3523bb9655b04f4ad33a9e9ea9
   sha256: 6534422c772f10bb8927f3c13e981d40a7758c1d63b458cc5b8372cfa1190c3c
-retrieved_on: '2026-11-18'
+retrieved_on: '2026-11-27'
 ---
 
 # Bridge：DP/TP/PP/CP/EP 重叠、Graph 与显存取舍
+
+## DSv4 fixed-THD 的 packing 入口
+
+固定主线 `8dc14a30` 对 fixed-THD DSv4 单独校验。选择预先离线 pack 的 batch，要求 `enable_offline_packing=True`、`pad_to_max_length=True` 和 `offline_packing_specs.pad_cu_seqlens`，同时关闭在线 `enable_global_batch_packing`。选型时核对已用 provider 模式，验证 batch 形状、cu_seqlens、边界 mask 和有效 token 分母，再对比吞吐及 padding 代价。普通 THD、Energon 与其它在线 packing 仍按各自模式的条件检查。
 
 ## 从暴露瓶颈进入
 

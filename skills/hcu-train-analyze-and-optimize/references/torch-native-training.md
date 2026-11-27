@@ -17,6 +17,8 @@
 - 给 step 延迟分布、有效 samples/tokens/frames 每秒、显存峰值及编译摊销成本。不同帧数/分辨率/样本组成不可直接比较。沿用 profiler-off 配对重复测量和波动说明。
 - 先区分输入饥饿、host dispatch、隐式同步、编译/重编译、collective 等待、真正设备计算。不要一见 GPU 空泡就归因于 CPU 算力不足。
 
+采集 GPU 活动前核对实际 Torch wheel、Kineto backend 与所加载采集库。内部 PyTorch `main@855c270f` 的 ROCm 后端要求版本至少 7.0 和 rocprofiler-sdk，legacy roctracer 回退已移除，普通活动输出 complete event，旧 `KINETO_USE_BE` 不再控制该写出路径。旧 2.13 配置按其固定构建使用。空 trace 或事件形式变化先检查采集链、活动类型及版本，再判断训练瓶颈。固定入口见[Kineto 配置](http://42.228.13.241:10068/dcutoolkit/deeplearing/pytorch/-/blob/855c270f9319c7477d4ff41bd388c595b2a54234/torch/csrc/profiler/kineto/libkineto/CMakeLists.txt)与[trace writer](http://42.228.13.241:10068/dcutoolkit/deeplearing/pytorch/-/blob/855c270f9319c7477d4ff41bd388c595b2a54234/torch/csrc/profiler/kineto/libkineto/src/output_json.cpp)。
+
 ## 3. 按证据选择专项
 
 | 观察 | 源码与实验方向 | 必须验证 |

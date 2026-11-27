@@ -10,10 +10,34 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: nvidia-megatron-energon
+  path: docs/source/basic/save_restore.md
+  commit: a3175bc4eb65d9abb4771e45114b3030515c4312
+  sha256: 5b28c4ba89f310df017a6fba8b4b8d6d3de04791f40e178908205380a7dcca27
+- source: nvidia-megatron-energon
+  path: docs/source/basic/recipe.md
+  commit: a3175bc4eb65d9abb4771e45114b3030515c4312
+  sha256: c5f883498e8550c41ef62e1ee221a7730799a06a595bb934594cee4266e0d4e9
+- source: nvidia-megatron-energon
+  path: docs/source/advanced/parallelism.md
+  commit: a3175bc4eb65d9abb4771e45114b3030515c4312
+  sha256: 25f7cf988b4a5862b70555a562daa2c6a9f996b5aeb845adddcf4fd230a4e6e2
+- source: nvidia-megatron-energon
+  path: src/megatron/energon/savable_loader.py
+  commit: a3175bc4eb65d9abb4771e45114b3030515c4312
+  sha256: 6274e0d96cefe852833d38e09cfa1a8a7fe2403166b859e897fab89de765f82b
+- source: nvidia-megatron-energon
+  path: src/megatron/energon/worker.py
+  commit: a3175bc4eb65d9abb4771e45114b3030515c4312
+  sha256: c08d38aa14b064913146d9fc086abc68ad8c6286075f1d5d21403adf77e9aa5f
+- source: nvidia-megatron-energon
+  path: tests/test_dataset_det.py
+  commit: a3175bc4eb65d9abb4771e45114b3030515c4312
+  sha256: b90be434787a8e2fd5d290e9c2821a6b94542a95a1611cd9b514655b0ac7b6ce
 - source: nvidia-megatron-energon
   path: src/megatron/energon/loader.py
   commit: e33bbe768a4f7a629377a365c8af9a7b98b1219e
@@ -98,10 +122,16 @@ sources:
   path: tests/test_filter_index.py
   commit: 8ba04a3aa4200725a136258e00a6facf3bd15acd
   sha256: 817a9f7bb7533d4792252b8843ae0b32a29cd50194d7ada8a0f0dcccce00a464
-retrieved_on: '2026-11-18'
+retrieved_on: '2026-11-27'
 ---
 
 # Energon：数据空泡、Snapshot 恢复、Worker 与资源生命周期
+
+## 逻辑 worker、recipe 变更与可重复恢复
+
+固定 develop `a3175bc4` 中，常规 `save_state_rank` 和 `restore_state_rank` 保存、恢复物理执行状态及 prefetch。DP 各 rank 的记录应来自同一个训练 step，精确恢复固定 Energon 版本、拓扑与配置。异步 worker 请求当前默认 60 秒，`worker_request_timeout` 可调。零 worker 时应把训练进程 RNG 与 loader state 一起保存和恢复。
+
+先设置 `WorkerConfig.logical_workers` 才能走另一套逻辑 checkpoint。物理 workers 可以共同推进同一逻辑流并按固定 stride 保留输出。用 `save_state_logical_rank()` 按逻辑组保存，核对 `get_logical_worker_group_ids()` 需要的成员并用 `restore_state_logical_rank()` 恢复。组记录缺失或重复会失败。recipe 真正变动时先确认支持的迁移路径，嵌套 recipe 别把同文件名当作内容未改。权重设为零可保留被禁用条目的位置，但该条目的进度不会原样保留。跨拓扑对比每条流的样本进度、重复/漏样和首段 loss，并单独记录流之间的全局发出顺序允许变化。
 
 ## 1. 输入空泡与并发成本
 

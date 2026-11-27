@@ -9,8 +9,8 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
-retrieved_on: '2026-11-18'
+reviewed_on: '2026-11-27'
+retrieved_on: '2026-11-27'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
 sources:
@@ -83,6 +83,10 @@ pr_sources:
 - pr-pytorch--torchtitan-5268
 ---
 # 案例：TitanRL 权重同步的训练侧暂存与生成侧峰值
+
+## 案例回看与当前权重同步入口
+
+下文保留 TorchStore 和早期 RDMA weight sync 的固定案例。主线 `f432f8c5` 的原协议和实现分别移到 [MODEL_STATE_DICT_TRANSPORT.md](https://github.com/pytorch/torchtitan/blob/f432f8c575d40e7e90da2ff3fabb20dd8e58b5e9/torchtitan/rl/transport/MODEL_STATE_DICT_TRANSPORT.md) 和 [model_state_dict.py](https://github.com/pytorch/torchtitan/blob/f432f8c575d40e7e90da2ff3fabb20dd8e58b5e9/torchtitan/rl/transport/model_state_dict.py)。输入 microbatch 的 RDMA 注册与权重 staging 分别观测，现行步骤见 [TitanRL 专题](../topics/titanrl.md)。
 
 ## 两个不同的瓶颈
 

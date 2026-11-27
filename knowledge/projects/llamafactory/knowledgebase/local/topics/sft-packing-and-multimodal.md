@@ -10,10 +10,22 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-11-27'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: hiyouga-llama-factory
+  path: src/llamafactory/data/collator.py
+  commit: aef9c06ff4e24839a282e70e1c8cac211a609814
+  sha256: eec244ef67cbbfe07898e2bbc36631b168909da0134370ce4c48e3d2217d044f
+- source: hiyouga-llama-factory
+  path: tests/data/test_collator.py
+  commit: aef9c06ff4e24839a282e70e1c8cac211a609814
+  sha256: 8f00200837e39ccc30fdb793cdbba77b69ccb6329ccb7f24c385aa9b326285ae
+- source: hiyouga-llama-factory
+  path: README.md
+  commit: aef9c06ff4e24839a282e70e1c8cac211a609814
+  sha256: 1d3de924333332e81a9d7b878136452123c53f4210143de57d474e19ccc2163b
 - source: hiyouga-llama-factory
   path: src/llamafactory/data/processor/supervised.py
   commit: 702005ce5237ae10f3c572c3f7741ecfd1422fc9
@@ -54,6 +66,14 @@ retrieved_on: '2026-11-18'
 ---
 
 # LlamaFactory SFT：packing、attention 与多模态位置契约
+
+## 2026-11-27：EXAONE-4.5 text 的位置字段例外
+
+`aef9c06ff4e24839a282e70e1c8cac211a609814` 的 collator 对 model_type=exaone4_5 关闭 get_rope_func：该模型虽暴露 get_rope_index，语言侧读取普通一维位置，视觉侧有独立2D-RoPE，不能按 Qwen-VL 的接口存在性注入 position_ids。对应 test_exaone45_text_collator_and_loss 在 Transformers>=5.8.0 条件下检查 text batch 无 position_ids 且 loss 有限。
+
+这是 text collator 的专用入口及测试范围，不能扩成所有 EXAONE 视觉输入/packing 组合已通过；原样本隔离、媒体归属与多模态位置验收继续保留。
+
+固定证据：[src/llamafactory/data/collator.py](https://github.com/hiyouga/LlamaFactory/blob/aef9c06ff4e24839a282e70e1c8cac211a609814/src/llamafactory/data/collator.py)、[tests/data/test_collator.py](https://github.com/hiyouga/LlamaFactory/blob/aef9c06ff4e24839a282e70e1c8cac211a609814/tests/data/test_collator.py)、[README.md](https://github.com/hiyouga/LlamaFactory/blob/aef9c06ff4e24839a282e70e1c8cac211a609814/README.md)。本节为源码/文档阅读，未执行上游训练、设备传输或故障注入；下文历史机制保留各自的固定版本。
 
 ## 问题、适用范围与调用链
 
