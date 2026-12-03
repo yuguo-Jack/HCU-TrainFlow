@@ -17,7 +17,7 @@ flowchart TD
     SCOPE -->|完整训练任务| A["① 环境检查与模型适配<br/>hcu-train-check-and-adapt · 详见图 2"]
     SCOPE -->|独立请求| PART["按对应阶段执行并交付<br/>环境检查 / 适配 / 分析 / 优化 / 诊断 / 运行<br/>保留失败、未测项和适用范围"]
     SCOPE -->|仅审查或交付已有修改| DELIVER["直接执行改动审查与交付规范<br/>核对差异 / 目标分支 / 相关验证 / PR<br/>无需训练 TaskSpec 或重走训练阶段"]
-    A --> AG{"环境与初始数值基线通过？"}
+    A --> AG{"环境与初始数值基线通过？<br/>含约定的 NV 对照及适用的续训"}
     AG -->|缺失或失败| AR["补证据 / 修环境 / 修适配"]
     AR --> A
     AG -->|通过| O["② 性能分析与优化<br/>原生能力调优 / 并行显存 / 实现迭代 · 详见图 3"]
@@ -44,7 +44,7 @@ flowchart TD
 - **全流程入口：**`hcu-trainflow` 协调三个阶段 Skill，保留循环状态、证据和人的指导。
 - **独立入口：**`hcu-train-check-and-adapt` 可仅检查环境；`hcu-train-analyze-and-optimize` 可仅分析性能；`hcu-train-scale-and-stability` 可仅诊断故障。独立任务按自己的目标交付，不强行经过后续训练阶段。
 - **仅交付入口：**主控直接执行[改动审查与交付](change-delivery.md)，核对已有证据并做受影响验证，不创建训练任务或要求无关阶段报告。
-- **精度排查：**三个阶段共用图 3.5 的 NV 对照 / HCU 自查及 Probe 首差路径，修复后回所属阶段验收。
+- **初始精度与后续回归**共用图 3.5。适配跑通后优先验收约定的 NV 对照，再交接优化。
 - **持续运行：**启动训练不等于完成任务；尚在约定监测范围内就继续观测和处理异常。完成或交接须有明确条件、责任人和证据。
 
 ## 2. 环境检查与模型适配
@@ -90,14 +90,16 @@ flowchart TD
     M --> TYPE{"任务类型"}
     TYPE -->|预训练| P["输出、梯度、优化器步与 checkpoint"]
     TYPE -->|SFT| F["另核模板、packing、loss mask"]
-    TYPE -->|RL| RL["另核 actor / critic / ref / reward / rollout<br/>权重同步、policy version、logprob 和异步语义"]
+    TYPE -->|RL| RL["固定回放、同权重训推打分和在线更新<br/>核对 policy 版本、采样与权重同步"]
     TYPE -->|Torch 原生训练| N["视频 / VLA / 世界模型等<br/>数据与时空 shape、mask、autograd、EMA"]
-    P --> B["冻结初始正确性 / 数值基线<br/>NV 对照或 HCU 独立参考自查 · 图 3.5"]
+    P --> B["跑通后优先完成约定的 NV 精度对照<br/>核对同平台复跑与适用的续训 · 图 3.5"]
     F --> B
     RL --> B
     N --> B
-    B --> BG{"基线可用且验证通过？"}
-    BG -->|否| BF["追到当前引擎和底层库源码<br/>修正适配，重跑受影响验证"]
+    B --> BG{"基线与独立复核通过？"}
+    BG -->|必需对照未覆盖| NVWAIT["保留 baseline incomplete<br/>补匹配参考，可并行做有界自查"]
+    NVWAIT -->|补齐参考或用户调整验收范围| B
+    BG -->|可比但未通过| BF["追到当前引擎和底层库源码<br/>修正适配，重跑受影响验证"]
     BF --> R
     BG -->|是| OUT["full：两条线均继续分析、调参、优化与精度验证<br/>仅独立 adapt：按适配范围交付；跑通不结束完整任务"]
 ```
@@ -316,12 +318,12 @@ flowchart TD
 
 ### 3.5 模型精度诊断（跨阶段复用）
 
-适配基线、优化回归和长稳质量异常均进入本分支，方法见[模型精度诊断](practices/model-accuracy-diagnosis.md)。它不增加独立 Skill 或每轮长训；仅环境检查不触发模型实验。
+适配跑通后从此分支验收 NV 对照。优化回归和长稳质量异常复用比较条件与首差方法，仅环境检查按环境范围验收。RL 按固定回放、同权重训推打分和实际在线链路逐层确认。[模型精度诊断](practices/model-accuracy-diagnosis.md)
 
 ```mermaid
 flowchart TD
     IN["初始参考 / 输出或梯度偏差 / loss 异常<br/>RL 训推差异 / 扩并行或恢复后偏离"] --> FIX["保全首错前状态、固定样本和候选身份<br/>对齐模型、数据、精度、优化器与逻辑分片"]
-    FIX --> NV{"有可用且可比的 NV 环境？"}
+    FIX --> NV{"有可比且可核查的 NV 参考？"}
     NV -->|有| CROSS["共同初态和实际输入<br/>对齐语义边界，必要时仅局部模块对照<br/>核对两端自身波动与真实数值路径"]
     NV -->|没有或无法完整对照| SELF["HCU 可信基线 / 独立参考 / 小规模高精度<br/>eager 与融合、输出 / 梯度 / 更新逐层查证<br/>重复一致本身不证明正确"]
     CROSS --> COLLECT["按需 HCU Probe / 引擎 dump / 核实的 hook<br/>先少量统计，再补首差附近实体张量<br/>对齐 rank / step / microbatch / phase"]
@@ -553,7 +555,7 @@ flowchart TD
 | --- | --- | --- |
 | `prepared` | 任务与 flow 计划 | 固定目标、预算、上下文和范围 |
 | `environment_checked` | `environment` | 现场环境验收 |
-| `baseline_validated` | `baseline` | 初始正确性与数值基线 |
+| `baseline_validated` | `baseline` | 初始数值、约定的 NV 对照与适用续训 |
 | `profiling` | `baseline` | 未变基线交接复用刚完成的 review，以已验证基线开展采样分析 |
 | `optimizing` | `analysis` | 形成瓶颈证据，开始候选迭代 |
 | `scale_ready` | `stage-quality`、`performance` | 阶段质量与性能通过 |

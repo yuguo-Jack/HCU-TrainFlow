@@ -6,7 +6,7 @@ An agentic workflow for end-to-end large-model training adaptation, optimization
 
 给出模型、环境和目标，由本地主控 Agent 协调适配、分析与优化、扩容验证及长训容错。候选与阶段结果以实际证据推进，经过独立复核和修正；有界初筛、局部试参和未变化的证据按需复用，不逐条命令审核。人在看板中补充意见，Agent 读取、回复并调整后续工作。适用于预训练、SFT、RL，以及 Torch 原生的视频生成、VLA、世界模型等训练，也支持只检查环境、只分析性能或只诊断故障。
 
-**当前版本：`0.8.7`。** 已有真实 SSH + Docker HCU 环境验证覆盖固定快照执行、代理模型训练、多 rank 性能分析、代表性算子迭代和有界跨节点恢复。主控接手、阶段交接及工具逻辑有本地回归。本版更新所绑定的 HCU-Knowledge、受影响工作流和官方 Wiki。见[能力与验证边界](docs/capabilities.md)及[变更记录](CHANGELOG.md)。
+**当前版本：`0.8.8`。** 已有真实 SSH + Docker HCU 环境验证覆盖固定快照执行、代理模型训练、多 rank 性能分析、代表性算子迭代和有界跨节点恢复。主控接手、阶段交接及工具逻辑有本地回归。见[能力与验证边界](docs/capabilities.md)及[变更记录](CHANGELOG.md)。
 
 `lite` 分支采用[发现优先的知识维护](docs/lite-refactor.md)：普通 PR 联搜找到原页，正文、固定代码及必要讨论按需读取；重要结论与引用证据继续保留。用户 Skill 和搜索入口保持，本次不刷新训练事实或新增硬件验证。
 
@@ -77,7 +77,7 @@ An agentic workflow for end-to-end large-model training adaptation, optimization
 - **选择稳定或快速路线**：已支持模型优先匹配官方 release 的 HCU 稳定插件与发布配方；新模型或指定源码版本走快速适配，锁定官方/客户 commit，对齐 HCU 库与融合路径，在模型 example 交付可重放 patch。两条线都按任务范围完成性能分析、调参、系统/通信/算子优化及精度验证；快速不意味着跑通即结束。稳定线满足替代条件后更新 Cookbook、退役临时补丁；详见[双线方法](docs/practices/engine-delivery-tracks.md)。
 - **准确适配模型**：保持选定源码基点，核对适用 HCU 实现、启动脚本、环境变量和现场激活链；结合官方实现确认模型结构、数据、精度、优化器与训练语义，保留用户 patch 和执行基线。预训练、SFT、RL 与 Torch 原生训练分别补查其数据和执行语义。
 - **先评估完整模型容量**：参考 HCU Train Sim、当前模型源码、实际可用卡数和硬件参数，预算最重 rank 的显存与余量并短跑校准。能放下就直接全参适配；资源不足才优先缩 layer，其他维度变化须明确授权并记录代理范围。
-- **建立可信基线**：验证前向、反向、参数更新和 checkpoint，冻结源码、配置、初始数值及比较条件。有 NVIDIA 环境时补充跨平台对照；未覆盖范围保留到后续验收。
+- **跑通后先验收精度**。完成约定的 NV 对照和适用的续训验证，核对前向、反向与参数更新。独立复核数值基线后交接正式优化。[适配后的 NV 精度验收](docs/practices/model-accuracy-diagnosis.md#适配后的-nv-精度验收)
 
 ### 2. 性能分析、优化与质量验证
 
@@ -100,7 +100,7 @@ An agentic workflow for end-to-end large-model training adaptation, optimization
 
 ### 贯穿全程的协同与交付
 
-**模型精度诊断**贯穿适配、优化和长稳：有 NV 环境进行同初态、同样本的分层对照；没有 NV 则用可信基线、独立参考和 HCU 自查。按需结合 HCU Probe 定位前向、梯度、更新或通信的首处分歧，局部修复回归后在稳定里程碑验 loss。详见[精度诊断方法](docs/practices/model-accuracy-diagnosis.md)和[精度分支图](docs/workflow-map.md#35-模型精度诊断跨阶段复用)。
+**模型精度诊断**贯穿适配、优化和长稳。按实际条件复用同初态、同样本的对照，结合 HCU Probe 定位首差。RL 还要核对固定 rollout 回放、训推打分及在线更新，局部回归后在稳定里程碑验 loss。详见[精度诊断方法](docs/practices/model-accuracy-diagnosis.md)和[精度分支图](docs/workflow-map.md#35-模型精度诊断跨阶段复用)。
 
 本地主控按依赖和收益拆解任务，独立方向并行，共享资源测量与耦合修改协调执行；代码以固定快照同步远端，超时或断线先核查原作业。HCU-Knowledge、HCU-TrainFlow-Wiki、PR 与源码查证贯穿三个阶段，看板持续展示技术结论并采集指导。各阶段按范围交付代码、配方、验证和回退方法；完整任务在执行基线上完成约定验证后按所选路线交付，主仓整合只在约定范围内进行，精选通用经验和最终里程碑进入共享 Wiki。
 

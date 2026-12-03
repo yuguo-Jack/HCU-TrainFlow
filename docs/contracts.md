@@ -96,6 +96,8 @@ Graph 关联得到的 CPU 输入形状是调用上下文，不自动等于每个
 
 `report-add` 所读 JSON 含 context、status、evidence。pass 要求 executed>0、无 failures/required_missing。evidence 先通过 artifact-add 保留为 SHA256 对象。报告必须由负责的 Agent/人阅读原始证据后形成；存储完整性和声明字段不能防止作者写错结论。
 
+适配的 `baseline` 使用同一 envelope。把已约定的 NV 参考、比较条件、数值与恢复结果和覆盖限制作为原件关联到 `evidence`。缺少必需 NV 对照填 `incomplete`，可比较但未达标填 `fail`。独立复核确认实际参考身份、可比性和任务判据后，才接受通过的基线。[适配后的 NV 精度验收](practices/model-accuracy-diagnosis.md#适配后的-nv-精度验收)
+
 协作循环还要求 candidate_snapshot 与候选清单 artifact 相同。候选、独立 review、目标与人的回复契约见 [协作循环](collaboration.md)；不要只调用 task-transition 跳过已登记的 review。
 
 ## Assignment 与接手

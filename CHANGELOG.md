@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.8 — 2026-12-03
+
+- Prioritize comparable NVIDIA numerical validation after model bring-up. Review the required parity and checkpoint-resume evidence with the adaptation baseline before handing off to performance optimization.
+- Document RL validation for fixed rollout replay, same-weight train and engine scoring, and live sampling and weight updates. Recheck affected paths after changing the training or inference implementation.
+
 ## 0.8.7 — 2026-12-03
 
 - Pin HCU-Knowledge v0.7.1. Use DAS Hub for current training builds and the fixed Feishu records for historical reproduction. Check DTK release gitlinks and the current HCU runtime consumers.

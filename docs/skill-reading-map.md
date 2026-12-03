@@ -24,7 +24,7 @@ Markdown 链接不会自动将所有文档注入 Agent 上下文。主控在任�
 
 ## 精度问题的共用入口
 
-适配建立数值参考、优化出现输出/梯度/更新偏差、扩规模或长训质量异常时，三个阶段均须在作出精度判断前读[模型精度诊断](practices/model-accuracy-diagnosis.md)。有 NVIDIA 对照与仅 HCU 自查共用条件清单，按需接入 HCU Probe，再回对应阶段验收；不为仅环境检查增加模型实验，也不要求正常轮次反复全量采集。
+开始模型适配先读[适配后的 NV 精度验收](practices/model-accuracy-diagnosis.md#适配后的-nv-精度验收)，提前落实参考与判据。实际跑通后按该方法验收基线并交接优化。RL 另读[RL 与推理引擎](practices/model-accuracy-diagnosis.md#rl-与推理引擎)。优化偏差、扩规模和长训异常按同一页的比较条件与首差方法回归，按需接入 HCU Probe。仅环境模式在环境检查范围内验收。
 
 ## 按模式进入
 
