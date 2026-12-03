@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-03'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
@@ -78,6 +78,14 @@ sources:
   path: swift/rlhf_trainers/utils.py
   commit: cf627bdd5d7e739a6cefc5829ab5696575615e8b
   sha256: c9b2baac6e9c6c2ee6bf6d2d44120f192fabdc13c52bb3247c96d6a2eadfbbfb
+- source: modelscope-ms-swift
+  path: swift/rlhf_trainers/grpo_trainer.py
+  commit: 765c84f7e396197fbee7d3be2500bd945f66a07f
+  sha256: fdb3ef8d05cdd00c8576ffbbc631ad7012eabc13e078b4fdc986fa6b4917771a
+- source: modelscope-ms-swift
+  path: tests/train/test_grpo_dynamic_resample.py
+  commit: 765c84f7e396197fbee7d3be2500bd945f66a07f
+  sha256: 74cac824ca37bfde5acfac61e29ae18f328e1fc2e2884bd4d8ae028359feffd4
 retrieved_on: '2026-11-18'
 ---
 
@@ -170,3 +178,9 @@ Ray NCCL 分支的 unmerge/finalize 位于正常 send/receive 返回之后，当
 `cf627bdd5d7e739a6cefc5829ab5696575615e8b` 的 merge/unmerge 遍历现在使用 `isinstance(module, LoraLayer)`，不再只识别旧 `mcore_bridge.LoraParallelLinear`。这会影响哪些层参加权重切换；首次 base sync、adapter-only、异常后 unmerge 与服务端实际权重版本仍逐项确认，不从类型扩大推断 Ray 分支 finally 缺口已经修复。
 
 server 模式初始化将 `get_engine_type()` 返回配置交给 `check_rollout_truncation_config`：两侧 max_length/截断策略不同时只告警；旧服务端缺字段则跳过。核对真实 prompt/token、completion 长度及 processor 设置，保留配置漂移为质量缺口。控制面调用成功与相同策略输入分别验收，原权重/KV/sleep 生命周期没有被这项检查替代。
+
+## GRPO 重采样与有效批次
+
+检查动态补样的 sampler 与 iterator 是否重复展开同一 prompt batch。当前修订专门覆盖重采样迭代器，回归保留 prompt group 与 `num_generations` 对应关系。复现时记录实际被替换样本及 reward/advantage 分组，对 rollout 权重版本和有效 loss 分母分别留证。
+
+[grpo_trainer.py](https://github.com/modelscope/ms-swift/blob/765c84f7e396197fbee7d3be2500bd945f66a07f/swift/rlhf_trainers/grpo_trainer.py) · [test_grpo_dynamic_resample.py](https://github.com/modelscope/ms-swift/blob/765c84f7e396197fbee7d3be2500bd945f66a07f/tests/train/test_grpo_dynamic_resample.py)

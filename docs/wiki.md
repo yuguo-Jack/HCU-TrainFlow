@@ -88,7 +88,7 @@ hcu-trainflow wiki-pr NVIDIA/Megatron-LM 7897
 hcu-trainflow wiki-code OWNER/REPO FULL_40_CHARACTER_SHA path/to/source.py
 ```
 
-已收录与尚未收录 PR 均可在线搜索，结果提供原页入口。找到相关 PR 后先打开原页或读正文，解释具体实现时再查固定代码和测试；只有问题依赖设计讨论时才补读评论或 review。使用简短机制、错误或符号组合按相关仓库联搜，再核对依赖版本，不要求先采集整仓历史。
+已收录与尚未收录 PR 均可在线搜索，结果提供原页入口。找到相关 PR 后先打开原页或读正文，解释具体实现时再查固定代码和测试；只有问题依赖设计讨论时才补读评论或 review。使用简短机制、错误或符号组合按相关仓库联搜，再核对依赖版本。工程迁移时可由登记的 `pr_engines` 连到接续仓，固定用 `--source` 时只查指定来源。`--engine bridge` 联查独立 Megatron-Bridge 和接收新功能的 Megatron-LM。
 
 `wiki-pr` 默认读取描述及固定 head/base；`--discussions` 和 `--files` 分别按需读取讨论和文件。未请求部分不声称完整；请求部分遇分页、权限或限流时报告缺口，不解释为没有答案。大 diff、binary 和缺 patch 需补源码。head 可能来自 fork；重命名/删除文件读 base old_path。涉及实现结论时继续查相关函数、调用者、依赖 SHA 和测试；开发和提 PR 使用独立工作 checkout。
 

@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 retrieved_on: '2026-11-04'
 sources:
 - source: nvidia-cudnn-frontend
@@ -132,6 +132,18 @@ sources:
   path: python/cudnn/sdpa/frost/support/sm120.md
   commit: 623ad8ff498acdaa860fbc8191d2afeaea90e400
   sha256: 054e7604b8274fd9c1b4d90bbf865ca15eef456b55413d0d368201717169c7a2
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/_pygraph.py
+  commit: 0860a004440ad9c9f778cb4926503ea1c31f90f7
+  sha256: 02f791d2508517dd95471b8591401a8d47a4e9fde2db4bdd72b8d03a328db14e
+- source: nvidia-cudnn-frontend
+  path: docs/utilities/python_graph_and_execution_backends.md
+  commit: 0860a004440ad9c9f778cb4926503ea1c31f90f7
+  sha256: 6ce754118a73383a8a6a0829ef4183b823dd9ccc854a8c0bafac3bb0291a3a6b
+- source: nvidia-cudnn-frontend
+  path: test/python/norm/graph/test_layernorm.py
+  commit: 0860a004440ad9c9f778cb4926503ea1c31f90f7
+  sha256: a1eeaf67a6ebfa54938a58ebbb5e6d49bb8ec8377380d9af7fc9d0eb5d810a6e
 ---
 # cuDNN Graph、执行计划、Workspace 与动态形状缓存
 
@@ -241,3 +253,9 @@ Norm 文档现在明确区分 BatchNorm inference 与融合训练图：该节点
 - [python/cudnn/sdpa/frost/support/README.md](https://github.com/NVIDIA/cudnn-frontend/blob/623ad8ff498acdaa860fbc8191d2afeaea90e400/python/cudnn/sdpa/frost/support/README.md)
 - [python/cudnn/sdpa/frost/support/sm100.md](https://github.com/NVIDIA/cudnn-frontend/blob/623ad8ff498acdaa860fbc8191d2afeaea90e400/python/cudnn/sdpa/frost/support/sm100.md)
 - [python/cudnn/sdpa/frost/support/sm120.md](https://github.com/NVIDIA/cudnn-frontend/blob/623ad8ff498acdaa860fbc8191d2afeaea90e400/python/cudnn/sdpa/frost/support/sm120.md)
+
+## Python graph 的 workspace 上限
+
+Python graph 为计划检查 workspace 上限。显式设置按字节筛候选，缺省可从设备总容量推得上限。实际可用显存还需扣除其他分配，按真实图、候选列表和执行路径确认。跑调优时记录被排除的计划及最终 backend，比较冷启动、稳定执行与数值。
+
+[_pygraph.py](https://github.com/NVIDIA/cudnn-frontend/blob/0860a004440ad9c9f778cb4926503ea1c31f90f7/python/cudnn/_pygraph.py) · [python_graph_and_execution_backends.md](https://github.com/NVIDIA/cudnn-frontend/blob/0860a004440ad9c9f778cb4926503ea1c31f90f7/docs/utilities/python_graph_and_execution_backends.md) · [test_layernorm.py](https://github.com/NVIDIA/cudnn-frontend/blob/0860a004440ad9c9f778cb4926503ea1c31f90f7/test/python/norm/graph/test_layernorm.py)

@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 retrieved_on: '2026-11-27'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
@@ -90,6 +90,18 @@ sources:
   path: torchtitan/rl/model_state_dict_transport.py
   commit: 361ae5df6280e578614026b206d801d6ea1baf98
   sha256: 13f48f0ed2b0a6b422000979b5463895c5e474f621932e5ffe24cf9eef9f5592
+- source: pytorch-torchtitan
+  path: torchtitan/components/checkpointer/torch_checkpointing.py
+  commit: f663a988b3ad5646d86a4a76db25e73fabb33909
+  sha256: 97a2403360daa981ee8506dbc7c05ac0c6415bf1fddd8c9cf8f9f3a579d1e248
+- source: pytorch-torchtitan
+  path: torchtitan/components/checkpointer/README.md
+  commit: f663a988b3ad5646d86a4a76db25e73fabb33909
+  sha256: 388093cd788ab9ec95a97a01164ca37d6750ea9e60393a6845751b1185f373e2
+- source: pytorch-torchtitan
+  path: torchtitan/components/checkpointer/base.py
+  commit: f663a988b3ad5646d86a4a76db25e73fabb33909
+  sha256: 21a5209768a3b5715d26223a6c4c133aaa24190d12359f9be93eb8cd5b762aff
 ---
 # TorchTitan Checkpoint、恢复语义与长稳训练
 
@@ -176,3 +188,9 @@ DCP 和 torch_checkpointing 都调用共同 HF-export 校验：`last_save_in_hf=
 RL 权重同步仅发送 trainable parameters 与 buffers，冻结 base 必须由 `generator.checkpointer` 从匹配初始 checkpoint 加载，缺少时硬拒。LoRA base、adapter、buffers 与训练 optimizer/数据状态仍是不同来源；同步后能生成不等于完整恢复。新 transport read 超时仍可能有在途写，来源要求重启任务，不能就地复用未定义 prefetch buffer。具体入口见[RL](titanrl.md)。
 
 固定入口：[torchtitan/components/checkpointer/base.py](https://github.com/pytorch/torchtitan/blob/361ae5df6280e578614026b206d801d6ea1baf98/torchtitan/components/checkpointer/base.py)；[torchtitan/components/checkpointer/dcp.py](https://github.com/pytorch/torchtitan/blob/361ae5df6280e578614026b206d801d6ea1baf98/torchtitan/components/checkpointer/dcp.py)；[torchtitan/components/checkpointer/torch_checkpointing.py](https://github.com/pytorch/torchtitan/blob/361ae5df6280e578614026b206d801d6ea1baf98/torchtitan/components/checkpointer/torch_checkpointing.py)。本次未安装或运行上游测试/训练，没有 HCU 设备实测结论。
+
+## 量化 FSDP 的 shard 保存与加载
+
+torch-checkpointing 路径会展开指定量化 FSDP wrapper，按实际 local shard 写回和读回。先核对 wrapper、量化元数据与 planner 使用的对象，覆盖同分片和所需重分片的数值恢复。后台异步路径只接受其支持的 pinned-memory 模式，保存完成和按 step 清理分开核对。原生 backend 和其他格式按各自实现验收。
+
+[torch_checkpointing.py](https://github.com/pytorch/torchtitan/blob/f663a988b3ad5646d86a4a76db25e73fabb33909/torchtitan/components/checkpointer/torch_checkpointing.py) · [README.md](https://github.com/pytorch/torchtitan/blob/f663a988b3ad5646d86a4a76db25e73fabb33909/torchtitan/components/checkpointer/README.md) · [base.py](https://github.com/pytorch/torchtitan/blob/f663a988b3ad5646d86a4a76db25e73fabb33909/torchtitan/components/checkpointer/base.py)

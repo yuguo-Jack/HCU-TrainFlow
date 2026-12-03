@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
@@ -110,6 +110,10 @@ sources:
   path: pyproject.toml
   commit: 8ba04a3aa4200725a136258e00a6facf3bd15acd
   sha256: 3ec4dcaa9a6d5ebeccc35b8f7b9a5076beb4d93af20077e8f86d431b19226b3a
+- source: nvidia-megatron-energon
+  path: pyproject.toml
+  commit: 0eafe9b6deee9c40f102597636f4218642926892
+  sha256: 7bf57c1fd4ac1470c31b965bc4bf8799f94593a672ec9e69ffea8c3b4a26e0e2
 pr_sources:
 - pr-nvidia--megatron-energon-302
 retrieved_on: '2026-11-27'
@@ -208,6 +212,12 @@ watchdog timeout会打印worker栈，只有相应fail_on_timeout策略才导致�
 `SystemRng.seed` 改为仅操作 Torch CPU 默认生成器、NumPy 和 Python RNG；`restore_seeds=True` 不再隐式触碰 CUDA RNG。涉及设备随机变换的 encoder 须自己管理对应随机状态，并比较连续/中断恢复的未来样本与数值。新增可选 `parquet` extra 要求 `pyarrow>=14.0.0`，不随本次 Wiki 维护安装。
 
 支持 `SequentialSampleReader` 的 sampler 现在按 active slice 连续读取，重置/新迭代/关闭会释放旧 iterator，恢复从保存的整数位置重新开流；filter reader 同步翻译 restore key。这里保留的是同版本代码边界，不能由新增 IO 路径推出所有存储吞吐提升或旧 checkpoint 兼容。详见两个专题。
+
+## 当前打包与数据接口
+
+develop 的发布配置将 core metadata 固定为 2.4，以匹配当前 PyPI 发布流程。登记的样本读取、batch packing 和恢复实现字节未变，数据和 checkpoint 契约仍按各自固定证据复用。选择 wheel 时另核实际版本与 recipe。
+
+[pyproject.toml](https://github.com/NVIDIA/Megatron-Energon/blob/0eafe9b6deee9c40f102597636f4218642926892/pyproject.toml)
 
 ## 固定证据与复核范围
 

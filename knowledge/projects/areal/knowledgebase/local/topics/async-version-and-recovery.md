@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 coverage: fixed delta and actual rollout/training/recovery consumer review; no HCU runtime validation
 sources:
 - source: inclusionai-areal
@@ -221,6 +221,18 @@ sources:
   path: python/sglang/srt/utils/auth_levels.json
   commit: 78b8523f77ea6b930d065c9dd128a97b222a35c9
   sha256: ecb5585cdf47c833231e44daf0355ef20ea7ab2583d171f95569359a99623ce1
+- source: inclusionai-areal
+  path: areal/infra/controller/rollout_controller.py
+  commit: e52cf9d1d0f1a5ef3ea5882808ebedbca4be1962
+  sha256: 27989898d65c6a0ebef11fbbd238a44a1b21f0de174c58c7b6309fbd0fbf29f4
+- source: inclusionai-areal
+  path: areal/infra/workflow_executor.py
+  commit: e52cf9d1d0f1a5ef3ea5882808ebedbca4be1962
+  sha256: 4c2b51a52422449facc7ae05ab00d5a1c50a70f1fb5821c6d9d097a87e6a0890
+- source: inclusionai-areal
+  path: areal/infra/remote_inf_engine.py
+  commit: e52cf9d1d0f1a5ef3ea5882808ebedbca4be1962
+  sha256: cc82e86cc11f72326b1a510a6ab70c75cda6dbe2807c0697894ac24ce1ff3392
 retrieved_on: '2026-11-18'
 ---
 
@@ -386,3 +398,9 @@ Megatron 在训练侧丢弃 MTP head 后，非 LoRA 的官方 Megatron-Bridge HF
 - [areal/api/cli_args.py](https://github.com/areal-project/AReaL/blob/7fb167a30e04c9cda1c4dcd6eb88276a2c3d935e/areal/api/cli_args.py)
 - [areal/engine/megatron_engine.py](https://github.com/areal-project/AReaL/blob/7fb167a30e04c9cda1c4dcd6eb88276a2c3d935e/areal/engine/megatron_engine.py)
 - [areal/utils/mtp_checkpoint.py](https://github.com/areal-project/AReaL/blob/7fb167a30e04c9cda1c4dcd6eb88276a2c3d935e/areal/utils/mtp_checkpoint.py)
+
+## Rollout 的取消与外部回收
+
+异步 rollout 的排队取消、预留资源释放、底层请求收尾和外部服务进程回收分别检查。已回收的发送方可能仍有在途请求，替换 rollout group 前还要确认本轮权重版本与调用方终态。恢复时保留任务已有的唯一 owner、旧 attempt 及可复验请求身份。
+
+[rollout_controller.py](https://github.com/areal-project/AReaL/blob/e52cf9d1d0f1a5ef3ea5882808ebedbca4be1962/areal/infra/controller/rollout_controller.py) · [workflow_executor.py](https://github.com/areal-project/AReaL/blob/e52cf9d1d0f1a5ef3ea5882808ebedbca4be1962/areal/infra/workflow_executor.py) · [remote_inf_engine.py](https://github.com/areal-project/AReaL/blob/e52cf9d1d0f1a5ef3ea5882808ebedbca4be1962/areal/infra/remote_inf_engine.py)

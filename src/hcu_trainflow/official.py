@@ -48,8 +48,13 @@ def engine_repos(project, engine=None, source=None, repos=()):
             meta, _ = wiki.parse_page(path)
             if meta.get('engine') == engine:
                 ids.update(s['source'] for s in meta.get('sources', []))
-    selected = [s['repository'] for s in registry if s.get('kind') != 'web'
-                and (s['id'] == source if source else (engine and (s.get('engine')==engine or (not s.get('engine') and s['id'] in ids))))]
+    selected = [
+        s['repository'] for s in registry if s.get('kind') != 'web'
+        and (s['id'] == source if source else engine and (
+            s.get('engine') == engine or engine in s.get('pr_engines', ())
+            or (not s.get('engine') and s['id'] in ids)
+        ))
+    ]
     if source and not selected:
         raise FlowError('Select a registered Git source')
     return list(dict.fromkeys(repo_name(r) for r in [*selected, *repos]))

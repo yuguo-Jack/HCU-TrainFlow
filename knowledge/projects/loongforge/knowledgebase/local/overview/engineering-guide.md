@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
@@ -94,6 +94,14 @@ sources:
   path: loongforge/embodied/distributed/checkpoint.py
   commit: f42f0613034c140e98d056b63ce8a37c694d1f81
   sha256: b6bd1b8ef3f4a31672f873a673d112ce7b8f42270ba9c2a67c0b042a7ad06331
+- source: baidu-baige-loongforge
+  path: loongforge/embodied/optimizer/coat_adamw.py
+  commit: a2ca6a69bc2bdd27f8cdf6368e9a32b78506a856
+  sha256: 4e2dca39a490e036609fc83e09d076f7e0ed3b4b56a9dc6e530ae3987bc65d2a
+- source: baidu-baige-loongforge
+  path: tests/embodied/unit/test_coat_adamw.py
+  commit: a2ca6a69bc2bdd27f8cdf6368e9a32b78506a856
+  sha256: e8a7600e3f87302b3a76744db2939cd13a77c483bdbed07e15adab45f3c26cde
 retrieved_on: '2026-11-27'
 ---
 
@@ -185,6 +193,12 @@ DP不均查各rank的sequence²/视觉负载及拟合残差，不仅看token数�
 2026-11-18 固定父仓 `f42f0613034c140e98d056b63ce8a37c694d1f81`，完整固定树选择 Loong-Megatron `343efbf4029e81697d32f54c6f924ac82b06677f`；这与子仓独立 HEAD 无关。README 新增模型/具身结果是上游发现入口，不将其中数字作为 HCU 或任意配方的收益。
 
 `_resume_legacy` 的普通 `optimizer.load_state_dict` 分支现在随后调用 `_move_fused_step_to_param_device`：仅对 fused/capturable 参数组，把 tensor 类型的 Adam step 放回参数设备；ZeRO 逐个定位真正持有 state 的局部 optimizer。它不把所有 optimizer state 搬上设备，也不改写 dmuon/FSDP 专用加载分支。恢复验收须检查实际 step 所在设备与下一次更新；此前 tensor-wise 保存/加载 payload 不对称的固定缺口未由此修复，仍保留原限制。
+
+## 具身训练的 COAT AdamW 状态压缩
+
+具身支线的可选 COAT AdamW 将一阶、二阶矩按组保存为 FP8，步内反量化、更新，再按组保存量化状态。评价收益需同时计元数据、工作区和整步耗时。上游测试比较朴素 PyTorch 参考、全零梯度、状态 dtype 与恢复后续步。采用时保留同模型全精度 optimizer 参考，并比较短程更新、loss 和真实 checkpoint 的可回退性。该入口归具身栈，Loong-Megatron 继续按本仓实际父 gitlink 阅读。
+
+[coat_adamw.py](https://github.com/baidu-baige/LoongForge/blob/a2ca6a69bc2bdd27f8cdf6368e9a32b78506a856/loongforge/embodied/optimizer/coat_adamw.py) · [test_coat_adamw.py](https://github.com/baidu-baige/LoongForge/blob/a2ca6a69bc2bdd27f8cdf6368e9a32b78506a856/tests/embodied/unit/test_coat_adamw.py)
 
 ## 固定证据与复核范围
 

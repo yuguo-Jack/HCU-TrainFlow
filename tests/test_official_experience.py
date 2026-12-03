@@ -509,6 +509,19 @@ def test_engine_scope_does_not_expand_into_incidental_tool_sources(tmp_path):
     assert official.engine_repos(root,engine='engine')==['org/engine']
 
 
+def test_engine_scope_includes_registered_pr_successor(tmp_path):
+    root = project(tmp_path)
+    path = root / 'knowledge/sources.json'
+    sources = read_json(path)
+    sources.append({'id': 'successor', 'repository': 'org/successor', 'ref': 'main',
+                    'engine': 'new-engine', 'pr_engines': ['engine']})
+    write_json(path, sources)
+
+    assert official.engine_repos(root, engine='engine') == ['org/engine', 'org/successor']
+    assert official.engine_repos(root, engine='engine', source='engine') == ['org/engine']
+    assert official.engine_repos(root, engine='new-engine') == ['org/successor']
+
+
 def test_failed_inventory_skips_document_refresh_and_preserves_run(tmp_path,monkeypatch):
     root=project(tmp_path);store=Store(tmp_path/'s')
     monkeypatch.setattr(official,'inventory',lambda *a:(_ for _ in ()).throw(FlowError('tree incomplete')))

@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 coverage: reviewed implementation chains and official guides; not all models, backends
   or HCU runtime qualification
 sources:
@@ -214,6 +214,18 @@ sources:
   path: vllm/v1/worker/gpu/model_runner.py
   commit: a2915755bf1dcaf80623e36d079713bfb190c1e7
   sha256: 70a936dbacfae65e227c12e731b5ca4e3003bbdeb12ab2b6987503f6f4f2a5bb
+- source: vllm-project-vllm
+  path: docs/training/weight_updates/engines/m2n.md
+  commit: e87f2af7a56295e0ada7df45ca9ef681f033bc83
+  sha256: 1f86de578d1a75bf6811992049b4f1a0cb5411a9f98fe1f3260b62c3ac748fea
+- source: vllm-project-vllm
+  path: vllm/distributed/weight_transfer/m2n_engine.py
+  commit: e87f2af7a56295e0ada7df45ca9ef681f033bc83
+  sha256: c165f7613ca9ae7aaee3957f41ab2f373fb59f8d64bf5d3d27b6b0284832853f
+- source: vllm-project-vllm
+  path: tests/distributed/test_weight_transfer_m2n.py
+  commit: e87f2af7a56295e0ada7df45ca9ef681f033bc83
+  sha256: 72a8ddc30a2db4407e5046d0ad62abd006bc110aa1191bd4e650a185fff7e07a
 retrieved_on: '2026-11-18'
 ---
 
@@ -368,3 +380,9 @@ Worker 仍在 start 可能移动参数前标记 target/draft incomplete；update
 target 完成后改调用 `model_runner.on_target_weights_replaced()`，draft 不调用它。当前实际 hook 在存在 draft 时刷新其派生的 quantized LM-head copies，不是旧 reset_lora_state，也不表示 KV/encoder/mm cache 都已清理；普通 runner.reload_weights 另外显式重置 encoder/mm caches，传权消费者须沿自己的完整控制链查证。incomplete 核销与 session 结束发生在该 hook 前，因此最终 RPC/hook、真实参数/post-load/KV与全部副本版本还要一起查证。`prefill_context_kv_only` 已释放 draft weights 时明确拒绝 draft 更新。来源 worker/reload 生命周期单测已读，未执行上游 CPU/GPU/RDMA；错误后不声明整模型原子回滚。
 
 固定入口：[vllm/distributed/weight_transfer/base.py](https://github.com/vllm-project/vllm/blob/a2915755bf1dcaf80623e36d079713bfb190c1e7/vllm/distributed/weight_transfer/base.py)；[vllm/distributed/weight_transfer/nccl_common.py](https://github.com/vllm-project/vllm/blob/a2915755bf1dcaf80623e36d079713bfb190c1e7/vllm/distributed/weight_transfer/nccl_common.py)；[vllm/distributed/weight_transfer/nccl_engine.py](https://github.com/vllm-project/vllm/blob/a2915755bf1dcaf80623e36d079713bfb190c1e7/vllm/distributed/weight_transfer/nccl_engine.py)。本轮没有安装、运行上游测试或执行 HCU 训推验收。
+
+## NCCL M2N 的计划和更新边界
+
+独立 M2N backend 先核对训练来源、接收 mesh、load plan 和兼容的 NCCL/nccl-extensions。默认接收 mesh 走全 tensor staging，显式 `(dp, tp)` 可使用支持的分片直收。调用者分别验证 TP shard 布局、staging、按 tensor fallback 与实际 reload 完成。`check_plannable` 拒绝的模型需另选后端，初始化失败时的通信器清理也不能释放未完成的权重更新门槛。HCU rollout 继续按实际分支与底层库验证。
+
+[m2n.md](https://github.com/vllm-project/vllm/blob/e87f2af7a56295e0ada7df45ca9ef681f033bc83/docs/training/weight_updates/engines/m2n.md) · [m2n_engine.py](https://github.com/vllm-project/vllm/blob/e87f2af7a56295e0ada7df45ca9ef681f033bc83/vllm/distributed/weight_transfer/m2n_engine.py) · [test_weight_transfer_m2n.py](https://github.com/vllm-project/vllm/blob/e87f2af7a56295e0ada7df45ca9ef681f033bc83/tests/distributed/test_weight_transfer_m2n.py)

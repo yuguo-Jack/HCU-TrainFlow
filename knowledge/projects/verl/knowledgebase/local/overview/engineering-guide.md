@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 coverage: fixed source delta and current V1/backend/restore consumers; historical evidence retained; no HCU runtime validation
 sources:
 - source: volcengine-verl
@@ -161,6 +161,18 @@ sources:
   path: verl/workers/engine/megatron/transformer_impl.py
   commit: b0871fd89d19329d8c9ed58e5402b11dcf920b64
   sha256: f788e47138b7703c443a38ee935f77a4636a03ead24057f08b6d3fb19eacdfe5
+- source: volcengine-verl
+  path: verl/workers/engine/megatron/models/model_forward_fused.py
+  commit: e691cce10c3b4869b8502dd304564e0154bb0d50
+  sha256: 112ad477e8356ef340034b7011b599b05705a86fea099480e3d97b0c623e148f
+- source: volcengine-verl
+  path: verl/utils/tensor/seqlen_balancing.py
+  commit: e691cce10c3b4869b8502dd304564e0154bb0d50
+  sha256: 6f559894e49565c4efab8dc1dbb2ec3bb996bcbbafd7803546cd6156c807eba7
+- source: volcengine-verl
+  path: verl/workers/engine/megatron/utils/checkpoint_manager.py
+  commit: e691cce10c3b4869b8502dd304564e0154bb0d50
+  sha256: 21680e706a9fe4e50c5ff831b2998909254217f084ff3552b249fb15582a4ed1
 retrieved_on: '2026-11-18'
 ---
 
@@ -286,3 +298,9 @@ Megatron checkpoint加载现在会先把offload optimizer搬回设备，再让Hy
 - [verl/workers/engine_workers.py](https://github.com/verl-project/verl/blob/b0871fd89d19329d8c9ed58e5402b11dcf920b64/verl/workers/engine_workers.py)
 - [verl/workers/engine/fsdp/transformer_impl.py](https://github.com/verl-project/verl/blob/b0871fd89d19329d8c9ed58e5402b11dcf920b64/verl/workers/engine/fsdp/transformer_impl.py)
 - [verl/workers/engine/megatron/transformer_impl.py](https://github.com/verl-project/verl/blob/b0871fd89d19329d8c9ed58e5402b11dcf920b64/verl/workers/engine/megatron/transformer_impl.py)
+
+## 当前训练与状态代码路径
+
+当前 Megatron 路径把融合 forward 与 checkpoint manager 放在各自 engine 子目录，sequence balancing 从 `verl/utils/tensor/` 进入。旧 `models/mcore` 和 `utils/checkpoint` 的固定引用仍用于解释历史配方。维护时按当前 actor、engine、rollout 的真实导入检查脚本及底层库，避免把重组前后的 config/patch 混用。
+
+[model_forward_fused.py](https://github.com/verl-project/verl/blob/e691cce10c3b4869b8502dd304564e0154bb0d50/verl/workers/engine/megatron/models/model_forward_fused.py) · [seqlen_balancing.py](https://github.com/verl-project/verl/blob/e691cce10c3b4869b8502dd304564e0154bb0d50/verl/utils/tensor/seqlen_balancing.py) · [checkpoint_manager.py](https://github.com/verl-project/verl/blob/e691cce10c3b4869b8502dd304564e0154bb0d50/verl/workers/engine/megatron/utils/checkpoint_manager.py)

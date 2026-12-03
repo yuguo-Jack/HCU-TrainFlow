@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
@@ -138,6 +138,18 @@ sources:
   path: test/registered/unit/model_executor/test_weight_update_tensor_rank.py
   commit: 78b8523f77ea6b930d065c9dd128a97b222a35c9
   sha256: e20f03d0ff5b383af1e0cf0ae2e3319efd4cef5f5468171f537ce35bcfe11ae5
+- source: sgl-project-sglang
+  path: python/sglang/srt/managers/scheduler_components/weight_updater.py
+  commit: 303484f3da5789f0a405bc8cfc158dff6d3791b8
+  sha256: 20c0ef52110a3a1bcd33fb70397a2d4f0cb21246c29ba9db7d4ff1d10a8e35fb
+- source: sgl-project-sglang
+  path: test/registered/unit/model_executor/test_weight_update_tensor_rank.py
+  commit: 303484f3da5789f0a405bc8cfc158dff6d3791b8
+  sha256: ae93b65192e3ca960712861585df0bca58d4f70f032e71748dd5a55c08762200
+- source: sgl-project-sglang
+  path: docs/docs/advanced_features/sglang_for_rl.mdx
+  commit: 303484f3da5789f0a405bc8cfc158dff6d3791b8
+  sha256: 9eb139214f4e21f9b1d5dce112050a8afc144b5143314ed38ccfd38ce5308f3b
 pr_sources:
 - pr-sgl-project--sglang-42561
 - pr-sgl-project--sglang-43758
@@ -258,3 +270,9 @@ metadata验证应覆盖名字唯一性、shape/dtype、字节范围/对齐和完
 平台 `plugin_weight_update` 要求已有session与已注册handler；收到tensor时复用选定runner的loader，然后通过CPU TP组汇总每rank错误。目标/草稿selector应与begin所建立的会话一致；此入口按请求selector加载，end按session记录selector收尾，不能混选后仅依靠end成功推断所有runner已终结。部分rank失败时，其它rank可能已写当前bucket；应按可信完整版本重做整轮或退役engine，不承诺自动回滚。`received_tensor_counts` 是每rank返回列表长度，loader可能跳未知名字，不能以数量代替名称、shape、dtype与完整覆盖检查。
 
 普通distributed路径先检查三份metadata等长并准备全部buffer，全部成功后才投递async broadcast并等待handle；相应固定测试覆盖后项dtype/shape/分配失败不会遗留先前接收。`load_format="direct"` 新增模型声明的派生权重限制，因为它跳过模型load/post-load hooks；不能因普通loader可用就启用direct。begin/end、disk、IPC、tensor与plugin路径还用schedule stream等待已launch forward，避免in-place pause后仍有读权重的旧工作。这里的源码/测试均未在设备上运行。
+
+## 权重已写入时的缓存收尾
+
+当前 tensor 和 distributed 更新均在显式会话中等待先前已提交的 forward，再打开所需 rank/runner 的传输。请求仍在运行或排队时，flush 被拒绝可能出现在权重已经写入之后。先核对目标权重版本、在途请求与缓存收尾，再处理重试。对应测试检查 rebuilt tensor 在清理前释放以及后续输入校验失败时不留下先前接收。
+
+[weight_updater.py](https://github.com/sgl-project/sglang/blob/303484f3da5789f0a405bc8cfc158dff6d3791b8/python/sglang/srt/managers/scheduler_components/weight_updater.py) · [test_weight_update_tensor_rank.py](https://github.com/sgl-project/sglang/blob/303484f3da5789f0a405bc8cfc158dff6d3791b8/test/registered/unit/model_executor/test_weight_update_tensor_rank.py) · [sglang_for_rl.mdx](https://github.com/sgl-project/sglang/blob/303484f3da5789f0a405bc8cfc158dff6d3791b8/docs/docs/advanced_features/sglang_for_rl.mdx)

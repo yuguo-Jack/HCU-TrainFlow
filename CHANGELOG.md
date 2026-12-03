@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.7 — 2026-12-03
+
+- Pin HCU-Knowledge v0.7.1. Use DAS Hub for current training builds and the fixed Feishu records for historical reproduction. Check DTK release gitlinks and the current HCU runtime consumers.
+- Refresh registered Wiki sources and selected knowledge on checkpoint recovery, low precision, rollout and communication. Bridge PR lookup spans the standalone and Unified Megatron-LM repositories. Explicit source lookup remains scoped to one source.
+- Update the three managed Hygon kernel Skills for analysis-depth selection, assembly evidence and Triton report scope. Preserve deployment locks for TrainFlow runtime tools and keep hardware verification tied to actual tasks.
+
 ## 0.8.6 — 2026-11-27
 
 - Bind the HCU-Knowledge v0.6.8 publication and refresh the affected image, training, communication, profiling and recovery guidance.

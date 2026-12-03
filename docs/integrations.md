@@ -96,9 +96,9 @@ python scripts/sync_local_install.py --target "$HOME/.codex/skills" --check
 
 因此要保留工程 checkout；只复制系统 Skills 目录不足以移植完整 TrainFlow。Skill/reference、共享 docs 和 Wiki 的分工及按模式阅读入口见 [阅读导航](skill-reading-map.md)。`check_skill_resources.py` 检查 Skill 工程路径和 reference 可达性；`check_documentation.py` 补查根目录、通用文档与作者 Wiki 的链接/章节、CLI 示例、版本、退役 Skill 调用和第三方来源。完整安装与本机同步先执行这些检查；通过不代表 Agent 已阅读全文、远程链接有权限或真实实验已通过。
 
-飞书在线检索另外安装/配置 `lark-cli` 并用本人身份授权；浏览器辅助访问按需配置 `playwright-cli`。离线索引就绪不表示在线权限就绪，任务启动和使用在线来源时检查实际请求状态。Git、飞书和浏览器的身份分别管理。详细知识安装与权限规则见实际知识库的 `docs/installation.md`。
+飞书在线检索另外安装/配置 `lark-cli` 并用本人身份授权。DAS Hub、Confluence 与社区的浏览器会话按各自实际配置登录。使用在线来源时检查对应路由的请求状态和页面权限。离线索引验收与 Git、飞书、各站点的在线权限分别记录。详细配置见已绑定知识库的 `docs/installation.md` 与 `docs/online-source-search.md`。
 
-依赖目录有修改或来源不符时，保留现场并报告，禁止 reset/clean。已有受管 checkout 与锁不符时，仅在 Git 能证明当前 HEAD 是目标锁提交的祖先时前进；必要时补取一次历史，不用提交日期判断新旧，也不将现有目标截成 depth=1 的浅根。当前 HEAD 比锁新、历史分叉或补取后仍不能证明前进时，保留 HEAD 和工作内容，返回 `revision-mismatch` 与具体处理建议。依赖升级须先评估、更新锁并回归；普通安装不会擅自追最新分支。外部知识库由其独立维护流程管理。
+依赖目录有修改或来源不符时，保留现场并报告，禁止 reset/clean。已有受管 checkout 与锁不符时，仅在 Git 能证明当前 HEAD 是目标锁提交的祖先时前进；必要时补取一次历史，不用提交日期判断新旧，也不将现有目标截成 depth=1 的浅根。当前 HEAD 比锁新、历史分叉或补取后仍不能证明前进时，保留 HEAD 和工作内容，返回 `revision-mismatch` 与具体处理建议。依赖升级须先评估、更新锁并回归；普通安装不会擅自追最新分支。只推进三个受管算子 Skill 时，用 `python scripts/bootstrap_thirdparty.py --only cuda-optimized-skill` 校验并更新该 checkout，运行对应测试后再使用 `install_skills.py` 的完整 Skill 安装与 `--check` 入口同步已有安装。外部知识库由其独立维护流程管理。
 
 安装或 `--replace` 前核对受管 checkout、实际已安装 Skill 的来源与内容。已安装副本可能含旧锁之后的增强；先复核差异并推进对应来源锁，再执行安装，不能用旧锁覆盖已确认的新内容。`--replace` 只允许复制替换，不判断已安装非 Git 副本的新旧，也不授予回退依赖的权限；本仓六个 Skill 的局部同步仍按上述范围执行。
 

@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-03'
 coverage: fixed source delta and actual consumer review; historical pins retained; no HCU runtime validation
 sources:
 - source: nvidia-nemo-megatron-bridge
@@ -93,10 +93,26 @@ sources:
   path: src/megatron/bridge/training/pretrain.py
   commit: 11d8b349d2daff3523bb9655b04f4ad33a9e9ea9
   sha256: 6534422c772f10bb8927f3c13e981d40a7758c1d63b458cc5b8372cfa1190c3c
+- source: nvidia-nemo-megatron-bridge
+  path: README.md
+  commit: c9451327102e19cffb8f7702425160e37e78c9d5
+  sha256: dc1dfc31fdd7669cfeee5e2a48fbff1d72b27173c7d5a49d362408767af3166e
+- source: nvidia-nemo-megatron-bridge
+  path: src/megatron/bridge/training/config.py
+  commit: c9451327102e19cffb8f7702425160e37e78c9d5
+  sha256: 3b8a25b41d23ed8dbbf9f8e4e3ffc71a4548088bffa69feadb875abd3e91ad28
 retrieved_on: '2026-11-18'
 ---
 
 # Megatron Bridge：配方、Provider、通信与完整训练状态
+
+## 官方迁移与配方选线
+
+独立 Megatron-Bridge 已进入仅接受关键修复的维护期。固定 README 和新版迁移指南宣布 2026-12-21 归档。实际仓在本次复核时仍可访问。新增功能和已迁移的模型转换查 NVIDIA/Megatron-LM。训练先按模型核对实际迁移状态、recipe 和 PEFT；未迁移的配方继续固定原 Bridge/Core 组合。两个来源均提供 `megatron.bridge` 入口，实际环境只装所选的一套并核对加载位置。先在独立输出目录验证完整 checkpoint 的保存、恢复和短程 loss，再切换训练来源。
+
+[NVIDIA 统一 Megatron 迁移指南](https://docs.nvidia.com/nemo/megatron-bridge/nightly/unified-megatron.html)
+
+[README.md](https://github.com/NVIDIA-NeMo/Megatron-Bridge/blob/c9451327102e19cffb8f7702425160e37e78c9d5/README.md) · [config.py](https://github.com/NVIDIA-NeMo/Megatron-Bridge/blob/c9451327102e19cffb8f7702425160e37e78c9d5/src/megatron/bridge/training/config.py)
 
 ## 1. 定位与 HCU/生态关系
 

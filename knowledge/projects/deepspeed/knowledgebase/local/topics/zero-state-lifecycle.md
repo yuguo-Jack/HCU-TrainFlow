@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 coverage: selected mechanisms, recipes and tests at pinned official source; not every
   model/backend and no HCU runtime execution
 sources:
@@ -110,6 +110,18 @@ sources:
   path: deepspeed/ops/adam/cpu_adam.py
   commit: 5420b75de3226e95b6412ed2d95380c0a819c89a
   sha256: 8af512c18359b51668bb02392ef851f1e3539d30e030c9c518157c4fabd10767
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/zero/stage3.py
+  commit: c5b544a6d97190250146737fe11690cddb41f805
+  sha256: f17deb09c5b35587ca6105d41b058880d18211ab3c2b5679f5db5adae52827f3
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/zero/weight_quantizer.py
+  commit: c5b544a6d97190250146737fe11690cddb41f805
+  sha256: f3ee5519fc4075497b7f544627d19652ae5eee61459989bfe0b30f12411a2acc
+- source: deepspeedai-deepspeed
+  path: tests/unit/runtime/zero/test_zero_context.py
+  commit: c5b544a6d97190250146737fe11690cddb41f805
+  sha256: 975eff606497b20390ce1bf4100e68eb28dacab8fff3f9e870d10805aabb6eba
 retrieved_on: '2026-11-18'
 ---
 
@@ -237,3 +249,9 @@ coordinator 的 release LRU 改为实例缓存，NVMe prefetch 对访问队列�
 ## 本轮补充固定证据
 
 - [tests/unit/runtime/zero/test_zero_tensor_fragment.py](https://github.com/deepspeedai/DeepSpeed/blob/d8241a9ba266405e1a58fadf19e24b2370f6d7fa/tests/unit/runtime/zero/test_zero_tensor_fragment.py)
+
+## ZeRO-3 的低精度非训练权重与存储
+
+ZeRO-3 的冻结权重量化经 `get_weight_quantizer()` 选择当前 accelerator 的 builder，并维护 int8 分片及其 scale 属性。采用时以真实权重 dtype/shape、分片对象及跨 rank 加载状态验证。不要只看旧 CUDA 兼容别名判断执行后端。重建或重载权重后同时确认量化属性、dtype 和保存/恢复数值，分开统计可训练权重与冻结权重。
+
+[stage3.py](https://github.com/deepspeedai/DeepSpeed/blob/c5b544a6d97190250146737fe11690cddb41f805/deepspeed/runtime/zero/stage3.py) · [weight_quantizer.py](https://github.com/deepspeedai/DeepSpeed/blob/c5b544a6d97190250146737fe11690cddb41f805/deepspeed/runtime/zero/weight_quantizer.py) · [test_zero_context.py](https://github.com/deepspeedai/DeepSpeed/blob/c5b544a6d97190250146737fe11690cddb41f805/tests/unit/runtime/zero/test_zero_context.py)

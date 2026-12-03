@@ -16,3 +16,7 @@
 ## 2026-11-27 TrainFlow lite 维护
 
 以独立发布的 HCU-Knowledge `v0.6.8` 为输入，更新 TrainFlow 默认分支 `lite`。按精读范围核对官方来源、内部知识联查入口与实际工作流。先复核采集版本及历史固定材料，再验收本机软件、已安装 Skill 和新检出的 Wiki。远端验证限定本次提交及 `v0.8.6`。复核范围见 [本轮维护回执](knowledge/catalog/review-20261127.json)。
+
+## 2026-12-03 TrainFlow lite 维护
+
+以已独立发布的 HCU-Knowledge v0.7.1 为输入。复核独立 Wiki 来源、实际训练工作流、依赖与本机安装。外部源码沿真实项目和固定版本查证，工作流仅写本仓授权范围。范围和验收见 [维护记录](knowledge/catalog/review-20261203.json)。

@@ -126,6 +126,12 @@ Graph/plan 变化联动安装和性能案例；SDPA 变化同时复核 TE attent
 
 当前官网 [开放操作概览](https://docs.nvidia.com/cudnn/latest/operations/overview) 与 [BSA](https://docs.nvidia.com/cudnn/latest/operations/sparse_attention/bsa) 已迁离旧 `fe-oss-apis` 地址。历史 URL/哈希不改写；本轮新网页只作为官网直读入口和原创摘要依据，不能将它们的新正文冒充旧固定原件，也不随提交整页复制。登记的 attention 网页内容已变化，源码支持面与滚动网页分别核对；本轮没有运行 NVIDIA/HCU 设备测试。
 
+## 官网查阅入口
+
+新版官网按运算组织参考文档。查 attention 时先区分常规 SDPA、块稀疏和线性 attention，再按具体设备、数据类型与梯度支持核对 API。开放 Python kernel 的部分 JAX 路径使用对应的 XLA custom call，按每项 API 查 eager/JIT、布局和输出精度的限制。已有固定网页仍可读。此次官网观测的指纹和范围见 `knowledge/catalog/review-20261203.json`。
+
+[Operations Overview](https://docs.nvidia.com/cudnn/latest/operations/overview) · [Attention](https://docs.nvidia.com/cudnn/operations/Attention) · [Block Sparse Attention](https://docs.nvidia.com/cudnn/latest/operations/sparse_attention/bsa)
+
 ## 来源与版本复核
 
 - [nvidia-cudnn-frontend: docs/quickstart.mdx](https://github.com/NVIDIA/cudnn-frontend/blob/f88a1ef2a35bc405967691dd798eb062298fcd9a/docs/quickstart.mdx)

@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 coverage: fixed source delta and actual consumer review; historical pins retained; no HCU runtime validation
 sources:
 - source: nvidia-nemo-megatron-bridge
@@ -120,6 +120,14 @@ sources:
   path: src/megatron/bridge/models/conversion/utils.py
   commit: 11d8b349d2daff3523bb9655b04f4ad33a9e9ea9
   sha256: 026e4a053606654a60059b72d2ed82c3877b2176995aeb47bfc0cbab293f9c3d
+- source: nvidia-megatron-lm
+  path: megatron/bridge/models/conversion/auto_bridge.py
+  commit: 62bc88bff1dce16621233baaae2eeb519e76d31a
+  sha256: 857ffc7bc57433f569d18f4edd07e7ccb46e7be747dfcb390b32e7fcf5d21466
+- source: nvidia-megatron-lm
+  path: megatron/bridge/models/conversion/checkpoint.py
+  commit: 62bc88bff1dce16621233baaae2eeb519e76d31a
+  sha256: e2e8eb35f6b43299326339a14b2f726c9d3e3dff8a7630e8cc8187730bd2af0c
 retrieved_on: '2026-11-27'
 ---
 
@@ -195,6 +203,12 @@ grouped expert 新增的例外是 `oai_mxfp4_export` 的 OpenAI weight-only MXFP
 - [src/megatron/bridge/models/conversion/modelopt_utils.py](https://github.com/NVIDIA-NeMo/Megatron-Bridge/blob/11d8b349d2daff3523bb9655b04f4ad33a9e9ea9/src/megatron/bridge/models/conversion/modelopt_utils.py)
 - [src/megatron/bridge/models/hf_pretrained/state.py](https://github.com/NVIDIA-NeMo/Megatron-Bridge/blob/11d8b349d2daff3523bb9655b04f4ad33a9e9ea9/src/megatron/bridge/models/hf_pretrained/state.py)
 - [src/megatron/bridge/models/conversion/utils.py](https://github.com/NVIDIA-NeMo/Megatron-Bridge/blob/11d8b349d2daff3523bb9655b04f4ad33a9e9ea9/src/megatron/bridge/models/conversion/utils.py)
+
+## Unified Megatron 的已迁移入口
+
+当前 Megatron-LM 固定树已经包含 `megatron/bridge/models/conversion` 的模型转换和 checkpoint 辅助入口。按具体模型 provider 与参数映射核对 dtype、布局和 HF 权重往返，训练恢复另验 optimizer、RNG 和数据位置。官方迁移覆盖随模型推进，查训练入口时沿[工程总览](../overview/bridge.md#官方迁移与配方选线)核对配方与版本。
+
+[auto_bridge.py](https://github.com/NVIDIA/Megatron-LM/blob/62bc88bff1dce16621233baaae2eeb519e76d31a/megatron/bridge/models/conversion/auto_bridge.py) · [checkpoint.py](https://github.com/NVIDIA/Megatron-LM/blob/62bc88bff1dce16621233baaae2eeb519e76d31a/megatron/bridge/models/conversion/checkpoint.py)
 
 ## 固定证据与复核范围
 

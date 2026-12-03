@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-04'
+reviewed_on: '2026-12-03'
 coverage: frozen source delta and consumer review; unchanged files rechecked; no HCU runtime validation
 sources:
 - source: ascend-mindspeed-llm
@@ -28,6 +28,10 @@ sources:
   path: mindspeed_llm/training/training.py
   commit: f5f84bbbac05be79f883b30629d7f637e6f4649e
   sha256: a316fa37426f317b02f87d792156618012f6c33b305fcf09ce925a2208d42c77
+- source: ascend-mindspeed-llm
+  path: mindspeed_llm/core/high_availability/tft_replica_optimizer.py
+  commit: 02477390e5697c758bf4d6f7e1031a9c484077ec
+  sha256: dc06e325ed965ecff26d240652d90c5b7d941b72bc771731a63ef0eb304fb8b9
 retrieved_on: '2026-11-04'
 ---
 
@@ -46,6 +50,12 @@ retrieved_on: '2026-11-04'
 训练参数控制enable-high-availability、hbmfault repair、worker reboot、distributedopt-no-replica、elastic training等；官方文档注明 HIGH_AVAILABILITY 环境值会覆盖CLI，实际配置须同时核对。恢复协调、替换worker和DP拓扑由部署集成接管；训练loop负责对应safe-point/state，不能在任意autograd时刻恢复optimizer。
 
 当前文档的弹性限制包括支持的DP/TP/PP组合、DP及DP_CP>1、与customFSDP/reusefp32param互斥；部分缩扩流程不能重复任意缩放，只允许回到原始规模。这些是此实现限制，不能概括为任意Megatron/FSDP或HCU支持。数据位置、global batch、scheduler和RNG如何保持同一训练目标，需和具体配置共同确认。
+
+## 空 optimizer 状态的恢复入口
+
+`TFTReplicaOptimizer.load_state_dict` 在状态为空且配置了 `init_state_fn` 时先为当前 optimizer 建状态，再调用继承的加载逻辑。`load_state_dict_memory` 复用该入口。复核空状态恢复与已初始化恢复两条路径，比较分片身份及恢复后首个实际更新。MindIO 与 Ascend 依赖见当前部署配套。
+
+[tft_replica_optimizer.py](https://github.com/Ascend/MindSpeed-LLM/blob/02477390e5697c758bf4d6f7e1031a9c484077ec/mindspeed_llm/core/high_availability/tft_replica_optimizer.py)
 
 ## 验证与故障定位
 

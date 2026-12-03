@@ -72,7 +72,7 @@ GEAK 只对官方 [`cc68e008`](https://github.com/AMD-AGI/GEAK/tree/cc68e008773d
 | `dcc-engineering-handbook`、`galaxy-engineering-handbook`、`triton-hcu-mls-pipeline-contract`、`tilelang-hcu-pass-ownership` | 前端/后端/runtime 与生成代码分别固定；同步所有权、memory scope、capture 限制与 launch ABI 变化会使旧证据失效，静态资源数字不替代计数器或硬件回归 |
 | `rocblas-kme-padding-contract` | 孔明e GEMM padding 案例；分析 GEMM 连同额外 copy/workspace，不能只量主矩阵指令 |
 
-以上联查入口保留原固定范围；2026-11-27 后续维护使用已独立发布的 HCU-Knowledge `dca86f567e148c40646f390a45999cb4cb272a3e`（v0.6.8）。重点包括 PrimusTurbo eager Deferred completion/lease、MoonEP 发行/实现契约及 Cluster Manager 恢复 owner 的新边界；包版本或 README 声称不能替代实际等待、错误传播和资源归属检查。接口变化会使原调度/重叠/独立回放证据失效，不能因报告仍能生成而直接复用。ID 以当前 KB 索引为准，缺项按标题/机制查找。历史实验保持原条件，具体接口检查仍落在优化 Skill 的[库接入](../../skills/hcu-train-analyze-and-optimize/references/hcu-library-integration.md)和[通信专项](../../skills/hcu-train-analyze-and-optimize/references/communication-optimization.md)，不在本页复制实现说明，也不把源码分析自动当作当前硬件的性能基线。
+以上联查入口各自保留固定范围，后续查阅以清单锁定或实际绑定的 HCU-Knowledge 为准。当前调优按受影响调用面的完成事件、资源归属和出错收敛分别核验。图捕获、低精度制品或恢复控制器发生变化时重新判断原证据可复用的范围。具体步骤见优化 Skill 的[库接入](../../skills/hcu-train-analyze-and-optimize/references/hcu-library-integration.md)和[通信专项](../../skills/hcu-train-analyze-and-optimize/references/communication-optimization.md)。
 
 ## 在现有流程中的位置
 

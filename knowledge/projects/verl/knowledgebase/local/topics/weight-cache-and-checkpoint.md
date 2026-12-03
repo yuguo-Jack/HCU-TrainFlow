@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 coverage: fixed source delta and current V1/backend/restore consumers; historical evidence retained; no HCU runtime validation
 sources:
 - source: volcengine-verl
@@ -185,6 +185,22 @@ sources:
   path: python/sglang/srt/utils/auth_levels.json
   commit: 78b8523f77ea6b930d065c9dd128a97b222a35c9
   sha256: ecb5585cdf47c833231e44daf0355ef20ea7ab2583d171f95569359a99623ce1
+- source: volcengine-verl
+  path: verl/workers/rollout/vllm/vllm_async_server.py
+  commit: e691cce10c3b4869b8502dd304564e0154bb0d50
+  sha256: 2f62d1ef44137615f26a6d341394cfc564c76f91a2c133b1170261de34e5cf2d
+- source: volcengine-verl
+  path: verl/workers/rollout/sglang/sglang_rollout.py
+  commit: e691cce10c3b4869b8502dd304564e0154bb0d50
+  sha256: c632b095d43105fc8bcaeab43623d93cc606dd0a5227f7c86d895247f580fc9e
+- source: volcengine-verl
+  path: verl/workers/qat/low_precision.py
+  commit: e691cce10c3b4869b8502dd304564e0154bb0d50
+  sha256: c33bda74cfc2777d1187c994b209bda9b295f054d000453cb2f1b28b534e4274
+- source: volcengine-verl
+  path: verl/workers/engine/megatron/utils/checkpoint_manager.py
+  commit: e691cce10c3b4869b8502dd304564e0154bb0d50
+  sha256: 21680e706a9fe4e50c5ff831b2998909254217f084ff3552b249fb15582a4ed1
 retrieved_on: '2026-11-18'
 ---
 
@@ -303,3 +319,9 @@ OOM先查每rank的weights/KV恢复时序和peak；版本错查传输backend/缓
 - [verl/workers/engine/megatron/transformer_impl.py](https://github.com/verl-project/verl/blob/b0871fd89d19329d8c9ed58e5402b11dcf920b64/verl/workers/engine/megatron/transformer_impl.py)
 - [verl/workers/rollout/sglang_rollout/sglang_rollout.py](https://github.com/verl-project/verl/blob/b0871fd89d19329d8c9ed58e5402b11dcf920b64/verl/workers/rollout/sglang_rollout/sglang_rollout.py)
 - [verl/workers/rollout/sglang_rollout/http_server_engine.py](https://github.com/verl-project/verl/blob/b0871fd89d19329d8c9ed58e5402b11dcf920b64/verl/workers/rollout/sglang_rollout/http_server_engine.py)
+
+## 后端请求与低精度状态的新归属
+
+当前 vLLM 和 SGLang rollout 各用 `verl/workers/rollout/<backend>/` 下的入口，real NVFP4 配置工具归 worker QAT。模型回接核对实际 backend、低精度制品/scales、权重传输完成与缓存唤醒，再确认 checkpoint manager 保存的训练状态。恢复和切换版本测试分别保留 rollout 的已加载权重版本与训练 optimizer 进度。
+
+[vllm_async_server.py](https://github.com/verl-project/verl/blob/e691cce10c3b4869b8502dd304564e0154bb0d50/verl/workers/rollout/vllm/vllm_async_server.py) · [sglang_rollout.py](https://github.com/verl-project/verl/blob/e691cce10c3b4869b8502dd304564e0154bb0d50/verl/workers/rollout/sglang/sglang_rollout.py) · [low_precision.py](https://github.com/verl-project/verl/blob/e691cce10c3b4869b8502dd304564e0154bb0d50/verl/workers/qat/low_precision.py) · [checkpoint_manager.py](https://github.com/verl-project/verl/blob/e691cce10c3b4869b8502dd304564e0154bb0d50/verl/workers/engine/megatron/utils/checkpoint_manager.py)

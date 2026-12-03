@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 retrieved_on: '2026-11-04'
 sources:
 - source: nvidia-transformerengine
@@ -98,6 +98,18 @@ sources:
   path: docs/envvars.rst
   commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
   sha256: a600d4fff5e53edfce59eb309657d26a136378ee0bb3af8a8d31f93d8fb519c6
+- source: nvidia-transformerengine
+  path: transformer_engine/pytorch/module/layernorm_mlp.py
+  commit: d40d1c6291503f68b7e62e18273a4af6c01cccb8
+  sha256: aaf28c09bcecf165c3a9cfe4d91c174baed4af40597057daaa939157cb84bade
+- source: nvidia-transformerengine
+  path: docs/envvars.rst
+  commit: d40d1c6291503f68b7e62e18273a4af6c01cccb8
+  sha256: b4a0f1e734cd6e4f42fa05f109078f01ff4fd670201100dd348a7f07a312f835
+- source: nvidia-transformerengine
+  path: tests/pytorch/test_numerics.py
+  commit: d40d1c6291503f68b7e62e18273a4af6c01cccb8
+  sha256: 61c4a49ce3db6c0342905cd5e94efbfde9a8933a6b9c11e76adc29955f888218
 ---
 
 # TE 融合与形状级分析：OperationFuser 和 GEMM 教程
@@ -170,3 +182,9 @@ BF16 路线最低为1.32.0，还要求 fprop、activation、dactivation、wgrad 
 - [transformer_engine/pytorch/ops/fused/grouped_mlp.py](https://github.com/NVIDIA/TransformerEngine/blob/720b25258be3b60f482afff8aef00d4cad88fa16/transformer_engine/pytorch/ops/fused/grouped_mlp.py)
 
 - [transformer_engine/pytorch/quantization.py](https://github.com/NVIDIA/TransformerEngine/blob/720b25258be3b60f482afff8aef00d4cad88fa16/transformer_engine/pytorch/quantization.py)
+
+## LayerNormMLP 的模型编译路径
+
+当前官方 LayerNormMLP 的可编译实现显式传递 quantizer、recipe 特征与前后向状态，并对不支持的组合给出 eager 路径。`NVTE_TORCH_COMPILE` 控制 TE 内部小算子融合。模型级 `torch.compile` 还须按支持的模块与实际调用路径确认是否捕获。在有效精度、梯度和动态输入一致后，再比较 graph break 或整步代价。
+
+[layernorm_mlp.py](https://github.com/NVIDIA/TransformerEngine/blob/d40d1c6291503f68b7e62e18273a4af6c01cccb8/transformer_engine/pytorch/module/layernorm_mlp.py) · [envvars.rst](https://github.com/NVIDIA/TransformerEngine/blob/d40d1c6291503f68b7e62e18273a4af6c01cccb8/docs/envvars.rst) · [test_numerics.py](https://github.com/NVIDIA/TransformerEngine/blob/d40d1c6291503f68b7e62e18273a4af6c01cccb8/tests/pytorch/test_numerics.py)

@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
@@ -166,6 +166,18 @@ sources:
   path: python/sglang/srt/mem_cache/kv/alloc/id_space.py
   commit: 78b8523f77ea6b930d065c9dd128a97b222a35c9
   sha256: de80cddfa18bb2c5232fc187edc3a3e76c8e7034b2e06b0562b0bfa38ad11935
+- source: sgl-project-sglang
+  path: python/sglang/srt/mem_cache/kv_weight_version_tracker.py
+  commit: 303484f3da5789f0a405bc8cfc158dff6d3791b8
+  sha256: 0cd0c450a5dfb03b051a1b05a97d0723baf3d21f84f2c7b16233493c5e195c3b
+- source: sgl-project-sglang
+  path: python/sglang/srt/mem_cache/memory_pool.py
+  commit: 303484f3da5789f0a405bc8cfc158dff6d3791b8
+  sha256: 4e21fa5fd06be889748476d70d39e94ee4adf2cac8e8bf3907aae635b3ca3c75
+- source: sgl-project-sglang
+  path: python/sglang/srt/managers/scheduler.py
+  commit: 303484f3da5789f0a405bc8cfc158dff6d3791b8
+  sha256: 340e0e00f109ee43eff4394381b512fbc9aeeb4d94e9abd7d2258c6db84c3ec1
 retrieved_on: '2026-11-18'
 ---
 
@@ -282,3 +294,9 @@ release 的 idle 汇总、完成 barrier 现按 `control_request_*` 的真实组
 这些检查没有把多tag操作变成事务；中途daemon/weights门禁失败仍可能已变更其它tag，应保存实际完成点。新控制端点要求admin凭据，HTTP状态与业务完成、TP全部释放和真实资源下降分别验收，不盲目重发默认all-tags。涉及权重重写的路径还先等待已launch forward，不能以Python侧pause标志推断旧读已结束。
 
 KV router现在把attention role与实际sub-pool名称映射分开，并携带各window的范围。window层写入必须从按sub-pool命名的 `window_locs` 取自己的IDs，不能继续假设一个统一`swa_loc`。`storage_name`、物理write-loc及draft路由各按当前view映射；自定义backend/HiCache适配需验证混合window、model-layer到view-layer、虚实slot与restore身份，不能因shape或layer编号相同绕过typed路由。
+
+## 按 KV 位置追溯 prefill 权重
+
+`--enable-prefill-weight-versions` 按 KV slot 保存版本，在请求结果构造 token span。当前条件包括 generation 模型、PP=1、非 draft worker，各段必须覆盖实际 prompt。版本跨度可用于复核重放和权重切换后的缓存来历；同时检查 flush、重入与模型实际输出。未记录的 slot 明确保留失败。
+
+[kv_weight_version_tracker.py](https://github.com/sgl-project/sglang/blob/303484f3da5789f0a405bc8cfc158dff6d3791b8/python/sglang/srt/mem_cache/kv_weight_version_tracker.py) · [memory_pool.py](https://github.com/sgl-project/sglang/blob/303484f3da5789f0a405bc8cfc158dff6d3791b8/python/sglang/srt/mem_cache/memory_pool.py) · [scheduler.py](https://github.com/sgl-project/sglang/blob/303484f3da5789f0a405bc8cfc158dff6d3791b8/python/sglang/srt/managers/scheduler.py)

@@ -6,6 +6,12 @@
 
 工程用途与联动范围见[第三方工程说明](../THIRD_PARTY_NOTICES.md)，依赖获取方式见[第三方安装说明](README.md)。只登记链接或调用外部工程，不因此重复收录其 Wiki 或复制整套许可证。
 
+## 2026-12-03 材料与许可复核
+
+已对照 29 份固定仓库许可和通知。Primus 新增 FLA KDA 归属，cuDNN Frontend 新增 FlashInfer 低精度量化器归属。当前副本与历史副本按内容哈希登记。[许可复核记录](../knowledge/catalog/license-review-20261203.json)
+
+cuDNN 官网五个已登记页面的提取正文有变化。对应站点的 [Notices](https://docs.nvidia.com/cudnn/reference/notices/) 说明了复制条件。本轮随 Wiki 记录原页链接、内容指纹和作者说明，新增 HTML 与提取全文留在维护工作区等待共享依据。历史原件仍按其发布版本读取。
+
 ## 2026-11-27 许可核对
 
 29 份登记的许可和通知按本轮固定版本比较。26 份字节一致，MindSpeed-LLM 根 LICENSE 与 cuDNN Frontend 两份第三方声明发生变化。MindSpeed-LLM 继续声明 Apache-2.0，当前版本删减了附加说明。cuDNN 新增 FlashInfer batch-invariant GEMM 与输入生成器的署名和许可。三份旧副本按哈希保留。核对依据和固定链接见 [本轮许可收据](../knowledge/catalog/license-review-20261127.json)。

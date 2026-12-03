@@ -8,7 +8,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 coverage: fixed source delta and actual consumer review; historical pins retained; no HCU runtime validation
 sources:
 - source: nvidia-nemo-megatron-bridge
@@ -51,6 +51,18 @@ sources:
   path: src/megatron/bridge/training/pretrain.py
   commit: 11d8b349d2daff3523bb9655b04f4ad33a9e9ea9
   sha256: 6534422c772f10bb8927f3c13e981d40a7758c1d63b458cc5b8372cfa1190c3c
+- source: nvidia-nemo-megatron-bridge
+  path: docs/training/mixed-precision.md
+  commit: c9451327102e19cffb8f7702425160e37e78c9d5
+  sha256: 32a7625b412e442c85c627b5295c91543c5093a0b968d46026eac8cf35e5cd06
+- source: nvidia-nemo-megatron-bridge
+  path: src/megatron/bridge/training/config.py
+  commit: c9451327102e19cffb8f7702425160e37e78c9d5
+  sha256: 3b8a25b41d23ed8dbbf9f8e4e3ffc71a4548088bffa69feadb875abd3e91ad28
+- source: nvidia-nemo-megatron-bridge
+  path: src/megatron/bridge/training/train.py
+  commit: c9451327102e19cffb8f7702425160e37e78c9d5
+  sha256: bdcb3f49049629c74f0ad131f148f5658e2716ccfe7bfeb9b8378ab8f16fa9c9
 retrieved_on: '2026-11-27'
 ---
 
@@ -77,6 +89,12 @@ EP的`overlap_moe_expert_parallel_comm`当前早期检查EP>1、experts>1、allt
 `ConfigContainer` 在 recipe/runtime 修改后先 finalize optimizer，再为 Bridge 或直接 Core DDP config 应用精度策略并调用 Core.finalize；不再手工调用 Core.__post_init__。MFSDP V2 的普通 overlap/DistOpt 禁用条件仍在，但 Bridge 不再强写其 `data_parallel_sharding_strategy`，须检查选定 Core 的最终结果。该 Bridge 父锁与独立 Core 当前 HEAD 不同，不能跨版本拼接字段和默认值。
 
 flex/ncclep 的 `apply_ncclep_one_gpu_per_rank` 必须在 CUDA 初始化前运行：按 LOCAL_RANK/SLURM_LOCALID 选择原可见列表中的设备，并让 trainer 选设备0；已经单设备可见时只设置 external mapping。非 ncclep、无 local rank、CUDA 已初始化或 rank 越界时不改列表，后两类告警。这是 NCCL EP 特定映射/主机开销路径，不能当 HCU 通用环境变量，也不能把源码中的 Grace/Blackwell 数字当本机实测。
+
+## 精度配置优先级与实际消费
+
+手工配置精度时，`model.fp8_recipe` 优先于 optimizer 的 recipe，优化器的 `reuse_grad_buf_for_mxfp8_param_ag`（含显式 False）覆盖 DDP 侧设置。Megatron FSDP 路径会在两处关闭该复用。保存展开后的配置、所用 FSDP/DistOpt 和模型分派再比较显存、过程 loss 及恢复。dynamic CP 的离线 packing 校验用实际 pack 后长度，训练 skip 的数据消费按有效 forward callable 确认。
+
+[mixed-precision.md](https://github.com/NVIDIA-NeMo/Megatron-Bridge/blob/c9451327102e19cffb8f7702425160e37e78c9d5/docs/training/mixed-precision.md) · [config.py](https://github.com/NVIDIA-NeMo/Megatron-Bridge/blob/c9451327102e19cffb8f7702425160e37e78c9d5/src/megatron/bridge/training/config.py) · [train.py](https://github.com/NVIDIA-NeMo/Megatron-Bridge/blob/c9451327102e19cffb8f7702425160e37e78c9d5/src/megatron/bridge/training/train.py)
 
 ## 内存与调度收益
 

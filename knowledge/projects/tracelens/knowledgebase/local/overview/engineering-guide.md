@@ -7,7 +7,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 retrieved_on: '2026-11-27'
 sources:
 - source: amd-agi-tracelens
@@ -134,6 +134,14 @@ sources:
   path: tests/test_perfmodel_extensions.py
   commit: 5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973
   sha256: cebacbfe7eb957e48c49b11711d831e23ab5b55d251c75a9280b5c24a643e329
+- source: amd-agi-tracelens
+  path: TraceLens/Trace2Tree/trace_capture_merge_experimental.py
+  commit: e98de7ad1ae39dddc7587fc30965265fa9b306b5
+  sha256: 0f89703b38bbf0e56abd8e38a631928e562fc1f0d69da4c250507d13c3ecb307
+- source: amd-agi-tracelens
+  path: tests/test_perfmodel_extensions.py
+  commit: e98de7ad1ae39dddc7587fc30965265fa9b306b5
+  sha256: 59633ff104d850f445ba12b55691be845bbedef8501297ff0dff222e36404133
 ---
 
 # TraceLens 官方分析机制与阅读路线
@@ -203,6 +211,12 @@ deterministic fallback 的 Graph coverage gate 现在逐 `node` 计算并采用�
 本轮 [experimental capture merge](https://github.com/AMD-AGI/TraceLens/blob/5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973/TraceLens/Trace2Tree/trace_capture_merge_experimental.py)优先用最内层 `step[EXTEND]` 识别 target root，分开 drafter extend 与普通 draft。target EXTEND 优先 PIECEWISE（token 数），DECODE/VERIFY/TARGET_VERIFY 优先 FULL（padded request 数）；request multiplier 只用于 FULL，两种 batch 单位不能混匹配。同 key 可有多个文件和不同 capture manager；存在目标 mode 时先过滤，再在单源、数量一致时按位置配对，否则按 dispatch count 精确或最近匹配。最近匹配仍是启发式恢复，不能保证 capture 与 replay 真实语义一致；缺 role/batch/源文件、跳过 root、数量差异和 warning/日志必须留作不完整证据。合并后的关联不是原 profiler 已记录的事实，应保存原 trace、capture metadata、匹配方式与失败项。
 
 `trace_to_tree.covering_user_annotation` 现在选择包含整个事件的最紧范围，优先带可解析 sq/sk 的迭代 annotation，并接受事件终点恰好落在 annotation 终点。该选择服务上游事件归属及推理模型的逻辑长度解释，不恢复真实训练状态；TraceLens 训练 Graph 仍须独立满足固定 capture/replay、事件计数和 stream 契约。
+
+## Captured copy 与 replay blit 的配对
+
+官方 merge 会按名称将 capture 里的 Memcpy/Memset 与 replay 里的 Memcpy/copyBuffer 或 Memset/fillBuffer 配对，处理 ROCm 图回放由 blit kernel 展示的情况。检查配对前后的事件顺序、数目与依赖，结合原 trace 复核未映射项。collective 模型新增对 `record_param_comms` 等记录的映射，按原消息类型及字节定义解释估算。TrainFlow 固定的 HCU fork 仍按现行集成契约读取。
+
+[trace_capture_merge_experimental.py](https://github.com/AMD-AGI/TraceLens/blob/e98de7ad1ae39dddc7587fc30965265fa9b306b5/TraceLens/Trace2Tree/trace_capture_merge_experimental.py) · [test_perfmodel_extensions.py](https://github.com/AMD-AGI/TraceLens/blob/e98de7ad1ae39dddc7587fc30965265fa9b306b5/tests/test_perfmodel_extensions.py)
 
 ## 未变机制与验证范围
 

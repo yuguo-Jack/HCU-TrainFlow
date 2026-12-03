@@ -8,7 +8,14 @@
 
 检索从“引擎/用途 + 训练镜像或工具能力 + gfx/DTK/驱动条件”组合展开。顺着 HCU 大知识库中的 DAS Hub、开发者社区、release/nightly 入口、训练 Cookbook、HCU 工程部署说明及镜像构建脚本查原页，核对发布日期、支持范围和实际构建依据。来源不清、记录过期或有冲突时，继续查对应当前目录、仓库分支或 Dockerfile；入口权限受限则报告具体链接与缺项。镜像地址、标签和工具命令由当前来源确认，流程只保留查找与判断方法。
 
-训练 nightly 同时读取飞书大模型组的维护表和内部 DAS Hub 对应构建。维护表中的 811 专用环境、SHCA/MLX 网卡和驱动条件逐行核对，API 返回顺序、较新日期和维护者推荐分别判断。新 MLX 行可能采用不同 Torch/TE/Triton 配套，不能只替换 tag 继续沿用旧依赖结论。仅有 CI 状态且缺少失败用例或报告时记录待核实，具体失败依据来自同一构建的原始明细。当前表、镜像身份与查询入口由 HCU-Knowledge 的 `training-nightly-images` 维护。
+现行训练 nightly 优先查 DAS Hub 的 image 构建。先按引擎解析产品，再按构建 ID、目标 gfx、网卡和驱动筛选。社区 release 用于稳定版本。大模型组的飞书镜像表自 2026-12-02 起保留为历史回溯入口，原表推荐适用于对应镜像和当时条件。维护中的选型依据见 HCU-Knowledge 的 `training-nightly-images`，也可从 [训练镜像联查入口](../knowledge/catalog/external/training-images.md) 进入。
+
+```bash
+hcu-kb --root KB_ROOT search-online "Megatron" --provider dashub --catalog images
+hcu-kb --root KB_ROOT search-online "Megatron" --provider training-images
+```
+
+第一条用于找当前构建，第二条用于复现固定历史环境。打开命中结果给出的详情，记录产品、构建 ID、完整镜像 tag 或 digest、DTK/驱动、Python ABI、Torch/TE/Triton、目标 NIC 和原始验证范围。维护者推荐、CI 状态和实际测试分别看。401 表示需登录，403 表示当前账号无权读取相应资源。详情受限、仅有 CI 标签或缺少实际测试时，将相关构建事实记为待核实。已有固定环境可凭其原记录和当前实测继续验收。
 
 ### 选择并固定执行环境
 

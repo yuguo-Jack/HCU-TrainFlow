@@ -8,7 +8,7 @@
 
 | 问题 | Wiki 入口 | 重点比较 |
 | --- | --- | --- |
-| 并行切分、流水调度、MoE 与训练状态 | [Megatron LM/Core](../knowledge/projects/megatron/knowledgebase/local/overview/overview.md)、[Megatron Bridge](../knowledge/projects/bridge/knowledgebase/local/overview/bridge.md) | TP/PP/CP/EP/DP、microbatch、模型配方、参数/优化器/激活生命周期 |
+| 并行切分、流水调度、MoE 与训练状态 | [Megatron LM/Core](../knowledge/projects/megatron/knowledgebase/local/overview/overview.md)、[Megatron Bridge](../knowledge/projects/bridge/knowledgebase/local/overview/bridge.md) | TP/PP/CP/EP/DP、microbatch、模型配方、参数/优化器/激活生命周期。Bridge 新功能和迁移模型搜 Megatron-LM，已有配方按任务固定的 Bridge/Core 复核 |
 | PyTorch 原生训练、FSDP、compile 与组合优化 | [TorchTitan](../knowledge/projects/torchtitan/knowledgebase/local/overview/overview.md)、[DeepSpeed](../knowledge/projects/deepspeed/knowledgebase/local/overview/engineering-guide.md) | 分片/预取、ZeRO/offload、编译边界、通信重叠及实际内存峰值；DeepSpeed 同样是跨引擎机制参考 |
 | 激进的 Megatron 优化和新模型实现 | [AMD Primus](../knowledge/projects/primus/knowledgebase/local/overview/engineering-guide.md)、[MindSpeed / MindSpeed-LLM](../knowledge/projects/mindspeed/knowledgebase/local/overview/engineering-guide.md)、[百度 LoongForge](../knowledge/projects/loongforge/knowledgebase/local/overview/engineering-guide.md) | 调度、overlap、重算/offload、融合及补丁基线；借鉴算法，核对设备专用实现 |
 | SFT 数据、packing、LoRA、并行与吞吐 | [MS-SWIFT](../knowledge/projects/swift/knowledgebase/local/overview/engineering-guide.md)、[LLaMA-Factory](../knowledge/projects/llamafactory/knowledgebase/local/overview/engineering-guide.md)、[DeepSpeed](../knowledge/projects/deepspeed/knowledgebase/local/overview/engineering-guide.md) | mask/有效 token、batch 语义、训练后端与显存；速度比较保留学习目标 |

@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 retrieved_on: '2026-11-04'
 sources:
 - source: nvidia-transformerengine
@@ -88,6 +88,18 @@ sources:
   path: docs/envvars.rst
   commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
   sha256: a600d4fff5e53edfce59eb309657d26a136378ee0bb3af8a8d31f93d8fb519c6
+- source: nvidia-transformerengine
+  path: transformer_engine/common/cast/mxfp8/group_quantize_mxfp8.cuh
+  commit: d40d1c6291503f68b7e62e18273a4af6c01cccb8
+  sha256: 40578440db10a65d3392df390ec82957f9859cddedb20bb1e54370542cac2593
+- source: nvidia-transformerengine
+  path: transformer_engine/pytorch/module/grouped_linear.py
+  commit: d40d1c6291503f68b7e62e18273a4af6c01cccb8
+  sha256: 7edcb696b3f178323a375015a806fdb3d4bcc80cbc2fc03bcd730c4cf391f90f
+- source: nvidia-transformerengine
+  path: tests/pytorch/test_grouped_mlp.py
+  commit: d40d1c6291503f68b7e62e18273a4af6c01cccb8
+  sha256: 5381fdb888011d4eaae2699452929724882ed17bc021e998145e48d11709a672
 ---
 
 # TE 低精度训练：recipe、amax、权重缓存与反向状态
@@ -160,3 +172,9 @@ recipe 本身也是缓存身份。`Recipe.__repr__` 现在包含新增的公开�
 - [nvidia-transformerengine: transformer_engine/pytorch/module/layernorm_mlp.py](https://github.com/NVIDIA/TransformerEngine/blob/720b25258be3b60f482afff8aef00d4cad88fa16/transformer_engine/pytorch/module/layernorm_mlp.py)
 
 - [transformer_engine/pytorch/ops/fuser.py](https://github.com/NVIDIA/TransformerEngine/blob/720b25258be3b60f482afff8aef00d4cad88fa16/transformer_engine/pytorch/ops/fuser.py)
+
+## Grouped MXFP8 的每组对齐
+
+`SAME_BOTH_DIMS` 的 MXFP8 转换按每个 tensor 的边界截断。各组行数需要满足 scale block 对齐，dbias 和 GEMM-swizzled scales 则使用 tile 对齐；这两条要求与 GroupedLinear 后端的 `m_splits` 准入分别核对。NVIDIA main 的 NVFP4 row-scaled weight 对 cuBLASLt 版本及 recipe 也有额外限制。测试覆盖 dtype、分组与冻结权重等条件，当前 HCU TE 的分派以实际实现为准。
+
+[group_quantize_mxfp8.cuh](https://github.com/NVIDIA/TransformerEngine/blob/d40d1c6291503f68b7e62e18273a4af6c01cccb8/transformer_engine/common/cast/mxfp8/group_quantize_mxfp8.cuh) · [grouped_linear.py](https://github.com/NVIDIA/TransformerEngine/blob/d40d1c6291503f68b7e62e18273a4af6c01cccb8/transformer_engine/pytorch/module/grouped_linear.py) · [test_grouped_mlp.py](https://github.com/NVIDIA/TransformerEngine/blob/d40d1c6291503f68b7e62e18273a4af6c01cccb8/tests/pytorch/test_grouped_mlp.py)

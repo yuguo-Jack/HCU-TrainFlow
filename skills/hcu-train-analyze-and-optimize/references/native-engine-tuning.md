@@ -61,6 +61,8 @@ RL rollout 后端还须区分官方 Core、HCU Adapter、可选 Plugin 和旧 fo
 
 卷积等 MIOpen 热点还要核对 layout、Find/benchmark、workspace 与缓存是否适配当前 HCU 调用路径：按[数学库调优](math-library-tuning.md)先比较已有选优能力，再决定 size 交接。搜索预热与正式运行分开；框架开关、HCU Find 模式和 AMD 同名参数不默认等价。rocBLAS 的自动选优结果同样回到真实引擎 backend 与配置命中验证，不能把独立工具的收益直接计入整步。
 
+HCU Megatron 的同名 MoE 开关要从实际参数校验追到 dispatcher 实例。例如 `core_v0.19.2` 的 sync-free MoE 配合高阶 Turbo 会选择 `flex`，显式 DeepEP 还会设置 flex backend。检查启动后的有效配置、实际扩展与 rank group，分别验证前后向、梯度与状态恢复。paged stash 等依赖功能从父仓 gitlink 找对应 Megatron Core，用真实 host spill 和溢出重放边界验证。详细版本、触发条件和源码沿 HCU-Knowledge 的 `megatron-lm` 路由查证。
+
 ## 3. 在现有看板维护候选与处置
 
 使用当前 BOARD/DETAILS 和实验记录，不另建必填数据库或要求每个开关单独审核。每项有价值候选保留以下最少信息，原件可链接复用：

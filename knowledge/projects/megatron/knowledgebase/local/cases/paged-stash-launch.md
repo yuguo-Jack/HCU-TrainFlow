@@ -30,7 +30,15 @@ sources:
   path: megatron/core/extensions/transformer_engine.py
   commit: 21334a44ede0b8497d1770d0b80bc115e777bd00
   sha256: ab48dd0b062fa44b816205ae9e8491a8785e1c934d2b88cefb3ee0768b6df7b1
-reviewed_on: '2026-11-04'
+- source: nvidia-megatron-lm
+  path: tests/unit_tests/transformer/moe/test_paged_stashing.py
+  commit: 62bc88bff1dce16621233baaae2eeb519e76d31a
+  sha256: f0b867367aca18da7ebe72d6655ed55ca55ce988acdac44ff2027891885b4fd7
+- source: nvidia-megatron-lm
+  path: megatron/core/transformer/moe/token_dispatcher.py
+  commit: 62bc88bff1dce16621233baaae2eeb519e76d31a
+  sha256: 5c792b6babcc3ea9767840eac8b547a94bf39261f93d85a0b297982c88acbfcf
+reviewed_on: '2026-12-03'
 retrieved_on: '2026-11-04'
 coverage: frozen source delta and consumer review; unchanged files rechecked; no HCU runtime validation
 ---
@@ -84,3 +92,9 @@ HCU 实验建议按实际 token×hidden、dtype、page size 采样，分别测 c
 - [megatron/core/transformer/moe/ops/paged_stash.py](https://github.com/NVIDIA/Megatron-LM/blob/21334a44ede0b8497d1770d0b80bc115e777bd00/megatron/core/transformer/moe/ops/paged_stash.py)
 - [megatron/core/transformer/moe/paged_stash.py](https://github.com/NVIDIA/Megatron-LM/blob/21334a44ede0b8497d1770d0b80bc115e777bd00/megatron/core/transformer/moe/paged_stash.py)
 - [tests/unit_tests/transformer/moe/test_paged_stashing.py](https://github.com/NVIDIA/Megatron-LM/blob/21334a44ede0b8497d1770d0b80bc115e777bd00/tests/unit_tests/transformer/moe/test_paged_stashing.py)
+
+## 当前测试的路由图和 TE 条件
+
+当前测试从 router 的 forward hook 捕获 routing map，独立比较溢出和 token 预算。旧 dispatcher 私有字段读取只用于历史实现。NCCL EP 的定长接收缓冲仍按实际 FP8/FP4 CuTeDSL grouped GEMM 和 rank 容量准入。上游测试特别区分 TE 2.21 之前的 `NVTE_CUTEDSL_FUSED_GROUPED_MLP=1`。实际 HCU 依赖、回放显存和溢出后的正确性按部署源码确认。
+
+[test_paged_stashing.py](https://github.com/NVIDIA/Megatron-LM/blob/62bc88bff1dce16621233baaae2eeb519e76d31a/tests/unit_tests/transformer/moe/test_paged_stashing.py) · [token_dispatcher.py](https://github.com/NVIDIA/Megatron-LM/blob/62bc88bff1dce16621233baaae2eeb519e76d31a/megatron/core/transformer/moe/token_dispatcher.py)

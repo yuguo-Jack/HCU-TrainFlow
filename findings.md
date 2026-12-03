@@ -426,3 +426,7 @@ Git 当前跟踪 Markdown：根目录 9、docs 40、skills 23、thirdparty 2、�
 ## 2026-11-27 受影响流程与来源
 
 PyTorchJob 重试须核销旧执行对象和 Pod，并在同一 Workload 下对齐下一次 dispatch。Ray 环境初始化、训练提交和训练成功复核是独立节点。Energon 需要分别验证按 rank 的精确续训和逻辑 worker 的伸缩。Megatron 混合 dtype optimizer 旧 checkpoint 可能已有状态归属错误。TorchTitan、vLLM 的迁移入口与历史固定引用均保留可查。vLLM direct 对在线量化的文档与实现有分歧，按实际冷启动布局确认。cuDNN 改版官网用 canonical 链接和原创说明，历史网页快照可直接读取。
+
+## 2026-12-03 TrainFlow 使用契约
+
+现行训练构建转到 DAS Hub，固定旧镜像按历史飞书记录和任务原件复现。Megatron Bridge 的转换和新增功能已沿官方迁移入口补到双仓 PR 联搜，训练迁移按模型和 checkpoint 回归选择。DTK 发包、MoE dispatcher、量化、恢复与通信按消费者的实际制品证据复核。

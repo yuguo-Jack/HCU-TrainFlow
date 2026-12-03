@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 coverage: selected current source and consumer delta; historical pins retained; no
   upstream or HCU runtime validation
 sources:
@@ -106,6 +106,22 @@ sources:
   path: tests/unit_tests/training/test_glu_checkpoint_loading_numerics.py
   commit: 91260b59e815f0be44d625d75ba22cb8473e5981
   sha256: 7b89270a7f78777216f76ecb89cde0a8fcbd353c7992093a5a19e42b87fb6c71
+- source: nvidia-megatron-lm
+  path: docs/user-guide/features/dist_optimizer.md
+  commit: 62bc88bff1dce16621233baaae2eeb519e76d31a
+  sha256: 9234454884d1b237d010cd9e07334a3667fe734817870f8c3c0396eb8614cefe
+- source: nvidia-megatron-lm
+  path: megatron/core/optimizer/distrib_optimizer.py
+  commit: 62bc88bff1dce16621233baaae2eeb519e76d31a
+  sha256: 3a7fb92ed51b71d7b67c62bbf8be9a26f8a67ac03557f6972dab6b6d1608eb4f
+- source: nvidia-megatron-lm
+  path: megatron/training/checkpointing.py
+  commit: 62bc88bff1dce16621233baaae2eeb519e76d31a
+  sha256: f473a63fd8f57bc59b31492b19a9f3c3b7ca1dcca3ae6140430fc6058d92ae73
+- source: nvidia-megatron-lm
+  path: tests/unit_tests/test_checkpointing.py
+  commit: 62bc88bff1dce16621233baaae2eeb519e76d31a
+  sha256: ff019ce063b001d35b320edd8db7b643a81595b81a18fcf9b6d2eb3bc1bfc911
 retrieved_on: '2026-11-27'
 ---
 
@@ -116,6 +132,14 @@ retrieved_on: '2026-11-27'
 固定主线 `f86099b8` 的分布式 optimizer 按主参数组索引查 checkpoint。组内先排原生 FP32 shard，再排低精度参数的 master shard，顺序可以与 param/grad buffer 不同。可按 DP 重分片的 checkpoint 保留 bucket 内部对齐空洞，但不写入仅用于整除 DP rank 的尾部 padding。对照 optimizer 平铺/恢复代码时应一起检查参数名、模型 dtype、moment 归属与 bucket 实际区间。
 
 上游 PR #7336 修正索引映射。旧版混合 dtype 参数组保存的 optimizer state 可能已写给错误参数，当前 loader 不会修复旧数据。存在这一版本组合时先单独核对关键参数与每项 optimizer 状态，再比较恢复后首步 loss、LR 和参数更新。把无法核实的 checkpoint 当作新初始化或权重迁移时，应明确重建 optimizer 状态并单列基线。
+
+## 当前布局与原生 Adam 状态恢复
+
+分布式 optimizer 的读取按保存来源的 dtype/buffer 索引定位，再以当前布局写输出。原生 Adam 为每个参数状态克隆 `step`，Hybrid AdamW 在待加载状态中恢复该计数。出现 checkpoint 可读、首次参数更新仍偏移时，按参数检查 master、moment 与 step 的存储归属，再比较恢复后首个更新及 loss。
+
+当前 LayerWise Muon 用 `--layer-wise-param-layout` 选择 `padded`（默认，reduce-scatter 与定长 all-gather）或 `compact`（整矩阵归属，all-reduce 与变长 all-gather）。二者的 `torch_dist` optimizer 格式相通。已移除的旧布尔布局会把 Adam 状态保存为不同结构，完整续训沿用原写入版本，或单独验证状态转换。只加载权重会新建 optimizer。NVRx 支持、异步保存实际完成和加载元数据释放也按当前 backend 单独核对。
+
+[dist_optimizer.md](https://github.com/NVIDIA/Megatron-LM/blob/62bc88bff1dce16621233baaae2eeb519e76d31a/docs/user-guide/features/dist_optimizer.md) · [distrib_optimizer.py](https://github.com/NVIDIA/Megatron-LM/blob/62bc88bff1dce16621233baaae2eeb519e76d31a/megatron/core/optimizer/distrib_optimizer.py) · [checkpointing.py](https://github.com/NVIDIA/Megatron-LM/blob/62bc88bff1dce16621233baaae2eeb519e76d31a/megatron/training/checkpointing.py) · [test_checkpointing.py](https://github.com/NVIDIA/Megatron-LM/blob/62bc88bff1dce16621233baaae2eeb519e76d31a/tests/unit_tests/test_checkpointing.py)
 
 ## 2026-11-18：保存策略、配置优先级与异步门槛
 

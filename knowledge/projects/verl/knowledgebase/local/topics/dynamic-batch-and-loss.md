@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 coverage: fixed source delta and current V1/backend/restore consumers; historical evidence retained; no HCU runtime validation
 sources:
 - source: volcengine-verl
@@ -125,6 +125,18 @@ sources:
   path: tests/models/test_model_forward_fused.py
   commit: b0871fd89d19329d8c9ed58e5402b11dcf920b64
   sha256: 90bbd3ce3f49e551f22a459679e1ce6ae133cb32c6809a034ed88c67bb1e3d07
+- source: volcengine-verl
+  path: verl/workers/config/actor.py
+  commit: e691cce10c3b4869b8502dd304564e0154bb0d50
+  sha256: 1755445583718a02756bc9c2e9d02beb88ff8e59b02da94057ed110fa73caf68
+- source: volcengine-verl
+  path: verl/utils/tensor/seqlen_balancing.py
+  commit: e691cce10c3b4869b8502dd304564e0154bb0d50
+  sha256: 6f559894e49565c4efab8dc1dbb2ec3bb996bcbbafd7803546cd6156c807eba7
+- source: volcengine-verl
+  path: tests/utils/test_seqlen_balancing.py
+  commit: e691cce10c3b4869b8502dd304564e0154bb0d50
+  sha256: 986707b2baae315413b19f6bed23d8fb55c18a9dc32d448702e49076826497da
 retrieved_on: '2026-11-18'
 ---
 
@@ -236,3 +248,9 @@ seqlen_balancing、core_algos 与所引聚合/预算测试字节未变，保留�
 - [verl/workers/engine/megatron/transformer_impl.py](https://github.com/verl-project/verl/blob/b0871fd89d19329d8c9ed58e5402b11dcf920b64/verl/workers/engine/megatron/transformer_impl.py)
 - [verl/workers/engine_workers.py](https://github.com/verl-project/verl/blob/b0871fd89d19329d8c9ed58e5402b11dcf920b64/verl/workers/engine_workers.py)
 - [tests/models/test_model_forward_fused.py](https://github.com/verl-project/verl/blob/b0871fd89d19329d8c9ed58e5402b11dcf920b64/tests/models/test_model_forward_fused.py)
+
+## 动态批处理的当前默认和生效范围
+
+当前 `ActorConfig` 缺省开启 `use_dynamic_bsz`，还须核对 recipe 对 actor/ref/rollout 各预算的实际覆盖和分组。升级对照固定模型输入、有效 token 计数、还原顺序与 loss 分母，并核对短批与长尾 rank 的分布。历史配方的常量保持原版本。
+
+[actor.py](https://github.com/verl-project/verl/blob/e691cce10c3b4869b8502dd304564e0154bb0d50/verl/workers/config/actor.py) · [seqlen_balancing.py](https://github.com/verl-project/verl/blob/e691cce10c3b4869b8502dd304564e0154bb0d50/verl/utils/tensor/seqlen_balancing.py) · [test_seqlen_balancing.py](https://github.com/verl-project/verl/blob/e691cce10c3b4869b8502dd304564e0154bb0d50/tests/utils/test_seqlen_balancing.py)

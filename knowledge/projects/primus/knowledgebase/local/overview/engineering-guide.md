@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 coverage: frozen source delta and consumer review; unchanged files rechecked; no HCU
   runtime validation
 sources:
@@ -122,6 +122,18 @@ sources:
   path: primus/backends/megatron/core/models/minimax_m3/minimax_m3_transformer_config.py
   commit: 30dd51aa6de152d6fda0076aa34c6367bd917607
   sha256: a2cbb8b2af0dba10a8d06886ec78785c84e0c8d34ec878e1532a8a27738c39ff
+- source: amd-agi-primus
+  path: primus/backends/megatron/patches/args/rocm_arg_validation.py
+  commit: 388f3b62e6d826f79d400201e248c4bb5dc0046c
+  sha256: 966bad83828f5481cd0f7832233ed5a3256abbe3dd9dafb0ce7b9dd0a7fa84d4
+- source: amd-agi-primus
+  path: primus/backends/megatron/core/models/kimi_k3/kimi_k3_transformer_config.py
+  commit: 388f3b62e6d826f79d400201e248c4bb5dc0046c
+  sha256: 6af0f6b8b6212ba428e1352198395ea7de9902b5364855febb03f0cdb22a651b
+- source: amd-agi-primus
+  path: primus/backends/megatron/core/models/minimax_m3/minimax_m3_transformer_config.py
+  commit: 388f3b62e6d826f79d400201e248c4bb5dc0046c
+  sha256: b80e8a461123d8d03f0f6b7d6fa9d0cfcac6d941e696162843a622070dc890db
 retrieved_on: '2026-11-27'
 ---
 
@@ -205,6 +217,12 @@ MaxText 的 branch hint 在 2026-11-18 为 `release/v26.10`，本轮 `.gitmodule
 本轮 [projection 指南](https://github.com/AMD-AGI/Primus/blob/30dd51aa6de152d6fda0076aa34c6367bd917607/docs/02-user-guide/projection.md)区分 `simulate` 的 expected 与 `--bound ceiling`；`--headroom` / `--headroom-measured` 拆分 overlap、fusion、launch 等有假设的剩余空间，不能与 `--load-benchmark` 的整项实测替换同时使用。benchmark 的硬件校准按目标精度计时 GEMM、依据模型反解有效时钟（MX 使用 live SCLK），并测 STREAM 带宽，带宽取各模式最佳值再使用来自 MI325X 的 0.72 折减；该系数、理想通信隐藏和零 launch/bubble 假设不成为 HCU 常数或实际可得加速。保存设备、精度、原始实测、折减/覆盖值和模型假设，再用现场完整步配对检验；`--skip-hw-calibration` 或 `--hbm-bandwidth-gbps` 改变输入依据，报告需明示。
 
 v26.10 的同名 GPT-OSS 配方修正不存在的 shared expert 及 RoPE/router 假设，旧新 TFLOPs 不能直接比较；tokens/sec 也须固定真实模型、token 和配方。MaxText 部分 MoE 配方改为 dropless，旧 dropping 配方不能作为相同工作量基线。Kimi K3 新增 `situ_backend="eager"`，MiniMax-M3 的融合、scatter、选路与 shared-tile-staging 开关均有默认关闭或形状/架构条件，部分路径明确限 gfx1250。配置和注释只说明候选入口；在当前 HCU 中须按实际依赖、输入、dispatch、局部数值及训练质量逐项验收，不能从布尔字段推导支持。
+
+## 当前 ROCm 配方的实际分派
+
+新 ROCm 校验在专家预取或流水首层前缀开启时检查前置条件。gfx1250 的 MXFP8 需要支持 E4M3 的 Primus Turbo GEMM，主参数保留 BF16 并拒绝 FP8 param gather。Kimi 的 FLA 选项与目标后端强相关。MiniMax 的部分 gfx1250 MSA 反向以 dS 工作区换掉重复计算，并按工作区预算退回重算。采用任一类似方法时核对选中的 forward/backward、峰值工作区、回退和数值顺序。以上机制来自 AMD 官方源码。
+
+[rocm_arg_validation.py](https://github.com/AMD-AGI/Primus/blob/388f3b62e6d826f79d400201e248c4bb5dc0046c/primus/backends/megatron/patches/args/rocm_arg_validation.py) · [kimi_k3_transformer_config.py](https://github.com/AMD-AGI/Primus/blob/388f3b62e6d826f79d400201e248c4bb5dc0046c/primus/backends/megatron/core/models/kimi_k3/kimi_k3_transformer_config.py) · [minimax_m3_transformer_config.py](https://github.com/AMD-AGI/Primus/blob/388f3b62e6d826f79d400201e248c4bb5dc0046c/primus/backends/megatron/core/models/minimax_m3/minimax_m3_transformer_config.py)
 
 ## 8. 数值、诊断与恢复
 

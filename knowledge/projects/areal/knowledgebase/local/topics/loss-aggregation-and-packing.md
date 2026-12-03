@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-03'
 coverage: fixed delta and actual rollout/training/recovery consumer review; no HCU runtime validation
 sources:
 - source: inclusionai-areal
@@ -141,6 +141,18 @@ sources:
   path: areal/utils/rollout_metrics.py
   commit: 7fb167a30e04c9cda1c4dcd6eb88276a2c3d935e
   sha256: 1ac76b54417286b145db076980628fff8643399b5dde043912cd8cb90388904b
+- source: inclusionai-areal
+  path: areal/engine/fsdp_engine.py
+  commit: e52cf9d1d0f1a5ef3ea5882808ebedbca4be1962
+  sha256: ad9e30063e9453a0260cb1163610c4c142c90f66f57e7aa5705512d5f87239db
+- source: inclusionai-areal
+  path: areal/utils/score_centering.py
+  commit: e52cf9d1d0f1a5ef3ea5882808ebedbca4be1962
+  sha256: d12b26466868b39db2213c923861032224af7147e3ba791eac9d685858db8cb1
+- source: inclusionai-areal
+  path: tests/test_score_centering.py
+  commit: e52cf9d1d0f1a5ef3ea5882808ebedbca4be1962
+  sha256: 34c4c752b7853e2dc5440c0b128471ab4394e8d216246070a78e319337d27c1f
 pr_sources:
 - pr-areal-project--areal-1546
 retrieved_on: '2026-11-18'
@@ -274,3 +286,9 @@ FSDP Qwen-VL vision tower 的 pre-hook 移除**文本** packing metadata，避�
 - [areal/api/engine_api.py](https://github.com/areal-project/AReaL/blob/7fb167a30e04c9cda1c4dcd6eb88276a2c3d935e/areal/api/engine_api.py)
 - [areal/infra/workflow_executor.py](https://github.com/areal-project/AReaL/blob/7fb167a30e04c9cda1c4dcd6eb88276a2c3d935e/areal/infra/workflow_executor.py)
 - [areal/utils/rollout_metrics.py](https://github.com/areal-project/AReaL/blob/7fb167a30e04c9cda1c4dcd6eb88276a2c3d935e/areal/utils/rollout_metrics.py)
+
+## Packed attention 隔离与 score centering
+
+当前 FSDP 的 SDPA/eager 路径显式使用 packed 样本边界，防止把不同样本拼接成可相互注意的序列。切换 attention backend 或数据布局后核对有效 token、mask 和各样本独立结果。Score centering 的 TIS 和 IcePop 是互斥权重规则，按实际采样/训练头的 logprob、边界与 token 归一化验证。
+
+[fsdp_engine.py](https://github.com/areal-project/AReaL/blob/e52cf9d1d0f1a5ef3ea5882808ebedbca4be1962/areal/engine/fsdp_engine.py) · [score_centering.py](https://github.com/areal-project/AReaL/blob/e52cf9d1d0f1a5ef3ea5882808ebedbca4be1962/areal/utils/score_centering.py) · [test_score_centering.py](https://github.com/areal-project/AReaL/blob/e52cf9d1d0f1a5ef3ea5882808ebedbca4be1962/tests/test_score_centering.py)

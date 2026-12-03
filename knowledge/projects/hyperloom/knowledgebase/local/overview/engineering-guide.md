@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-document-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 sources:
 - source: yuguo-jack-hyperloom
   path: README.md
@@ -55,6 +55,10 @@ sources:
   path: src/hyperloom/orchestrator/trace_analysis/_idle_gate.py
   commit: 8d91002a0e6a4d117a34c75bf7e24ef520b4b3ce
   sha256: 7053a00fc9cbc4e3267df56cc1472cde03259b38db4e3599a057a55c235a3bd9
+- source: yuguo-jack-hyperloom
+  path: README.md
+  commit: b9e4a41786daa19d1b37e951bb31acb270f6ba8e
+  sha256: 9b58a57d64d74a07d7550db1ff309f1495c66fee0f60c6fa2ef534f5ebf2a859
 ---
 
 # Hyperloom：训练工作流可借鉴的迭代与证据机制
@@ -110,3 +114,9 @@ TrainFlow 的具体采用位置见 [性能方法来源](../../../../../../docs/p
 维护按登记路径和实际问题检查官方文档及组件入口；普通 PR 通过 `wiki-search-pr` 发现，再按需读原页、固定实现和必要讨论，不默认遍历全仓正文或全部历史评论。正文保留选定源码/官方文档的版本，未在新现场运行。只有影响实际采用方法的 commit、接口、返回 schema 或依赖变化，才联动修订本页和相关工作流。
 
 2026-11-04 再核对固定树及上述 README、组件索引、KernelForge 架构文档：提交仍为 `0425bde3f6e76e1588400c37d056dfd3bb75ac11`，选定文件内容未变。保护测量 driver、独立验收及停滞时重看轨迹的边界仍适用；这只确认所读方法，没有新增 HCU 执行资格。
+
+## 当前主控与收益裁决
+
+本轮固定的公开 README 由 Coordinator 组织 baseline、roofline、候选回接和独立 benchmark，实际校验结果驱动保留与回退。内核 Agent 的预估作为假设记录。TrainFlow 沿用证据和执行权分开、在受控模型窗口复验组合的方法，运行门槛仍按本工程已安装的流程执行。
+
+[README.md](https://github.com/AMD-AGI/Hyperloom/blob/b9e4a41786daa19d1b37e951bb31acb270f6ba8e/README.md)

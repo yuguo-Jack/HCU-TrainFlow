@@ -66,7 +66,7 @@ DDP 通信调优同时检查 lazy bucket storage、gradient-as-view、comm hook 
 
 每轮比较初始正确基线的输出、loss 分量、梯度和参数更新，覆盖多 shape/mask、train/eval、累积边界、随机操作和保存恢复。稳定候选再验阶段 loss；视频/动作等任务使用匹配目标的质量与验证集指标，不能只套语言模型 loss。保留最近已验收最佳候选，退化方案记录原因并回退；交付实际采用的代码/配置、编译策略、缓存重建、收益和限制。
 
-PyTorch 版本、RCCL 兼容宏、DTK/HIP 和库版本分别记录，原生接口列表不等于本 HCU 构建全部支持。日志类别、allocator/snapshot 私有签名与 DDP bucket 生命周期沿当前源码核对；VMM 的虚拟地址预留与物理显存、Graph 池与普通缓存分别计量。异步 checkpoint 以实际 save future/结果确认写盘和错误，不能仅以 close 无异常或后台进程退出判定可恢复。
+PyTorch 版本、RCCL 兼容宏、DTK/HIP 和库版本分别记录。HCU 的 PyTorch 2.13 内网和公开构建需按真实源码/制品区分。分析 gfx946 的分块缩放 GEMM 时，从大库 `pytorch` 的 dispatch 专题核对 scale 布局、ATen 与 Inductor 选路、驱动支持和实际 kernel，复验前后向及回退。日志类别、allocator/snapshot 私有签名与 DDP bucket 生命周期沿当前源码核对；VMM 的虚拟地址预留与物理显存、Graph 池与普通缓存分别计量。异步 checkpoint 以实际 save future/结果确认写盘和错误，不能仅以 close 无异常或后台进程退出判定可恢复。
 
 ## 5. 版本查证入口
 

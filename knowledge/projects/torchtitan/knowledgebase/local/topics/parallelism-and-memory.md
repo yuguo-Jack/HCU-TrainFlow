@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 retrieved_on: '2026-11-27'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
@@ -118,6 +118,18 @@ sources:
   path: torchtitan/rl/MODEL_STATE_DICT_TRANSPORT.md
   commit: 361ae5df6280e578614026b206d801d6ea1baf98
   sha256: c0a9a44177743c4f3acf3cfb803f0944f48b69174078bf777c5cd32171eed92b
+- source: pytorch-torchtitan
+  path: torchtitan/distributed/fsdp_lifecycle.py
+  commit: f663a988b3ad5646d86a4a76db25e73fabb33909
+  sha256: d688c5366541799d117ccdc47e3265a213ad5c6b8304d21cb129208e3375a617
+- source: pytorch-torchtitan
+  path: torchtitan/distributed/fsdp.py
+  commit: f663a988b3ad5646d86a4a76db25e73fabb33909
+  sha256: dfb15be4db62aebf5463d986be0e2bdd167aab8404da0fdc5b72612d014a7ff9
+- source: pytorch-torchtitan
+  path: torchtitan/distributed/ACTIVATION_REMAT.md
+  commit: f663a988b3ad5646d86a4a76db25e73fabb33909
+  sha256: 4ab1d9437f6df658009ff6680b82bba0a12647da391b2e38b373bc6c965d8906
 pr_sources:
 - pr-pytorch--torchtitan-5101
 - pr-pytorch--torchtitan-5280
@@ -247,3 +259,9 @@ remat 新增 `BlockRematOverride`，按原模型的精确 `layers.<id>` 或 `<en
 较窄 dtype 的冻结参数可减少真实驻留，前提是不在 preserve_dtype 集且在 FSDP 前转换；它不能推广为所有参数或 optimizer state 都减少。NUMA binding 上移到 TrainingEngine 设置设备后、FSDP/pinned batch/EMA 分配前。新 RL 默认又引入 trainer pinned staging，与 generator prefetch、KV、逐组临时 storage 分开计量，见[同步案例](../cases/rl-weight-sync-memory.md)。size-1/inactive mesh 现在使用 fake backend，不能把这些无 collective 轴的通过当真实扩展证据。
 
 固定入口：[torchtitan/config/parallelism.py](https://github.com/pytorch/torchtitan/blob/361ae5df6280e578614026b206d801d6ea1baf98/torchtitan/config/parallelism.py)；[torchtitan/distributed/fsdp.py](https://github.com/pytorch/torchtitan/blob/361ae5df6280e578614026b206d801d6ea1baf98/torchtitan/distributed/fsdp.py)；[torchtitan/distributed/activation_remat.py](https://github.com/pytorch/torchtitan/blob/361ae5df6280e578614026b206d801d6ea1baf98/torchtitan/distributed/activation_remat.py)。本次未安装或运行上游测试/训练，没有 HCU 设备实测结论。
+
+## 分段反向与重新分片
+
+部分反向复用已收集的权重时，FSDP 生命周期先保留指定模块的 unsharded 状态，按最后一次 forward/相关 hook 恢复原 reshard 策略。核对 partial backward 顺序、单独的 dense/expert mesh、显存驻留和异常退出后的策略恢复，再用真实梯度与全步时间判断收益。
+
+[fsdp_lifecycle.py](https://github.com/pytorch/torchtitan/blob/f663a988b3ad5646d86a4a76db25e73fabb33909/torchtitan/distributed/fsdp_lifecycle.py) · [fsdp.py](https://github.com/pytorch/torchtitan/blob/f663a988b3ad5646d86a4a76db25e73fabb33909/torchtitan/distributed/fsdp.py) · [ACTIVATION_REMAT.md](https://github.com/pytorch/torchtitan/blob/f663a988b3ad5646d86a4a76db25e73fabb33909/torchtitan/distributed/ACTIVATION_REMAT.md)

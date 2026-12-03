@@ -59,7 +59,7 @@ hipBLASLt/grouped GEMM 当前仍按真实复现交接，不套用 rocBLAS 自行
 
 确认热点实际调用 HCU MIOpen 后，同条件性能不符合预期时，先用 HCU-Knowledge 查 `miopen` 工程、对应 DTK 手册和“miopen性能分析方法”，必要时读当前库调用路径，再按下面的顺序处理：
 
-1. **取真实复现。** 短诊断中开启本版支持的命令日志（常见为 `MIOPEN_ENABLE_LOGGING_CMD=1`，详细日志按需用 `MIOPEN_LOG_LEVEL=6`），分 rank/PID 保存原生日志中的 `MIOpenDriver` 命令、调用次数和模型位置。核对完整 tensor 描述符、布局/精度、前反向及算子特有参数；Driver 不能等价重放的图融合/其他算子交最小 API 或框架复现，不只交维度表。正式性能测试关闭日志。
+1. **取真实复现。** 短诊断中开启本版支持的命令日志（常见为 `MIOPEN_ENABLE_LOGGING_CMD=1`，详细日志按需用 `MIOPEN_LOG_LEVEL=6`），分 rank/PID 保存原生日志中的 `MIOpenDriver` 命令、调用次数和模型位置。核对完整 tensor 描述符、布局/精度、前反向及算子特有参数；经 hipDNN 图与 provider 调用时，同时记录所选 provider、图布局、版本和 workspace。Driver 无法等价重放整条图调用时，随交接提供最小 API 或框架复现。正式性能测试关闭日志。
 2. **优先比较布局。** HCU 上 NHWC 常有优势，可作为卷积热点的优先候选；仍须比较实际 shape 的前向/反向、相邻算子转换、显存与整步收益，不能全局强制，也不把内存格式变换混成模型维度变化。
 3. **评估先选优、后复用。** 适用路径先覆盖代表性 shape 进行搜索，再新起进程复用兼容的选优记录/编译缓存。旧 HCU DTK 26.10 手册与固定源码的 `MIOPEN_FIND_MODE=1`（全面搜索）→ `3`（Hybrid）仅作为对应版本的查证起点；其中旧 `4` 快速匹配说明不能沿用为新 API 的通用值。当前公开 ConvolutionFindMode 的 4 保留不用，环境模式、descriptor setter、handle policy 与框架 benchmark 须分别追实际消费者和覆盖顺序，不能照搬另一版本的编号/默认值。先确认缓存落盘与命中，再分别比较启动和稳态；仅跑过几步不等于所有形状完成 tune，也不保证生成了新 kernel。
 4. **仍有差距就提需求。** 将 Driver/最小复现、原日志、布局/模式/缓存状态、workspace、版本及可靠性能差距交用户协调数学库；收到优化结果后回到局部正确性、模型整步及阶段 loss 验证。不要求先重写 MIOpen 才能报需求。

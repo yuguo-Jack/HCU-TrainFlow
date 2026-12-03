@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-03'
 coverage: selected mechanisms, recipes and tests at pinned official source; not every
   model/backend and no HCU runtime execution
 sources:
@@ -190,6 +190,14 @@ sources:
   path: tests/unit/checkpoint/test_fp32_master_only.py
   commit: 5420b75de3226e95b6412ed2d95380c0a819c89a
   sha256: 205e583a6b0ff43742ab29b160f927ff52cc90d705f39df10b11e52e6af19b28
+- source: deepspeedai-deepspeed
+  path: deepspeed/ops/triton_ops/vocab_parallel_ops.py
+  commit: c5b544a6d97190250146737fe11690cddb41f805
+  sha256: eacb56ebc5793a1e7e9b0c9963c80d56b9ec594b82a4601d713733694f1402f4
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/zero/weight_quantizer.py
+  commit: c5b544a6d97190250146737fe11690cddb41f805
+  sha256: f3ee5519fc4075497b7f544627d19652ae5eee61459989bfe0b30f12411a2acc
 retrieved_on: '2026-11-18'
 ---
 
@@ -326,3 +334,9 @@ ZeRO-3 的 module hooks 进一步进入 coordinator：按当前模块获取参�
 - [deepspeed/sequence/cross_entropy.py](https://github.com/deepspeedai/DeepSpeed/blob/d8241a9ba266405e1a58fadf19e24b2370f6d7fa/deepspeed/sequence/cross_entropy.py)
 - [deepspeed/sequence/linear_cross_entropy.py](https://github.com/deepspeedai/DeepSpeed/blob/d8241a9ba266405e1a58fadf19e24b2370f6d7fa/deepspeed/sequence/linear_cross_entropy.py)
 - [deepspeed/sequence/vocab_parallel_ops.py](https://github.com/deepspeedai/DeepSpeed/blob/d8241a9ba266405e1a58fadf19e24b2370f6d7fa/deepspeed/sequence/vocab_parallel_ops.py)
+
+## ROCm 算子入口迁移
+
+当前词表并行 Triton 实现入口移到 `deepspeed/ops/triton_ops/vocab_parallel_ops.py`。沿当前 accelerator loader 和 target guard 核对已安装版本、消息布局和所需测试。ZeRO-3 的权重量化资料从对应的权重生命周期专题进入。
+
+[vocab_parallel_ops.py](https://github.com/deepspeedai/DeepSpeed/blob/c5b544a6d97190250146737fe11690cddb41f805/deepspeed/ops/triton_ops/vocab_parallel_ops.py) · [weight_quantizer.py](https://github.com/deepspeedai/DeepSpeed/blob/c5b544a6d97190250146737fe11690cddb41f805/deepspeed/runtime/zero/weight_quantizer.py)

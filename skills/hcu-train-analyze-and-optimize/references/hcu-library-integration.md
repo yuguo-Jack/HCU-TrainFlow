@@ -33,7 +33,7 @@ Triton/TileLang 的前端选项、流水 pass 和后端工具链须作为同一�
 
 ## 2. HCU 分支与能力边界的检索入口
 
-下表的初始查证基点为 2026-11-04 的 HCU-Knowledge `c08470f7c1032f8ad9f072a161c687d2a6b50a3b`；**2026-11-18 又对照已发布 `a3a5be59183d564e54897e8a653604be8c91d505` 的变更和固定证据修订受影响入口**。它提供仓库身份和分支选择起点，不固定未来任务依赖，也不宣称本轮编译验证。实际操作先用 `$hcu-knowledge-search` 查工程报告和来源决策，再确认现场版本与当前源码；同用途公开 HYGON 仓实质同步时优先公开，内部领先则用内部适用分支。DTK `:20080` 与 DAS `:10068` 是两个权限域。
+来源基点以 TrainFlow 清单锁定的 HCU-Knowledge 为准。用 `$hcu-knowledge-search` 查工程报告、主/补充仓及其固定修订，再核对实际制品与调用方依赖。DTK 同名仓先查大库的 `dtk-source-map`，按维护仓理解实现，按父发包锁或实际构建复现。两端源码实质同步时可使用公开仓。DTK 和 DAS 的权限分别检查。下表提供选线起点，实际可用性由目标环境确认。
 
 | HCU 工程 / 源码入口 | 已登记分支与修改归属 |
 | --- | --- |
@@ -50,7 +50,7 @@ Triton/TileLang 的前端选项、流水 pass 和后端工具链须作为同一�
 | [MoonEP](http://42.228.13.241:10068/dcutoolkit/deeplearing/MoonEP) | `develop`，`master` 仅历史初始化；按实际版本检查 dispatch/combine、G1、同步和单/多节点支持 |
 | [MORI](http://42.228.13.241:10068/dcutoolkit/deeplearing/mori) | `dcu-mori-ep-internodev1ll`；MORI EP、MORI-SHMEM 和独立 morishmem 源不能互相代替 |
 | [rocBLAS](http://42.228.13.241:20080/dcutoolkit/mathlibs/rocblas) / [hipBLASLt](http://42.228.13.241:20080/dcutoolkit/mathlibs/hipblaslt) | 前者 `dtk-26.10.1`，后者 `chitu-develop-bw-nmz` 与对应发版线；先分析真实 bench 命令和 tune 需求，再决定算法/dispatch 修复 |
-| [MIOpen](http://42.228.13.241:20080/dcutoolkit/deeplearing/miopen) | `develop@271b4ad0` 的 CMake 版本为 2.20；RNN Find 的预热与采样变化单独核对。历史卷积 FindMode、handle policy、cached solution 与 workspace 契约见[数学库指南](math-library-tuning.md) |
+| [MIOpen](http://42.228.13.241:20080/dcutoolkit/deeplearing/miopen) | `develop` 是维护入口，实际加载版本决定算法覆盖；直调卷积与 hipDNN provider 路径分别查。[数学库指南](math-library-tuning.md)保留 Find、缓存及 workspace 验证办法 |
 | [DeepGEMM 内部](http://42.228.13.241:10068/dcutoolkit/deeplearing/deepgemm) / [公开](https://github.com/HYGON-AI/deepgemm-das) | 内部 `develop` 当前实质领先；公开 `develop` 与 yuguo-Jack `supernode` 专项独立，不按相同包名混用布局、完成信号或测试证据 |
 | [LightOP](https://github.com/HYGON-AI/lightop) | 公开 `master` 为主入口，内部 `lightop-dev` 另有维护范围；按分类 API、实际扩展与运行资源核对，旧目录和公开 open PR 不作为当前安装合同 |
 | [DCC](http://42.228.13.241:20080/dcutoolkit/driverruntime/llvm-project) / [AICC](http://42.228.13.241:10068/dcutoolkit/deeplearing/aicc/llvm-project) | DCC `develop-6.0.0` 是 DTK HIP 编译器体系；AICC `dtk-llvm-6.3.3` / `dtk-llvm-7.2.1` 是独立 AI 编译器，不因同名 llvm-project 混用 |
