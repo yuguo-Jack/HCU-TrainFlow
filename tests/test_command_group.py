@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -232,8 +233,17 @@ def test_context_reset_cannot_reuse_old_group_or_race_atomic_admission(store, tm
         groups.run_group(store, "t", "race", spec, held)
 
 
-def test_member_timeout_and_group_timeout_are_distinct(store, tmp_path):
-    spec = card(tmp_path, ["import time;time.sleep(5)", "import time;time.sleep(5)"], timeout=0.3)
+def test_member_timeout_and_group_timeout_are_distinct(store, tmp_path, monkeypatch):
+    now = 10.0
+
+    def resume_after_both_deadlines(_seconds):
+        nonlocal now
+        now += 1.0
+
+    # Exercise one delayed controller poll without relying on the runner's timing.
+    clock = SimpleNamespace(monotonic=lambda: now, sleep=resume_after_both_deadlines)
+    monkeypatch.setattr(groups, "time", clock)
+    spec = card(tmp_path, ["import time;time.sleep(30)", "import time;time.sleep(30)"], timeout=0.3)
     spec["members"][0]["card"]["timeout_seconds"] = 0.1
     result = groups.run_group(store, "t", "timeout", spec, leases(store, spec))
     assert result["status"] == "unknown"

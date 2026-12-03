@@ -205,6 +205,7 @@ def _execute(store, tid, oid, request, plan, task):
     directory.mkdir(parents=True, exist_ok=False)
     write_json(directory / "group-plan.json", plan)
     started = time.monotonic()
+    group_deadline = started + plan["timeout_seconds"]
     states = {m["id"]: {"id": m["id"], "node": m["node"], "status": "not-started", "returncode": None,
                          "timed_out": False, "backend": m["plan"]["backend"]} for m in plan["members"]}
     processes, begins, logs = {}, {}, {}
@@ -213,7 +214,7 @@ def _execute(store, tid, oid, request, plan, task):
         try:
             for member in plan["members"]:
                 mid, command = member["id"], member["plan"]
-                if time.monotonic() - started >= plan["timeout_seconds"]:
+                if time.monotonic() >= group_deadline:
                     states[mid].update(reason="group deadline reached before launch")
                     break
                 destination = directory / mid
@@ -250,10 +251,10 @@ def _execute(store, tid, oid, request, plan, task):
                     if proc is None:
                         continue
                     code = proc.poll()
-                    expired = now - started >= plan["timeout_seconds"] or now - begins[mid] >= member["plan"]["timeout_seconds"]
-                    if code is None and expired:
+                    member_deadline = begins[mid] + member["plan"]["timeout_seconds"]
+                    if code is None and now >= min(group_deadline, member_deadline):
                         states[mid]["timed_out"] = True
-                        states[mid]["timeout_basis"] = "group" if now - started >= plan["timeout_seconds"] else "member"
+                        states[mid]["timeout_basis"] = "member" if member_deadline < group_deadline else "group"
                         # Terminate only the Popen child transport we own. This
                         # proves nothing about remote ranks; their outcome stays unknown.
                         proc.kill()

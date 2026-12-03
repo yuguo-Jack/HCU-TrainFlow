@@ -197,7 +197,7 @@ hcu-trainflow --workspace /private/controller command-group-status GROUP_OPERATI
 
 执行前在同一个 SQLite 写事务中核对全部 lease、context epoch、task/assignment 状态、已有未知作业、其他 assignment 预约和预算；任何一项失败都不启动节点。`command-group-run` 可使用 `--assignment ID --owner OWNER --token TOKEN`，但不会为每个节点创建假 Agent 身份。节点传输启动后才进入整体等待，因此不会因等待第一个 torchrun 而阻塞第二个节点启动。
 
-超时分两层：成员命令的 `timeout_seconds` 从该节点启动前开始计时；组的 `timeout_seconds` 从组调度开始计时，不能被逐节点串行等待延长，成员超时不能大于组上限。预算按一个 operation 和组墙钟耗时计算，不按节点数或 lease 数重复累加；未决/核销后的预算至少保留一份组超时预约。
+超时分两层：成员命令的 `timeout_seconds` 从该节点启动前开始计时；组的 `timeout_seconds` 从组调度开始计时，不能被逐节点串行等待延长，成员超时不能大于组上限。轮询同时发现两个期限已过时，按更早到期的期限记录归因，期限相同时归组。预算按一个 operation 和组墙钟耗时计算，不按节点数或 lease 数重复累加；未决/核销后的预算至少保留一份组超时预约。
 
 每个 operation 的 `runs/TASK_ID/GROUP_OPERATION_ID/` 保留：
 
