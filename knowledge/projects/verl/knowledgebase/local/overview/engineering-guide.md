@@ -10,8 +10,9 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
-coverage: fixed source delta and current V1/backend/restore consumers; historical evidence retained; no HCU runtime validation
+reviewed_on: '2026-12-15'
+coverage: fixed source delta and current V1/backend/restore consumers; historical
+  evidence retained; no HCU runtime validation
 sources:
 - source: volcengine-verl
   path: pyproject.toml
@@ -173,10 +174,30 @@ sources:
   path: verl/workers/engine/megatron/utils/checkpoint_manager.py
   commit: e691cce10c3b4869b8502dd304564e0154bb0d50
   sha256: 21680e706a9fe4e50c5ff831b2998909254217f084ff3552b249fb15582a4ed1
+- source: volcengine-verl
+  path: verl/utils/tensor/seqlen_balancing.py
+  commit: ac82ed0e8b7ec411e99510bea1c3d752ca50467f
+  sha256: 439203bcd6793230d67179bffa0f57fdaa0f464cb74c6711d3441cc493beff80
+- source: volcengine-verl
+  path: verl/trainer/ppo/core_algos.py
+  commit: ac82ed0e8b7ec411e99510bea1c3d752ca50467f
+  sha256: 6152f0bbf5af8550930cc1944dff108f0f26272f2f16d1644bfefff7f9d69d2d
+- source: volcengine-verl
+  path: verl/workers/config/rollout.py
+  commit: ac82ed0e8b7ec411e99510bea1c3d752ca50467f
+  sha256: 2cef5604fdf76390ae6cde9abb86dc5c926f87fd931811f792af45d9dad43017
 retrieved_on: '2026-11-18'
 ---
 
 # verl：RL 数据流、训练后端、动态批次与权重同步指南
+
+## ac82ed0e8b7e 的动态 token 预算与 rollout 数值条件
+
+动态批处理增加样本长度和批次长度的 alignment，token 预算应留足批次取整空间。PPO 聚合在全 mask 时将有效 token 分母夹到至少 1，并集中解析 clip 下界、上界和 dual-clip 参数。SGLang 的 score-centering 增加采样和服务设置校验，按实际配置处理显式拒绝。
+
+[verl/utils/tensor/seqlen_balancing.py](https://github.com/verl-project/verl/blob/ac82ed0e8b7ec411e99510bea1c3d752ca50467f/verl/utils/tensor/seqlen_balancing.py) · [verl/trainer/ppo/core_algos.py](https://github.com/verl-project/verl/blob/ac82ed0e8b7ec411e99510bea1c3d752ca50467f/verl/trainer/ppo/core_algos.py) · [verl/workers/config/rollout.py](https://github.com/verl-project/verl/blob/ac82ed0e8b7ec411e99510bea1c3d752ca50467f/verl/workers/config/rollout.py)
+
+本节为固定源码审阅，未执行上游或 HCU 训练。既有章节继续按各自固定版本使用。
 
 ## 2026-11-27：依赖按 rollout ABI 分叉
 

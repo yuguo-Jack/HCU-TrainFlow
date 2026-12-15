@@ -9,8 +9,12 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-15'
 sources:
+- source: nvidia-megatron-lm
+  path: docs/user-guide/features/context_parallel.md
+  commit: ca2f94b8c94daf286d08634e1a45efcd961e4ef8
+  sha256: 18e7604193aee83ede928c07af7ac68b018ae18c5544bb6bb6313c7a1373fa9d
 - source: nvidia-megatron-lm
   path: megatron/core/parallel_state.py
   commit: 21334a44ede0b8497d1770d0b80bc115e777bd00
@@ -84,8 +88,15 @@ retrieved_on: '2026-11-04'
 coverage: selected current source and consumer delta; historical pins retained; no
   upstream or HCU runtime validation
 ---
-
 # 并行域、微批与 rank 采样
+
+## CP 的物理布局转换
+
+`convert_cp_partition_mode` 与 `convert_cp_layout` 使用同一实现，源和目标取具体 `zigzag` 或 `contiguous`，`auto` 只参与配置解析。SP 路径还需匹配 TP 与 TP×CP 进程组。
+
+packed 输入用 `get_batches_on_this_cp_rank` 取得两种物理布局及 `thd_plan`，转换 tensor 后同步使用目标的 `get_packed_seq_params`。只改 partition-mode 标签会遗漏 zigzag padding。EP overlap 加静态 CP>1 或动态 CP 时，各计算布局须匹配 `global_cp_layout`，chunkwise linear CP 不适用。保留旧布局路径用于受影响数值和分母对照。
+
+依据固定版本的[docs/user-guide/features/context_parallel.md](https://github.com/NVIDIA/Megatron-LM/blob/ca2f94b8c94daf286d08634e1a45efcd961e4ef8/docs/user-guide/features/context_parallel.md)。未执行上游测试或目标硬件验证。下文旧版结论沿用各自固定证据。
 
 ## 2026-11-18：动态 CP 与所属 process group
 

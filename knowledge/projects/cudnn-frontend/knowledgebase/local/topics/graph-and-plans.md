@@ -9,9 +9,17 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-04'
 sources:
+- source: nvidia-cudnn-frontend
+  path: docs/utilities/python_graph_and_execution_backends.md
+  commit: 7e5cd4bf1cf3d1a8ee74db74e5dd1a6f86541096
+  sha256: d057f5bf19050a284266f0774fc84a564de38f3d543500b1e000507273410cb3
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/_pygraph.py
+  commit: 7e5cd4bf1cf3d1a8ee74db74e5dd1a6f86541096
+  sha256: bb9ee6802bd1a5f426436e1829e88bf093e57f93e4f9ae544093102cf66ffeeb
 - source: nvidia-cudnn-frontend
   path: python/cudnn/_pygraph.py
   commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
@@ -146,6 +154,14 @@ sources:
   sha256: a1eeaf67a6ebfa54938a58ebbb5e6d49bb8ec8377380d9af7fc9d0eb5d810a6e
 ---
 # cuDNN Graph、执行计划、Workspace 与动态形状缓存
+
+## PDL 与设备作用域
+
+`CUDNN_FRONTEND_DISABLE_PDL=1` 使 graph API 计划及读取该常量的 kernel family 普通启动。值在 plan 构建或模块加载时读取，并进入持久缓存键；读取后进程内改值将停止使用持久缓存。诊断时在导入 kernel 前固定值，用新进程对照。
+
+`_device_scope` 同时绑定 handle 设备和 stream 的 green-context partition，setup 失败会清理半进入上下文。重用 plan 前核对设备及 partition，不据同 tensor shape 推定可复用。
+
+依据固定版本的[docs/utilities/python_graph_and_execution_backends.md](https://github.com/NVIDIA/cudnn-frontend/blob/7e5cd4bf1cf3d1a8ee74db74e5dd1a6f86541096/docs/utilities/python_graph_and_execution_backends.md)、[python/cudnn/_pygraph.py](https://github.com/NVIDIA/cudnn-frontend/blob/7e5cd4bf1cf3d1a8ee74db74e5dd1a6f86541096/python/cudnn/_pygraph.py)。未执行上游测试或目标硬件验证。下文旧版结论沿用各自固定证据。
 
 ## 构建阶段与执行阶段
 

@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-27'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
@@ -130,12 +130,33 @@ sources:
   path: torchtitan/distributed/ACTIVATION_REMAT.md
   commit: f663a988b3ad5646d86a4a76db25e73fabb33909
   sha256: 4ab1d9437f6df658009ff6680b82bba0a12647da391b2e38b373bc6c965d8906
+- source: pytorch-torchtitan
+  path: torchtitan/training_engine.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 4095cf0b4124f0080377de966eb324924ebb213be60d5544dc5a2327a1d73b89
+- source: pytorch-torchtitan
+  path: torchtitan/distributed/activation_remat.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 61c4aa70ae9cc387d03de82bae093d396314ebe353b9a1b587a3d77ef675b2ac
+- source: pytorch-torchtitan
+  path: torchtitan/distributed/ACTIVATION_REMAT.md
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 5774434db23b4e48f4b083039d282fe7e1209b24c662bf8abcdc047cea3879f5
 pr_sources:
 - pr-pytorch--torchtitan-5101
 - pr-pytorch--torchtitan-5280
 - pr-pytorch--torchtitan-5266
 ---
 # TorchTitan 并行域、容量、重算与显存生命周期
+
+
+## storage_sharding 与激活存储的消费边界
+
+CPU offload 与梯度推迟规约从 `parallelism.storage_sharding` 读取。CPU offload 在此版本仍有 TP/CP 约束，最重 rank 的参数、梯度、激活和 staging 一起计入峰值。ActivationStore 取代仅卸载的旧入口，remat 的 block override 可覆盖卸载与量化策略；单个 storage 被选定区域与区域外同时保存时，量化路径会拒绝。保持模型语义，分别验证卸载、量化、重算及其组合。
+
+[torchtitan/training_engine.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/training_engine.py) [torchtitan/distributed/activation_remat.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/distributed/activation_remat.py) [torchtitan/distributed/ACTIVATION_REMAT.md](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/distributed/ACTIVATION_REMAT.md)
+
+本节按开发主线 `b7708a62` 的固定字节解释，未执行训练或目标设备验收。既有章节的实现和数据仍以各自固定版本为准。
 
 ## 按模块重算与梯度同步粒度
 

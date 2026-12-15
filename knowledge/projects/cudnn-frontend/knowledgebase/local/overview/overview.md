@@ -9,9 +9,21 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-04'
 sources:
+- source: nvidia-cudnn-frontend
+  path: CMakeLists.txt
+  commit: 7e5cd4bf1cf3d1a8ee74db74e5dd1a6f86541096
+  sha256: f7a79c3a16ae82baca043a640776a539dde3403bd5c45e1ca31d696a1a5d8f8f
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/sdpa/frost/support/README.md
+  commit: 7e5cd4bf1cf3d1a8ee74db74e5dd1a6f86541096
+  sha256: 01b71aeb40b50c795e428043dcb94d11fdffd25722668c3a1d08125c4455f7db
+- source: nvidia-cudnn-frontend
+  path: docs/utilities/python_graph_and_execution_backends.md
+  commit: 7e5cd4bf1cf3d1a8ee74db74e5dd1a6f86541096
+  sha256: d057f5bf19050a284266f0774fc84a564de38f3d543500b1e000507273410cb3
 - source: nvidia-cudnn-frontend
   path: CMakeLists.txt
   commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
@@ -94,6 +106,14 @@ sources:
   sha256: 054e7604b8274fd9c1b4d90bbf865ca15eef456b55413d0d368201717169c7a2
 ---
 # cuDNN Frontend 官方工程：Graph、开放 Kernel 与训练调用链
+
+## 1.36 开发树的执行范围
+
+`7e5cd4bf1cf3` 的 CMake 版本升为 1.36.0。FROST 按设备、dtype、布局和前反向声明支持，THD 的 bound ragged offsets 可能含空隙，计划不能只看 lengths 推定地址布局。
+
+PDL 内核可能在前驱完成前启动，各种 warp role 首次全局读写前须等待依赖。关闭 PDL 的变量在计划构建或模块载入时读取，对照使用新进程并记录计划缓存身份。
+
+依据固定版本的[CMakeLists.txt](https://github.com/NVIDIA/cudnn-frontend/blob/7e5cd4bf1cf3d1a8ee74db74e5dd1a6f86541096/CMakeLists.txt)、[python/cudnn/sdpa/frost/support/README.md](https://github.com/NVIDIA/cudnn-frontend/blob/7e5cd4bf1cf3d1a8ee74db74e5dd1a6f86541096/python/cudnn/sdpa/frost/support/README.md)、[docs/utilities/python_graph_and_execution_backends.md](https://github.com/NVIDIA/cudnn-frontend/blob/7e5cd4bf1cf3d1a8ee74db74e5dd1a6f86541096/docs/utilities/python_graph_and_execution_backends.md)。未执行上游测试或目标硬件验证。下文旧版结论沿用各自固定证据。
 
 ## 工程范围
 

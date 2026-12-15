@@ -8,9 +8,17 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
+reviewed_on: '2026-12-15'
 coverage: fixed source delta and actual consumer review; historical pins retained; no HCU runtime validation
 sources:
+- source: nvidia-nemo-megatron-bridge
+  path: src/megatron/bridge/training/config.py
+  commit: f90443a1d163094c20fe8b034b8b0a66a0eb5137
+  sha256: e46a0819bb137f30731e481f664dd10fb2e10e24fd8c43e74ab37966c633c816
+- source: nvidia-nemo-megatron-bridge
+  path: src/megatron/bridge/training/utils/optimizer_utils.py
+  commit: f90443a1d163094c20fe8b034b8b0a66a0eb5137
+  sha256: 5dbf9a4e052279345f612ed34303fb794a793615a4fb1ddde37ce4a1c4418621
 - source: nvidia-nemo-megatron-bridge
   path: src/megatron/bridge/training/config.py
   commit: 8dc14a3043e62f6ff3ca8b1f0834059164e4ede8
@@ -65,8 +73,15 @@ sources:
   sha256: bdcb3f49049629c74f0ad131f148f5658e2716ccfe7bfeb9b8378ab8f16fa9c9
 retrieved_on: '2026-11-27'
 ---
-
 # Bridge：DP/TP/PP/CP/EP 重叠、Graph 与显存取舍
+
+## 布局字段与通信池适配
+
+Bridge 的 `use_layer_wise_param_layout` 在新 MCore 中映射为 `False -> compact`、`True -> padded`，同时规范化 optimizer 配置。核对当前 MCore 字段与 builder/DDP 的实际参数，保留原布局的恢复能力。
+
+`gtp_remat_nccl_ub_collectives` 可选 `ag`/`rs` 的非空子集，`None` 采用 MCore 默认。需要实际 `register_gtp_symm_pool` 接受 `collectives`，旧安装继续原默认路线，不能只凭 Bridge 新字段推定下层接口存在。
+
+依据固定版本的[src/megatron/bridge/training/config.py](https://github.com/NVIDIA-NeMo/Megatron-Bridge/blob/f90443a1d163094c20fe8b034b8b0a66a0eb5137/src/megatron/bridge/training/config.py)、[src/megatron/bridge/training/utils/optimizer_utils.py](https://github.com/NVIDIA-NeMo/Megatron-Bridge/blob/f90443a1d163094c20fe8b034b8b0a66a0eb5137/src/megatron/bridge/training/utils/optimizer_utils.py)。未执行上游测试或目标硬件验证。下文旧版结论沿用各自固定证据。
 
 ## DSv4 fixed-THD 的 packing 入口
 

@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
+reviewed_on: '2026-12-15'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
@@ -150,6 +150,18 @@ sources:
   path: docs/docs/advanced_features/sglang_for_rl.mdx
   commit: 303484f3da5789f0a405bc8cfc158dff6d3791b8
   sha256: 9eb139214f4e21f9b1d5dce112050a8afc144b5143314ed38ccfd38ce5308f3b
+- source: sgl-project-sglang
+  path: python/sglang/srt/weight_cache/protocol.py
+  commit: cb2d3a4be5aa58d599495be943359acd1d437ee8
+  sha256: dcdfc9388d243b39b21f2716d13a5426a8ac2c1b191510240c598023fa092dae
+- source: sgl-project-sglang
+  path: python/sglang/srt/managers/scheduler_components/weight_updater.py
+  commit: cb2d3a4be5aa58d599495be943359acd1d437ee8
+  sha256: f410d9c129581fa88a83263fbebc03a1ee5230aa09d78e6b3b4b40717c44af53
+- source: sgl-project-sglang
+  path: python/sglang/srt/model_executor/model_runner_components/weight_updater.py
+  commit: cb2d3a4be5aa58d599495be943359acd1d437ee8
+  sha256: 45265f2fb40d612b8e19b2c4d64058d5aa911a371cc6377678f0dcd12b8cf027
 pr_sources:
 - pr-sgl-project--sglang-42561
 - pr-sgl-project--sglang-43758
@@ -157,6 +169,14 @@ retrieved_on: '2026-11-18'
 ---
 
 # SGLang 权重同步：会话、混合 dtype 与缓存一致性
+
+## cb2d3a4be5aa 的LoadSpec 与所选 runner 的写入准入
+
+共享缓存的兼容检查使用 LoadSpec 字典和 `load_spec_mismatches`；字段、环境和量化身份仍须两端匹配。scheduler 的 `_weight_update_error` 在首次恢复或写入前逐一校验所选 runner，并处理 draft 自身的拒绝原因。实际加载与后处理通过 updater 的 `weight_scope` 进入对应模型上下文。拒绝结果、cache inactive 条件和实际更新完成分别核验，不能由某个 runner 可写推定全部 target/draft 都可写。
+
+[python/sglang/srt/weight_cache/protocol.py](https://github.com/sgl-project/sglang/blob/cb2d3a4be5aa58d599495be943359acd1d437ee8/python/sglang/srt/weight_cache/protocol.py) · [python/sglang/srt/managers/scheduler_components/weight_updater.py](https://github.com/sgl-project/sglang/blob/cb2d3a4be5aa58d599495be943359acd1d437ee8/python/sglang/srt/managers/scheduler_components/weight_updater.py) · [python/sglang/srt/model_executor/model_runner_components/weight_updater.py](https://github.com/sgl-project/sglang/blob/cb2d3a4be5aa58d599495be943359acd1d437ee8/python/sglang/srt/model_executor/model_runner_components/weight_updater.py)
+
+本节为固定源码审阅，未执行上游或 HCU 训练。既有章节继续按各自固定版本使用。
 
 ## 问题和阅读链
 

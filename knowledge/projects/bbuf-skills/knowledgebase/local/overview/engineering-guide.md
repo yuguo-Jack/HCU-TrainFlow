@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-document-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-15'
 sources:
 - source: bbuf-ai-infra-auto-driven-skills
   path: README.md
@@ -31,10 +31,29 @@ sources:
   path: skills/sglang-prod-incident-triage/SKILL.md
   commit: 97d0c79da43c4cac6ed417d7f0d5269aeac38010
   sha256: 39ad6e522426866a1de9eb252b5bba272b7e16e67d865a6b62bc68241a103535
+- source: bbuf-ai-infra-auto-driven-skills
+  path: skills/llm-torch-profiler-analysis/SKILL.md
+  commit: a27c911b3cc855a900bd293f81b3cc86bd66eea8
+  sha256: 3648e20d1e36f7be4732533c52be7ae258150107bc38d9d3508fc78c5423c65c
+- source: bbuf-ai-infra-auto-driven-skills
+  path: skills/sglang-prod-incident-triage/SKILL.md
+  commit: a27c911b3cc855a900bd293f81b3cc86bd66eea8
+  sha256: 2e988f11f392daeda9d56e6aace98ebecb08cf2aba455fe90c3760a8f80534fe
 retrieved_on: '2026-11-18'
 ---
 
 # BBuf AI Infra Skills：按问题组织模型优化与 PR 证据
+
+
+## 采集文件选择与区间故障证据
+
+固定 `a27c911b` 的 profiler 方法在目录中按阶段选择带计时 GPU kernel 的文件，多次原生 SGLang 采集先选同一最新运行，再比较 rank；`--pid-substring` 参与原生文件与 merged export 的选择。mapping 与正式 trace 使用相同 rank，CPU-only 输入只报告缺少计时 GPU kernel，不能据此断言设备空闲。
+
+服务故障分析先按 rank 时间戳确认负载快照，零时间戳可能是尚未发布的槽位。HTTP 200 后的流仍可能出现 scheduler abort，读取最终事件并检查原生退出状态。短时性能下降使用同一端点前后的原始 metrics scrape，按计数增量和观测加权计算区间均值，重置、缺系列与标签变化保留为 unavailable。训练侧复用其证据方法，实际服务命令与权限按目标部署核对。
+
+[skills/llm-torch-profiler-analysis/SKILL.md](https://github.com/BBuf/AI-Infra-Auto-Driven-SKILLS/blob/a27c911b3cc855a900bd293f81b3cc86bd66eea8/skills/llm-torch-profiler-analysis/SKILL.md) [skills/sglang-prod-incident-triage/SKILL.md](https://github.com/BBuf/AI-Infra-Auto-Driven-SKILLS/blob/a27c911b3cc855a900bd293f81b3cc86bd66eea8/skills/sglang-prod-incident-triage/SKILL.md)
+
+本节依据所列固定源码与文档，未执行目标设备测试。以下既有章节保留各自注明的版本和验证范围。
 
 ## 定位、目录和使用方式
 

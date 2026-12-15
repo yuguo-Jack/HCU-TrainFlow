@@ -10,8 +10,9 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
-coverage: fixed delta and actual rollout/training/recovery consumer review; no HCU runtime validation
+reviewed_on: '2026-12-15'
+coverage: fixed delta and actual rollout/training/recovery consumer review; no HCU
+  runtime validation
 sources:
 - source: inclusionai-areal
   path: areal/engine/awex/qwen3_5_fp8.py
@@ -205,12 +206,32 @@ sources:
   path: areal/v2/inference_service/sglang/launch_server.py
   commit: 7fb167a30e04c9cda1c4dcd6eb88276a2c3d935e
   sha256: f1afe94194bf36788308285989982a600b67b315096f68cb3ab8f089906361b5
+- source: inclusionai-areal
+  path: areal/trainer/ppo/loss_reduction.py
+  commit: b6faa9d3d0587b0d043dd9f69b2faddb7b20a587
+  sha256: f92f923a32efca73e192df75444ed6f9fec007b4df98d6a28c0418d266028424
+- source: inclusionai-areal
+  path: areal/api/loss.py
+  commit: b6faa9d3d0587b0d043dd9f69b2faddb7b20a587
+  sha256: 42dea99dc5da068fb5f443b0184965fc6c43d92899138ff6b1f46df75ca9adb6
+- source: inclusionai-areal
+  path: areal/infra/utils/http.py
+  commit: b6faa9d3d0587b0d043dd9f69b2faddb7b20a587
+  sha256: ad5164564371714f8dc9d1fce270fdc030377ab893e664290d9ae3d34e0b7eff
 pr_sources:
 - pr-areal-project--areal-1546
 retrieved_on: '2026-11-18'
 ---
 
 # AReaL 工程指南
+
+## b6faa9d3d058 的turn 归约与 HTTP 重试身份
+
+actor loss 新增 `turn_mean`，要求 token 对齐的 `turn_ids`，通过 prepared turn weights 接入归约。TokenLossFn 接口返回可微的未归约 token loss，并要求输出和 batch 按只读输入处理。HTTP 重试可通过 `payload_factory` 为每次尝试生成请求体，恢复流程需保留真实请求身份。
+
+[areal/trainer/ppo/loss_reduction.py](https://github.com/areal-project/AReaL/blob/b6faa9d3d0587b0d043dd9f69b2faddb7b20a587/areal/trainer/ppo/loss_reduction.py) · [areal/api/loss.py](https://github.com/areal-project/AReaL/blob/b6faa9d3d0587b0d043dd9f69b2faddb7b20a587/areal/api/loss.py) · [areal/infra/utils/http.py](https://github.com/areal-project/AReaL/blob/b6faa9d3d0587b0d043dd9f69b2faddb7b20a587/areal/infra/utils/http.py)
+
+本节为固定源码审阅，未执行上游或 HCU 训练。既有章节继续按各自固定版本使用。
 
 ## 2026-11-27：FP8 计算、存储和传权分开选择
 

@@ -2,6 +2,8 @@
 
 ## 输入契约
 
+跨任务参考可通过 `$hcu-knowledge-search` 在 `hcu-traces` 按模型、框架和阶段检索。先核对场景 README、并行度、rank、采集窗口和丢失事件，确需分析时再按固定版本链接读取原始文件。例如 Kimi3.1 的 SGLang IFB prefill 只解释该推理窗口。不可用它估算训练反向、流水线气泡或整步加速。
+
 保存 PyTorch/Chrome trace、明确 start_us/end_us、实际 process groups、rank、phase、shape/dtype/stride 及 workload 捕获证据。`profile-plan` 要求每个实际非单例组至少两个可用 rank；并不是任意 rank0/rank1 都足够。
 
 跨 rank 判断到达先后或因果链时，保存共同参考时基、校时方法、offset/drift 与误差界，再按实际 group、调用序列及 producer → consumer → join 对应。待解释的时间差不大于误差时保持未知；单 rank 的区间时长仍可独立报告。GPU 空白还可能来自输入/提交、依赖/peer 等待、流水线空泡或缺事件，不能仅凭空白定性 CPU 或链路瓶颈。
@@ -38,6 +40,8 @@ GEMM FLOPs = 2×M×N×K×batch。其他 op 由实际算法定义 FLOPs、有效/
 扩展效率说明基准设备数与工作量：固定完整工作量的强扩展可用 `(T_base / T_N) / (N / N_base)`；弱扩展固定局部负载时，全局 batch、有效 token 数及质量语义可能改变，不能直接沿用强扩展结论。
 
 ## TraceLens
+
+先核对实际安装版本。受管 HCU 版本仍用模块入口分段，官方 ea12c990 将 `TraceLens_split_trace` 的 console 入口改为 `main:cli`。替换工具时分别验证命令行退出状态和产物。按请求迭代范围逐项读 `execution_details.json`，核对文件可读、事件非空和范围完整。只有零退出码而没有相应分段时，不能将该时间窗计入性能证据。
 
 Graph、Roofline、原生 Agent、EventReplay、hipprof/pftrace 与 XProf/XCompute 的入口选择、实测范围和失败处理见 [HCU 分析与验证](tracelens-analysis.md)。命中功能时先读该页，再解释自动报告或发起实验。
 

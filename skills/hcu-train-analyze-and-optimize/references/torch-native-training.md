@@ -50,6 +50,8 @@ Inductor 调试原件的开关也要追消费者：已固定 HCU 2.13/2.16 `torc
 
 支持范围按具体 op 而非整个库判断。LightOP 当前 [paged KV gather/dequant](https://github.com/HYGON-AI/lightop/blob/646c8808329ce423f9c4a21921a944e7c71d9b24/docs/migration/gather_and_maybe_dequant_cache.md) 仍为原地写 dst、返回 None 的 eager 路线，Dispatcher/FakeTensor 是占位；其他 op 可 compile 不证明它也能捕获。HCU Torch 2.13 新 masked FlashAttention 也需真实选中 flash、匹配 bool mask 形状/连续性、dtype/head_dim 和 Cutlass 接口；additive/broadcast mask 或只允许 flash 的失败不能静默改写为已命中。分别验前反向、变化 mask、dropout replay 和版本门禁，再复用编译结果。
 
+HCU PyTorch 内部 `main@2abcdd28` 已移出内置 LightOp。检查旧配方时先核对当前树和依赖包，确认独立 LightOP 的导入、算子注册和实际 dispatcher；旧版内置入口的存在不能作为当前 Torch 包已包含它的依据。验证当前调用的前后向、精度、编译和回退后再复用。此变化与独立的 2.13 开发线分别核对，按大库 `pytorch` 与 `lightop` 的固定源码查证。
+
 编译期常量和缓存的失效属于正确性检查。TE UB、后端、量化 recipe、布局或工具链变化后，核对当前版本如何 reset/recompile，验证冷/热缓存都命中正确实现。对会写 out、累加梯度或更新状态的编译/autotune 路线，先检查准备阶段是否真的执行 kernel；在独立输出上准备或按实现保证只更新一次，不能把第一次执行当纯编译而遗漏副作用。具体梯度与状态检查见[底层库接入](hcu-library-integration.md#融合梯度与低精度状态的接入检查)。
 
 运行时版本变化后复核 Graph 的 RNG 保留、跨流依赖和释放协议。HCU 2.16 专项已有 capture 前预分配 RNG seed/offset、replay 流跟踪及释放前等待；这不取消 capture 原流到 replay 流的执行依赖，也不能倒推旧 2.13 已有同样实现。虚拟地址快照/IPC 导入与 Graph 原地址恢复分别核验；当前该原地址恢复在 `USE_ROCM` 被拒绝，不能从 CUDA 接口或测试推导 HCU 可用。
@@ -80,3 +82,7 @@ PyTorch 版本、RCCL 兼容宏、DTK/HIP 和库版本分别记录。HCU 的 PyT
 这些是滚动官方入口，不是 HCU 支持承诺。当前任务将实际读取版本/提交写入私有经验；升级时与 HCU-Knowledge 中的 PyTorch、编译器、runtime、库和教程交叉核对。
 
 2026-11-04 的大库选择将内部 `2.13.0-dev@e8aa84067ef78cfad25f72938084ceea94ecda29`、公开同代参考与内部 `main@c55e238d4b1c03e04d2b37c4642ed10d0117b929` 的 2.16 专项分开。具体从 `pytorch-compile-aoti-debug-contract`、`pytorch-ddp-collective-lifecycle`、`pytorch-memory-stream-graph-lifecycle` 进入；版本配套表、开发测试台账和发行 wheel 不是同一验收对象。上述日志与生命周期结论为固定资料/源码审阅，未新增编译、FSDP、多卡或训练实测。
+
+## 分片布局变动后的回归
+
+先确认参数和优化器的实际存储分片、激活保存或量化路径、裁剪归约组及 CP 权重分母。开启编译或切换低精度 backend 后分别复测前向、梯度、峰值和恢复首步。要求逐位一致时先核查模型和算子是否实现该路径。异步权重发布还需核对 snapshot、delta 基点、读完成和取消后的下一代状态。

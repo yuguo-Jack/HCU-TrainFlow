@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-27'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
@@ -162,12 +162,33 @@ sources:
   path: tests/rl/unit_tests/cpu/test_model_state_dict_transport.py
   commit: 361ae5df6280e578614026b206d801d6ea1baf98
   sha256: 545285c0ebd315d40efa3de6bb8be82f0f5a0799b03ca5292530befe74fa04fe
+- source: pytorch-torchtitan
+  path: torchtitan/rl/trainer/trainer.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: ab9a5d027af08c116f0d1481ddef61e11e1642eef5ed64b17cbf458a4f3e0f33
+- source: pytorch-torchtitan
+  path: torchtitan/rl/transport/model_state_dict.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 19c5ed5fbc025bc8e97cef371195b9edb3867759a83148118f2b41ba0ba6b864
+- source: pytorch-torchtitan
+  path: torchtitan/rl/transport/MODEL_STATE_DICT_TRANSPORT.md
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: c930f4d56cc551fd613e9503a69c1cf2e72706a183a53e3b10e75ab662f7e6c4
 pr_sources:
 - pr-pytorch--torchtitan-5107
 - pr-pytorch--torchtitan-5268
 - pr-pytorch--torchtitan-5280
 ---
 # TitanRL：训练生成协同、权重同步与精度边界
+
+
+## 批量读取、delta 权重与取消后的在途操作
+
+Trainer 通过异步 `prepare_transfer` 准备权重，Generator 用 `read_batch_async` 批量读取。文档要求包含 batched transport reads 的 2026-12-04 或更新 PyTorch nightly，并区分 NIXL 的批量范围支持。可选 ModelStateDictDeltaTransport 在首次完整拉取后应用变化；当前 actor、模型版本、staging 缓冲与下一次 push 必须一致。超时或取消后可能仍有读请求在途，文档要求重启任务，不能直接复用原缓冲并补发。
+
+[torchtitan/rl/trainer/trainer.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/rl/trainer/trainer.py) [torchtitan/rl/transport/model_state_dict.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/rl/transport/model_state_dict.py) [torchtitan/rl/transport/MODEL_STATE_DICT_TRANSPORT.md](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/rl/transport/MODEL_STATE_DICT_TRANSPORT.md)
+
+本节按开发主线 `b7708a62` 的固定字节解释，未执行训练或目标设备验收。既有章节的实现和数据仍以各自固定版本为准。
 
 ## 当前 transport 路径与两类 RDMA
 

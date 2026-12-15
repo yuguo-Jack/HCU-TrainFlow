@@ -10,10 +10,26 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
+reviewed_on: '2026-12-15'
 coverage: selected mechanisms, recipes and tests at pinned official source; not every
   model/backend and no HCU runtime execution
 sources:
+- source: deepspeedai-deepspeed
+  path: docs/_tutorials/advanced-install.md
+  commit: b649dde77521d1f0a71db76f349824b8278e1e44
+  sha256: 41d5a1ad29479f66ccb24bbcdc1d165888cfae8de2b944cac87659c8d06589ca
+- source: deepspeedai-deepspeed
+  path: op_builder/builder.py
+  commit: b649dde77521d1f0a71db76f349824b8278e1e44
+  sha256: 4100e8add16d6103efef8ddd4ac7d6773b70026a8cadb36b26c9f5cf910fafa7
+- source: deepspeedai-deepspeed
+  path: tests/unit/checkpoint/test_zero_optimizer.py
+  commit: b649dde77521d1f0a71db76f349824b8278e1e44
+  sha256: f11f38921304342e5404e9ae67b10db819d7356db8dd269d5048f5c532ba8e91
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/zero/stage3.py
+  commit: b649dde77521d1f0a71db76f349824b8278e1e44
+  sha256: 840d5b1ecce08d6526f13e8ed7de47b252d4e683abe6175c4284a95e9dffe78a
 - source: deepspeedai-deepspeed
   path: deepspeed/runtime/reflow/engine.py
   commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
@@ -202,6 +218,14 @@ retrieved_on: '2026-11-18'
 ---
 
 # DeepSpeed：训练引擎、ZeRO、流水线与恢复工程指南
+
+## ROCm 构建与 ZeRO 检查点
+
+在 b649dde7，先用 ds_report 核对 PyTorch HIP 身份和实际编译的扩展。构建隔离环境若看不到 Torch，要先确认构建依赖和架构，再按当前安装说明评估 --no-build-isolation。多个可见架构要核对构建器的 wave 大小与所选设备，不能把上游 ROCm 的 gfx 示例直接当作 HCU 目标。
+
+ZeRO 各级保存的优化器分片需检查是否意外保留计算图。恢复后用相同参数组和样本对比主权重、动量与首步更新，尤其检查使用混合精度和 CPU offload 的组合。
+
+固定依据见 [advanced-install.md @ b649dde7](https://github.com/deepspeedai/DeepSpeed/blob/b649dde77521d1f0a71db76f349824b8278e1e44/docs/_tutorials/advanced-install.md)、[builder.py @ b649dde7](https://github.com/deepspeedai/DeepSpeed/blob/b649dde77521d1f0a71db76f349824b8278e1e44/op_builder/builder.py)、[test_zero_optimizer.py @ b649dde7](https://github.com/deepspeedai/DeepSpeed/blob/b649dde77521d1f0a71db76f349824b8278e1e44/tests/unit/checkpoint/test_zero_optimizer.py)、[stage3.py @ b649dde7](https://github.com/deepspeedai/DeepSpeed/blob/b649dde77521d1f0a71db76f349824b8278e1e44/deepspeed/runtime/zero/stage3.py)。
 
 ## 2026-11-27：新入口与兼容边界
 

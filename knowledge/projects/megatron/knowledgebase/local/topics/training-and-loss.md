@@ -10,10 +10,14 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-15'
 coverage: selected current source and consumer delta; historical pins retained; no
   upstream or HCU runtime validation
 sources:
+- source: nvidia-megatron-lm
+  path: megatron/core/optimizer/optimizer_config.py
+  commit: ca2f94b8c94daf286d08634e1a45efcd961e4ef8
+  sha256: cdb5db2ecef69534c0ac661e1fc78d4c881e367d1b7bb98f21601a5e7a90ae88
 - source: nvidia-megatron-lm
   path: pretrain_gpt.py
   commit: 21334a44ede0b8497d1770d0b80bc115e777bd00
@@ -96,8 +100,15 @@ sources:
   sha256: 6fee251020eb4fa1087ea88bdd022b250e2a276910c3f217de8eb49129efd323
 retrieved_on: '2026-11-04'
 ---
-
 # Megatron 训练步：数据、loss 归一化、optimizer与数值诊断
+
+## Muon 专家分组与恢复
+
+`muon_expert_tp_mode=None` 使 routed expert 跟随 dense 的 `muon_tp_mode`。有效模式不同时，builder 按 `param.expert_tp` 拆到不同基础优化器；dense `auto` 配 expert `duplicated` 是已处理的等效例外。
+
+切换有效组合会改变优化器参数组，不能直接恢复另一组合的 optimizer checkpoint。保存参数组、模式和状态身份，以新比较上下文验证更新，保留旧软件与 checkpoint 用于原配方续训。
+
+依据固定版本的[megatron/core/optimizer/optimizer_config.py](https://github.com/NVIDIA/Megatron-LM/blob/ca2f94b8c94daf286d08634e1a45efcd961e4ef8/megatron/core/optimizer/optimizer_config.py)。未执行上游测试或目标硬件验证。下文旧版结论沿用各自固定证据。
 
 ## 2026-11-18：MTP 的有效 token、日志与配置消费者
 

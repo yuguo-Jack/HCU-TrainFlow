@@ -5,7 +5,7 @@ kind: source-map
 review_level: navigation-only
 runtime_validated: false
 sources: []
-generated_body_sha256: f4f17e9d57ba73f4a151b67e16bad2f720f00cd060b2755e352e1f5f5f9f7ebc
+generated_body_sha256: 3b4d00c957a42674783f72234a2b3d7998e0af5f84a3acd2489cf806b1f90821
 ---
 
 # vllm
@@ -21,7 +21,7 @@ generated_body_sha256: f4f17e9d57ba73f4a151b67e16bad2f720f00cd060b2755e352e1f5f5
 ### 机制专题
 
 - [vLLM sleep、KV 与调度：训练共卡的内存和数值交接](knowledgebase/local/topics/memory-and-scheduling.md)
-- [vLLM 权重传输：双端协议、逐层物化与版本提交](knowledgebase/local/topics/weight-transfer.md)
+- [vLLM 权重传输：双端协议、缓冲生命周期与版本提交](knowledgebase/local/topics/weight-transfer.md)
 
 ## 上游资料
 

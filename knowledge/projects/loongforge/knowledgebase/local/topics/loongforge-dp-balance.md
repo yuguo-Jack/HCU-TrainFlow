@@ -8,9 +8,17 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-04'
+reviewed_on: '2026-12-15'
 coverage: frozen source delta and consumer review; unchanged files rechecked; no HCU runtime validation
 sources:
+- source: baidu-baige-loongforge
+  path: loongforge/data/dp_balance/patches.py
+  commit: 66fbd52372de696789aa16fd2178b128cb5dcb26
+  sha256: 63106732a6cfdce86ebf147fa94a6dd763b250cb587783d8c70e31468838075f
+- source: baidu-baige-loongforge
+  path: loongforge/data/dp_balance/rebalance/balance.py
+  commit: 66fbd52372de696789aa16fd2178b128cb5dcb26
+  sha256: 419258bf8658e64084cc32f7408595a6134c04a6277a68f32187927a6da0f8d4
 - source: baidu-baige-loongforge
   path: docs/source/features/data_parallel_balancing.md
   commit: 042a68102395b9f4024d1a61084592c4c618371a
@@ -39,6 +47,12 @@ retrieved_on: '2026-11-04'
 ---
 
 # LoongForge：变长/视觉 DP 代价模型与跨 rank 样本均衡
+
+## 跟踪 66fbd523 的实际 Megatron 上下文
+
+DP balance 补丁改从 engines.megatron 获取参数，重排路径从 engines.megatron.initialize 获取 change_parallel_state。检查实际加载的模块和参与组，旧模块上的 hook 可能完全没有触发。按重排前后样本 ID、有效 token 与组内 loss 分母对账，单凭步时下降不足以证明均衡生效。
+
+固定依据见 [patches.py @ 66fbd523](https://github.com/baidu-baige/LoongForge/blob/66fbd52372de696789aa16fd2178b128cb5dcb26/loongforge/data/dp_balance/patches.py)、[balance.py @ 66fbd523](https://github.com/baidu-baige/LoongForge/blob/66fbd52372de696789aa16fd2178b128cb5dcb26/loongforge/data/dp_balance/rebalance/balance.py)。
 
 ## 为什么等token数仍可能慢
 

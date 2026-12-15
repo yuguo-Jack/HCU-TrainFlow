@@ -44,6 +44,11 @@ TraceLens 原生 Agent 的方法另按当前固定 HCU fork `22786b16d4297839279
 
 ## 本轮登记方法复核
 
+### 新版本的分段和复测
+
+- [Hyperloom 的阶段统计](https://github.com/AMD-AGI/Hyperloom/blob/10206ee2ce5429a64a45d6e21722ea3769228e7e/src/hyperloom/trace_analysis/hl_trace/phase_mix.py)按实际覆盖的时间窗解释阶段占比。当前入口从 hl_trace 的 digest 和 phase_mix 查起。下文旧版 _idle_gate 的阈值仅供历史回查。推理的单 token 假设不能直接套用训练。BBuf 的采集方法同样要求同次运行、同 rank、同阶段和相符 PID 的设备轨迹。缺 GPU 事件或采样计数无法求增量时标缺证据。
+- 对照 [GEAK 集成测量](https://github.com/AMD-AGI/GEAK/blob/f7b34a2d98934e9c16ec12f058bcbd283870b298/interface/run_e2e.py)以及原始数值参考，先在目标 shape 确认 dispatch，再用同一无 profiler 的基线和最终组合重算端到端收益。若包装开销占主导要单独分解。不能把各 kernel 的局部收益直接相加。
+
 2026-11-27 按当前固定 SHA 复核实际改变的登记输入，沿现有作者页维护解释和适用边界，不创建逐 PR/评论副本：
 
 | 来源 | 当前固定版本与实际变化 | TrainFlow 消费规则 |

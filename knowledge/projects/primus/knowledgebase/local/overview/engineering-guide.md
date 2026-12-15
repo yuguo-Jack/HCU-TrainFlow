@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
+reviewed_on: '2026-12-15'
 coverage: frozen source delta and consumer review; unchanged files rechecked; no HCU
   runtime validation
 sources:
@@ -134,10 +134,33 @@ sources:
   path: primus/backends/megatron/core/models/minimax_m3/minimax_m3_transformer_config.py
   commit: 388f3b62e6d826f79d400201e248c4bb5dc0046c
   sha256: b80e8a461123d8d03f0f6b7d6fa9d0cfcac6d941e696162843a622070dc890db
+- source: amd-agi-primus
+  path: primus/backends/megatron/patches/args/rocm_arg_validation.py
+  commit: 9a4bd9d9d376643a6d9d772501c30144ce16d764
+  sha256: 0f5f3d99970ae1df21fd63feffe224b9f6f5c90225490bdd3bcbc2ce67b01b7b
+- source: amd-agi-primus
+  path: primus/core/runtime/train_runtime.py
+  commit: 9a4bd9d9d376643a6d9d772501c30144ce16d764
+  sha256: e7f64633060e9ce591a01ae07a59980a4792bf6f7a35f9d93b2dd4d12711ed77
+- source: amd-agi-primus
+  path: primus/backends/megatron/core/models/diffusion/flux/config.py
+  commit: 9a4bd9d9d376643a6d9d772501c30144ce16d764
+  sha256: ac571434cd12606344b4d29f09a4b18cf40cb938ed0a1e03220e59c3c7b03f16
 retrieved_on: '2026-11-27'
 ---
 
 # AMD Primus：配置、后端补丁、并行与恢复
+
+
+## 运行配置、注意力后端与异构 checkpoint
+
+固定 `9a4bd9d9` 的运行时会先展开 YAML 的 `extends` 再应用 `env`，继承环境也参与最终配置，子文件同名键优先。记录最终生效的环境与参数，避免只检查叶子文件。xAttention 现在由 `turbo_attention_backend=xattention` 选择，并要求 `enable_primus_turbo` 与 `use_turbo_attention`；`enable_turbo_attention_float8` 决定 FP8/BF16。旧 `use_xattention`、`xattention_precision` 被拒绝，混合精度后端字符串中夹带 xattention 也会失败。
+
+Flux 的 joint/single block 必须使用拼写保留为 `hetereogenous_dist_checkpoint=True` 的异构分布式保存，关闭会显式拒绝。不同参数集合和形状不能共享同一个齐次堆叠命名空间。复用旧配方时先核对新开关和保存加载往返，不能只以启动成功验收。
+
+[primus/backends/megatron/patches/args/rocm_arg_validation.py](https://github.com/AMD-AGI/Primus/blob/9a4bd9d9d376643a6d9d772501c30144ce16d764/primus/backends/megatron/patches/args/rocm_arg_validation.py) [primus/core/runtime/train_runtime.py](https://github.com/AMD-AGI/Primus/blob/9a4bd9d9d376643a6d9d772501c30144ce16d764/primus/core/runtime/train_runtime.py) [primus/backends/megatron/core/models/diffusion/flux/config.py](https://github.com/AMD-AGI/Primus/blob/9a4bd9d9d376643a6d9d772501c30144ce16d764/primus/backends/megatron/core/models/diffusion/flux/config.py)
+
+本节依据所列固定源码与文档，未执行目标设备测试。以下既有章节保留各自注明的版本和验证范围。
 
 ## 1. 定位与 HCU 参考边界
 

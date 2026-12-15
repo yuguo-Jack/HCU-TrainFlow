@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-27'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
@@ -102,8 +102,29 @@ sources:
   path: torchtitan/components/checkpointer/base.py
   commit: f663a988b3ad5646d86a4a76db25e73fabb33909
   sha256: 21a5209768a3b5715d26223a6c4c133aaa24190d12359f9be93eb8cd5b762aff
+- source: pytorch-torchtitan
+  path: torchtitan/components/checkpointer/base.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 7842881633f5aa845f33451330ede33050f2b29a2d445716c1d78e5dcf16acc1
+- source: pytorch-torchtitan
+  path: torchtitan/rl/trainer/trainer.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: ab9a5d027af08c116f0d1481ddef61e11e1642eef5ed64b17cbf458a4f3e0f33
+- source: pytorch-torchtitan
+  path: torchtitan/rl/transport/model_state_dict.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 19c5ed5fbc025bc8e97cef371195b9edb3867759a83148118f2b41ba0ba6b864
 ---
 # TorchTitan Checkpoint、恢复语义与长稳训练
+
+
+## RL 快照与异步保存缓冲区
+
+`ModelWrapper.snapshot_state_dict()` 返回新的扁平状态字典，保持异步 checkpoint 正在 staging 的缓存不被覆盖。RL 权重同步与保存并行时，先确认快照、读缓冲和下一次 push 的生存期，再验证相同模型版本的拉取、恢复与取消。状态字典能生成不能替代保存加载往返，也不能把原子返回解释为后台拷贝已完成。
+
+[torchtitan/components/checkpointer/base.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/components/checkpointer/base.py) [torchtitan/rl/trainer/trainer.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/rl/trainer/trainer.py) [torchtitan/rl/transport/model_state_dict.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/rl/transport/model_state_dict.py)
+
+本节按开发主线 `b7708a62` 的固定字节解释，未执行训练或目标设备验收。既有章节的实现和数据仍以各自固定版本为准。
 
 ## 当前 checkpoint 后端与 BF16 moments 恢复
 

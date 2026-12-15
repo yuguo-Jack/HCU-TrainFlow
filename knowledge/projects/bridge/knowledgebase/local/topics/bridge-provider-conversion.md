@@ -9,9 +9,17 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
+reviewed_on: '2026-12-15'
 coverage: fixed source delta and actual consumer review; historical pins retained; no HCU runtime validation
 sources:
+- source: nvidia-megatron-lm
+  path: megatron/bridge/conversion/auto_bridge.py
+  commit: ca2f94b8c94daf286d08634e1a45efcd961e4ef8
+  sha256: 5a10fe300f1adee40ea98395db0174bea2b5074ccf37a07cf028e6cc88a19c52
+- source: nvidia-megatron-lm
+  path: megatron/bridge/conversion/checkpoint.py
+  commit: ca2f94b8c94daf286d08634e1a45efcd961e4ef8
+  sha256: 19c339b08338aa243a5553bae34ec9b388f959b1e8f526434d4ad2628bd25e02
 - source: nvidia-nemo-megatron-bridge
   path: src/megatron/bridge/models/conversion/auto_bridge.py
   commit: 8dc14a3043e62f6ff3ca8b1f0834059164e4ede8
@@ -130,8 +138,15 @@ sources:
   sha256: e2e8eb35f6b43299326339a14b2f726c9d3e3dff8a7630e8cc8187730bd2af0c
 retrieved_on: '2026-11-27'
 ---
-
 # Bridge：模型配方、Pipeline Provider 与 HF 权重映射
+
+## 统一仓的转换路径
+
+`ca2f94b8c94d` 的入口为 `megatron/bridge/conversion/auto_bridge.py` 与 `megatron/bridge/conversion/checkpoint.py`。该提交使用这两个新位置；独立 Bridge 的 `src/megatron/bridge/models/conversion/` 仍按自身固定版本阅读。先确认仓库身份再查同名类。
+
+迁移后仍检查 tensor 名称、shape 与模型配置，目录迁移本身不证明 checkpoint 双向等价，也不要求运行中的任务迁仓。
+
+依据固定版本的[megatron/bridge/conversion/auto_bridge.py](https://github.com/NVIDIA/Megatron-LM/blob/ca2f94b8c94daf286d08634e1a45efcd961e4ef8/megatron/bridge/conversion/auto_bridge.py)、[megatron/bridge/conversion/checkpoint.py](https://github.com/NVIDIA/Megatron-LM/blob/ca2f94b8c94daf286d08634e1a45efcd961e4ef8/megatron/bridge/conversion/checkpoint.py)。未执行上游测试或目标硬件验证。下文旧版结论沿用各自固定证据。
 
 ## ModelOpt 导出计划与 KV cache scale
 

@@ -302,7 +302,10 @@ def execute(a):
         from .wiki_search_policy import augment
         augment(store, a.project, result, a.query, mode=a.online_pr, engine=a.engine,
                 source=a.source, repos=a.repo, pr_query=a.pr_query, limit=a.limit)
-        result['followup']='If local candidates are insufficient, wiki-search-pr -> wiki-pr -> wiki-code at exact head/base; no HCU-Knowledge update.'
+        if result.get('external_routes'):
+            result['followup'] = 'Check the indicated HCU project with hcu-knowledge-search. The route is not evidence of access, a current build or a local match.'
+        else:
+            result['followup']='If local candidates are insufficient, wiki-search-pr -> wiki-pr -> wiki-code at exact head/base; no HCU-Knowledge update.'
         return result
     if c == "wiki-refresh": return wiki.refresh_source(store, a.project, a.source, os.environ.get("GITHUB_TOKEN"))
     if c == "wiki-pr":

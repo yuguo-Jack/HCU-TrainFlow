@@ -42,7 +42,7 @@ Triton/TileLang 的前端选项、流水 pass 和后端工具链须作为同一�
 | [Transformer Engine 内部](http://42.228.13.241:10068/dcutoolkit/deeplearing/TransformerEngine) / [HCU 2.19](https://github.com/HYGON-AI/TransformerEngine-das/tree/10eab2bd4065bb0b87af83de8d85c171d48c8a57) | 内部 `release_v2.16`、`main` 与独立 `release_v2.19` 分别核对。2.19 的固定 README 要求 DTK≥26.10、PyTorch≥2.11；按实际架构、HIP/GEMM 构建选项及制品验证模块与接口 |
 | [Flash-Train](https://github.com/HYGON-AI/flash-train) | `develop` 综合入口；优先复用训练融合算子，没有适用实现的通用 HIP 算子默认交这里 |
 | [AITER](http://42.228.13.241:10068/dcutoolkit/deeplearing/aiter) | 内部 `main` 为当前 HCU 综合入口；通信、量化与融合分别核对 Python/native、组状态和消费者，不用 AMD 同名接口替代 |
-| [Primus Turbo](http://42.228.13.241:10068/dcutoolkit/deeplearing/Primus-Turbo) | `wyf-main` 为综合 HCU 线，`perf/hygon-megamoe-asm-final` 是专项；自有算子/backend 归这里，并核对 Primus patch、CK/hipBLASLt/AICC 依赖 |
+| [Primus Turbo](http://42.228.13.241:10068/dcutoolkit/deeplearing/Primus-Turbo) | 通用 HCU 开发跟踪已移至 `develop`，原 `wyf-main` 的固定结论按历史版本使用；`perf/hygon-megamoe-asm-final` 是专项。自有算子/backend 归这里，并核对 Primus patch、CK/hipBLASLt/AICC 依赖 |
 | [rocSHMEM](https://github.com/HYGON-AI/rocSHMEM-das) | `develop`；设备侧单边通信、heap、provider/SHCA 与内存可见性。消费者实际 gitlink 优先于该分支 HEAD |
 | [DeepEP](http://42.228.13.241:10068/dcutoolkit/deeplearing/DeepEP) | 本轮大库登记 `ci-release@70d2b230`；历史 `main@1be01550` 的 cached scatter 与实际部署版本分别核对。[公开仓](https://github.com/HYGON-AI/DeepEP-das)及旧专项各自保留用途。新接收回调与事件、stream/buffer 生命周期见[通信契约](communication-optimization.md#11-数值协议与后端策略必须一起核对) |
 | [UCCL](http://42.228.13.241:10068/dcutoolkit/deeplearing/uccl) | `main`；分别确认 `collective/`、`p2p/`、`ep/`。不能把整个仓当单一 RCCL 替换库 |
@@ -58,6 +58,8 @@ Triton/TileLang 的前端选项、流水 pass 和后端工具链须作为同一�
 
 CK、Flux、PyTorch/Inductor 等未在表中逐一列出的真实依赖也可按根因修改：从大知识库的对应项目取仓库身份，再沿引擎 build/lock/gitlink 和已加载制品确定目标，不能凭包名拼仓库 URL。权限不足保留缺口，不拿 NVIDIA/AMD 同名源码当作 HCU 实现。
 
+包名迁移须沿实际导入与扩展一起核对。HCU Flux 的 `develop-dtk@6b9dcac6` 使用 `byte_flux`，旧 `import flux` 不能直接沿用。先检查所选版本的安装声明、调用方导入和已加载扩展，再验证目标 collective、数值与模型步时；导入成功只证明包可读。固定入口见 [setup.py](http://42.228.13.241:10068/dcutoolkit/deeplearing/flux/-/blob/6b9dcac61b625bb084ab297a0596f9d94c629b32/setup.py)。
+
 分别记录父仓 gitlink、构建脚本显式 checkout、最终加载的依赖制品；三者可能不同。当前 DeepEP 构建脚本会选择特定 rocSHMEM 子提交与 SHCA/provider，独立 rocSHMEM develop 的新策略不自动进入该消费者。AITER 锁定的 CK/MoE 也不能由独立子仓 HEAD 替换；新增 selector、模板参数或量化布局要追到父仓实际采用的版本。显式环境开关仍需检查实际读取与分派，保留兼容名字但已 ignored 的变量不能证明命中，master 关闭也可能改选另一 provider。
 
 历史固定比较中，DeepEP `a755fa7e14631af7e8a6a0d6ead217101d3bfdda` 的 `build.sh` 显式选择 rocSHMEM `b71ac40294bb10c5ffb11b94bed7d7d20529ab02`；UltraEP 内部 `a2a835e4e91653d245f36281e4ffcc120ffdff75` 的父锁为 `f56dda42070f42e9958334bb98b8217e7e09d070`，公开旧父锁不同。这些 pin 仅解释对应旧版本，当前父锁须从所选提交重新读取。多 provider 合包仍须在初始化后确认实际选择及 RDMA atomic 能力；切 provider 的构建 ABI、扩展和运行时配置成套更换，不能只改环境变量。上述是来源与消费者的固定证据，不是当前训练环境已升级的记录。
@@ -66,11 +68,13 @@ CK、Flux、PyTorch/Inductor 等未在表中逐一列出的真实依赖也可按
 
 ### 融合梯度与低精度状态的接入检查
 
-接入 Primus Turbo 等自定义 autograd 时，追到原 Parameter 的属性、每次 backward 的写入和 DDP hook。当前 `06354e0a5aedeac45c5d67fe9ab84cc86cb4ab25` 的 MegaMoE FP32 路径既可产生独立 dW 后加到 `main_grad`，也可由已准入 native 路径直接写当前 sink；`_finish_wgrad` 核对同一存储后跳过第二次 add，再设置 `grad_added_to_main_grad` 并返回匹配 dummy。`main_grad` 须与权重同 shape/同设备、FP32 且不需梯度；直写另需 contiguous、policy 对齐和形状资格，不满足时保留独立 dW 路径。该标志不能被解释成整次迭代只累加一次。覆盖非零初始梯度、多 microbatch、重复 backward、iteration reset 和 zero-out，证明每次 backward 恰好累计一次；hook、optimizer 和 checkpoint 消费前仍须确认写入完成。不能把某个模型/profile 的资格推广到其他路径。编译或 autotune 可能实际执行带副作用的 kernel，冷/热缓存都要验证，避免首轮额外更新。
+接入 Primus Turbo 等自定义 autograd 时，追到原 Parameter 的属性、每次 backward 的写入和 DDP hook。MegaMoE 专项固定 `06354e0a5aedeac45c5d67fe9ab84cc86cb4ab25` 的 FP32 路径既可产生独立 dW 后加到 `main_grad`，也可由已准入 native 路径直接写当前 sink；`_finish_wgrad` 核对同一存储后跳过第二次 add，再设置 `grad_added_to_main_grad` 并返回匹配 dummy。`main_grad` 须与权重同 shape/同设备、FP32 且不需梯度；直写另需 contiguous、policy 对齐和形状资格，不满足时保留独立 dW 路径。该标志不能被解释成整次迭代只累加一次。覆盖非零初始梯度、多 microbatch、重复 backward、iteration reset 和 zero-out，证明每次 backward 恰好累计一次；hook、optimizer 和 checkpoint 消费前仍须确认写入完成。不能把某个模型/profile 的资格推广到其他路径。编译或 autotune 可能实际执行带副作用的 kernel，冷/热缓存都要验证，避免首轮额外更新。
 
-prepared Graph 还须按目标库的公开 workspace 协议准备和释放；普通 eager 中的 host 容量计划不会因存在 Graph API 就消失。当前 Primus Turbo 的受限 prepared 路径要求相同 rank 配置、稳定地址和 source owner，raw whole-step replay 不会重新执行 host DDP hook，须用对应 replay 入口恢复标记。保留源、重入、partial/backward-only capture、main_grad sink 与独立 wgrad stream 分别验收，关闭前确认所有消费者结束。CK 直接实例的完整 CU 要求与通信预留 CU 不能未经核验叠加；不满足时回到已支持 provider。
+prepared Graph 还须按目标库的公开 workspace 协议准备和释放；普通 eager 中的 host 容量计划不会因存在 Graph API 就消失。上述 MegaMoE 专项的受限 prepared 路径要求相同 rank 配置、稳定地址和 source owner，raw whole-step replay 不会重新执行 host DDP hook，须用对应 replay 入口恢复标记。保留源、重入、partial/backward-only capture、main_grad sink 与独立 wgrad stream 分别验收，关闭前确认所有消费者结束。CK 直接实例的完整 CU 要求与通信预留 CU 不能未经核验叠加；不满足时回到已支持 provider。
 
-自适应执行路线还须核对切换边界。Primus Turbo `wyf-main@32da8f10` 在各 rank 同步模式决定，仍存活的 saved forward 会阻止模式切换；权重快照和 workload key 也参与选择。保留相同模型、路由及权重代次，先确认决策日志和真实 backend，再验梯度、显存和整步收益。固定入口见[自适应控制实现](http://42.228.13.241:10068/dcutoolkit/deeplearing/Primus-Turbo/-/blob/32da8f10566d9307acb25b57ea08b6f62b8bbeaf/primus_turbo/pytorch/hygon/megamoe_adaptive.py)。
+自适应执行路线还须核对切换边界。Primus Turbo 历史开发线 `wyf-main@32da8f10` 在各 rank 同步模式决定，仍存活的 saved forward 会阻止模式切换；权重快照和 workload key 也参与选择。保留相同模型、路由及权重代次，先确认决策日志和真实 backend，再验梯度、显存和整步收益。固定入口见[自适应控制实现](http://42.228.13.241:10068/dcutoolkit/deeplearing/Primus-Turbo/-/blob/32da8f10566d9307acb25b57ea08b6f62b8bbeaf/primus_turbo/pytorch/hygon/megamoe_adaptive.py)。
+
+通用开发线 `develop@c152ff2d` 的原生 hipBLASLt grouped GEMM 在设备上生成 UserArguments。验收时显式选择 HIPBLASLT，确认 Hygon 原生分支，记录参数区与算法 workspace、当前设备/stream 和缓存计划。分别覆盖 FP16/BF16 前后向、变长 K 的权重梯度、变化路由和预热后的 Graph replay；关闭 autotune 的固定后端测试与真实引擎分派分开核对。不满足当前版本条件时回到已验收的后端。检查点见[原生实现](http://42.228.13.241:10068/dcutoolkit/deeplearing/Primus-Turbo/-/blob/c152ff2d94af6dbbe92f9e6033c5ca4223594729/csrc/kernels/grouped_gemm/hipblaslt_grouped_gemm.cu)与[测试设计](http://42.228.13.241:10068/dcutoolkit/deeplearing/Primus-Turbo/-/blob/c152ff2d94af6dbbe92f9e6033c5ca4223594729/tests/hygon/hipblaslt/test_grouped_gemm.py)。这些源码检查不能作为目标设备已通过的结果。
 
 eager 延迟 source read 与 prepared Graph 分开检查。Primus Turbo `d661bb371b86253d98ed9e1d4bd3613f8c4b9272` 的 [SourceReadFence](http://42.228.13.241:10068/dcutoolkit/deeplearing/Primus-Turbo/-/blob/d661bb371b86253d98ed9e1d4bd3613f8c4b9272/primus_turbo/pytorch/hygon/megamoe_read_fence.py) 只服务 execution profile 准入的 eager Deferred 路线；capture/Graph 仍用 Inline。native enqueue 后立即 commit ticket，保留 IPC 原分配、Tensor 与 planner 状态，直到真正复用 source/state 时在当前 stream join completion；显式回收或切换 owner/模式前先 drain。Python 返回、Tensor 仍在或 allocator 的 stream 跟踪都不能单独证明 raw IPC 可释放。准备失败时尚可走未省略 tail 的原路线；已发起 side barrier 后失败含糊时 poison 并保留 lease，不能补第二个 barrier 或重跑写入。native 错误只有 CPU `unwind_status==1` 证明安全 tail 已建立，取消路径仍须同步 origin stream 后才释放 ticket，并清零已消费信号；无证明则保留资源、停止该 workspace 复用并交诊断。队列上限与最旧项等待也计入稳态成本。上述是固定源码及测试设计审阅，未在此执行上游或设备验收。
 

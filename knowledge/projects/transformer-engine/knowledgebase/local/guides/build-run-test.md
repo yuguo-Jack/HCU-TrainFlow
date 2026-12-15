@@ -9,9 +9,21 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-04'
 sources:
+- source: nvidia-transformerengine
+  path: setup.py
+  commit: be0c0e43cc3c5b43b6536eda380b8efb7bf0b8fc
+  sha256: e135494966b54808670dc5cf879daefec0fcf57438f4eed9a9a762dd63651715
+- source: nvidia-transformerengine
+  path: docs/installation.rst
+  commit: be0c0e43cc3c5b43b6536eda380b8efb7bf0b8fc
+  sha256: 9d8408b950298c550a9d0ce27793ed5538da6abd1beae0318f770de2206038b5
+- source: nvidia-transformerengine
+  path: docs/envvars.rst
+  commit: be0c0e43cc3c5b43b6536eda380b8efb7bf0b8fc
+  sha256: 12cf89c164422b72ff7bc7afc3350cd7524744f9bf300a0e9e93d997c3e6269a
 - source: nvidia-transformerengine
   path: docs/installation.rst
   commit: 720b25258be3b60f482afff8aef00d4cad88fa16
@@ -93,8 +105,15 @@ sources:
   commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
   sha256: bbdbc09c76632f51baedb25e1665b9ed48b7f07c7ebc04320d6cf3898495fcaa
 ---
-
 # TE 安装、运行、单测与 HCU 环境接入
+
+## CuTeDSL 默认与依赖升级
+
+本树 setup 删除旧 `NVTE_WITH_CUTEDSL` opt-in 分支，依赖要求 apache-tvm-ffi>=0.1.12、nvidia-cutlass-dsl>=4.8.0。独立 C++ 程序链接 libtransformer_engine.so 时还需链接 libpython，使用 Python 3.10+ Stable ABI，并提供 Python.h。
+
+升级后检查实际头文件、动态库、dispatch、局部前反向和恢复兼容性。需 CUDA C++ 对照时在新进程设置 `NVTE_ENABLE_CUTEDSL_BACKEND=0`，确认该路径实际可用。旧构建变量和官网发行版说明分别按原版本使用。
+
+依据固定版本的[setup.py](https://github.com/NVIDIA/TransformerEngine/blob/be0c0e43cc3c5b43b6536eda380b8efb7bf0b8fc/setup.py)、[docs/installation.rst](https://github.com/NVIDIA/TransformerEngine/blob/be0c0e43cc3c5b43b6536eda380b8efb7bf0b8fc/docs/installation.rst)、[docs/envvars.rst](https://github.com/NVIDIA/TransformerEngine/blob/be0c0e43cc3c5b43b6536eda380b8efb7bf0b8fc/docs/envvars.rst)。未执行上游测试或目标硬件验证。下文旧版结论沿用各自固定证据。
 
 ## 环境与构建边界
 
@@ -106,7 +125,7 @@ sources:
 
 固定 `8e89d3ad8b2c` 的安装文档要求 cuDNN Frontend≥1.31.0、PyTorch≥2.8，JAX 路线≥0.5.3；它们是该 NVIDIA 版本的条件，HCU 仍按自身分支、镜像和 ABI 核对，不自动替换已有训练依赖。
 
-CuTeDSL 路线要求构建时启用且满足 `apache-tvm-ffi`、`nvidia-cutlass-dsl>=4.8.0` 与 Python 条件。旧 `NVTE_WARN_IF_CUTEDSL_BACKEND_NOT_CHOSEN` 已由 `NVTE_REPORT_IF_CUTEDSL_BACKEND_NOT_CHOSEN=WARN|ERROR` 取代，只在启用 CuTeDSL 时生效：WARN 保留说明后回退，ERROR 拒绝该回退。诊断变量不能证明已实际命中目标 kernel，也不能直接作为 HCU 环境变量清单。
+旧固定版本的 CuTeDSL 路线要求构建时启用且满足 `apache-tvm-ffi`、`nvidia-cutlass-dsl>=4.8.0` 与 Python 条件。旧 `NVTE_WARN_IF_CUTEDSL_BACKEND_NOT_CHOSEN` 已由 `NVTE_REPORT_IF_CUTEDSL_BACKEND_NOT_CHOSEN=WARN|ERROR` 取代，只在启用 CuTeDSL 时生效：WARN 保留说明后回退，ERROR 拒绝该回退。诊断变量不能证明已实际命中目标 kernel，也不能直接作为 HCU 环境变量清单。
 
 官网2.21.0的环境变量页仍展示旧 `NVTE_WARN_IF_CUTEDSL_BACKEND_NOT_CHOSEN`，而所选 main `8e89d3ad8b2c` 已采用上述 REPORT 变量；官网安装页与主干的新依赖下限也分别记录。按实际安装版本选择说明，不能混用网页发行版本和开发树的开关。
 

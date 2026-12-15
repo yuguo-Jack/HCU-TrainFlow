@@ -8,7 +8,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-04'
+reviewed_on: '2026-12-15'
 coverage: frozen source delta and consumer review; unchanged files rechecked; no HCU runtime validation
 sources:
 - source: amd-agi-primus
@@ -35,10 +35,27 @@ sources:
   path: primus/core/runtime/train_runtime.py
   commit: bab82720d72cadbdfbedcc050c9fb49de3b353be
   sha256: 63c969944700b1d63d2393a9e96cb79ff373f25541f6f1e1fef060bdeb57de1c
+- source: amd-agi-primus
+  path: primus/backends/megatron/patches/_patch_guard.py
+  commit: 9a4bd9d9d376643a6d9d772501c30144ce16d764
+  sha256: fd0978d6ea41736bb4d01d62b22ba82a6e455364ee4488a2d472729a8f8870f7
+- source: amd-agi-primus
+  path: primus/core/runtime/train_runtime.py
+  commit: 9a4bd9d9d376643a6d9d772501c30144ce16d764
+  sha256: e7f64633060e9ce591a01ae07a59980a4792bf6f7a35f9d93b2dd4d12711ed77
 retrieved_on: '2026-11-04'
 ---
 
 # 案例：参数 gather overlap 与编译区域的 hook 边界
+
+
+## 继承类 patch 标记与运行环境
+
+固定 `9a4bd9d9` 的 patch guard 改用目标自身的属性表保存和读取标记，子类不再继承父类的“已打补丁”状态。检查目标类和最终 wrapper 的实际实现，避免父类已标记导致子类 patch 被跳过。运行环境先展开 `extends`，所以比较编译与 DDP 重叠时还要保存继承后的有效环境。原有 hook 边界案例仍按其原固定实现使用，未从此变更推导吞吐收益。
+
+[primus/backends/megatron/patches/_patch_guard.py](https://github.com/AMD-AGI/Primus/blob/9a4bd9d9d376643a6d9d772501c30144ce16d764/primus/backends/megatron/patches/_patch_guard.py) [primus/core/runtime/train_runtime.py](https://github.com/AMD-AGI/Primus/blob/9a4bd9d9d376643a6d9d772501c30144ce16d764/primus/core/runtime/train_runtime.py)
+
+本节依据所列固定源码与文档，未执行目标设备测试。以下既有章节保留各自注明的版本和验证范围。
 
 ## 问题与瓶颈
 

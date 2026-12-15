@@ -10,10 +10,18 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 coverage: selected current source and consumer delta; historical pins retained; no
   upstream or HCU runtime validation
 sources:
+- source: nvidia-megatron-lm
+  path: docs/user-guide/features/paged_stash.md
+  commit: ca2f94b8c94daf286d08634e1a45efcd961e4ef8
+  sha256: a214c55b937fab811595dac745337cf7f71a4302dfe0fe8fc5fe49b2805949a1
+- source: nvidia-megatron-lm
+  path: docs/user-guide/features/fine_grained_activation_offloading.md
+  commit: ca2f94b8c94daf286d08634e1a45efcd961e4ef8
+  sha256: 09f5273723c0189da6337487840990762a2bee5737a7694033c66f0b0b6253d3
 - source: nvidia-megatron-lm
   path: docs/user-guide/features/fine_grained_activation_offloading.md
   commit: f86099b85a41b45076c14f48258c466493aec9dc
@@ -104,8 +112,15 @@ sources:
   sha256: f33a17f7f4ac2e53b5e72566a10782481ff5483550cccc0984f3c2dc6480923f
 retrieved_on: '2026-11-27'
 ---
-
 # Megatron 显存生命周期：状态分片、重算、offload与Paged Stash
+
+## TE MegaMoE 的卸载与 stash
+
+TE MegaMoE 新增 `--offload-modules fused_moe_op`，与普通 `fused_group_mlp` 路线分别核对。TE paged stash 在 EP dispatch 后获取 token 数；CPU factor 为正时可 spill，即使 CUDA factor 为零。不要与 `--cpu-offloading` 或 `expert_fc1`、`moe_act`、`fused_group_mlp` 卸载叠加。
+
+stash 耗尽会关闭 stashing 并使用新的 EP 状态重试该步，但 TE 固定 receive budget 不会随之增大，超预算仍报错。容量记录同时保留两种 pool、receive budget 和重试，回退后重验未 stash 原路径。
+
+依据固定版本的[docs/user-guide/features/paged_stash.md](https://github.com/NVIDIA/Megatron-LM/blob/ca2f94b8c94daf286d08634e1a45efcd961e4ef8/docs/user-guide/features/paged_stash.md)、[docs/user-guide/features/fine_grained_activation_offloading.md](https://github.com/NVIDIA/Megatron-LM/blob/ca2f94b8c94daf286d08634e1a45efcd961e4ef8/docs/user-guide/features/fine_grained_activation_offloading.md)。未执行上游测试或目标硬件验证。下文旧版结论沿用各自固定证据。
 
 ## ShortcutMoE norm 的 offload 与重放
 

@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-18'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
@@ -54,10 +54,27 @@ sources:
   path: torchtitan/distributed/local_compile.py
   commit: 361ae5df6280e578614026b206d801d6ea1baf98
   sha256: b58a3f07b2851535630ec46413df47890d4b13922e65c405f65334a4739652eb
+- source: pytorch-torchtitan
+  path: torchtitan/models/kimi_k3/model.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: dfa21e0543849c12f4a89adba77c0f82eb1f7fb3320deea11f2bcfe2e79e11d1
+- source: pytorch-torchtitan
+  path: torchtitan/distributed/local_compile.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: c26f2772a7434da873b29538da8405940ac6778684d09a38898375d4cd55d032
 pr_sources:
 - pr-pytorch--torchtitan-5033
 ---
 # 案例：Kimi Attention Residual 融合很快，模型却未必更快
+
+
+## 局部编译标记不等于逐位一致
+
+Kimi 的 attention-residual 保留 batch-invariant 标记，但新的 local_compile 接口将它声明为 `is_bitwise=False`。选择 bitwise_only 时这一路走 eager。原融合机制和旧测量继续保留，切换编译模式后按当前模型检查 residual 路径、梯度与阶段 loss，不能以相同函数名沿用逐位一致性结论。
+
+[torchtitan/models/kimi_k3/model.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/models/kimi_k3/model.py) [torchtitan/distributed/local_compile.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/distributed/local_compile.py)
+
+本节按开发主线 `b7708a62` 的固定字节解释，未执行训练或目标设备验收。既有章节的实现和数据仍以各自固定版本为准。
 
 ## 瓶颈与实现边界
 

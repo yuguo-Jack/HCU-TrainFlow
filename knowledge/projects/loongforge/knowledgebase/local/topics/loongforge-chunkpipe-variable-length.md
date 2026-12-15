@@ -9,10 +9,22 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: baidu-baige-loongforge
+  path: .gitmodules
+  commit: 66fbd52372de696789aa16fd2178b128cb5dcb26
+  sha256: b5aca9eaf884dfde53b152fc6000eff8a8c793339b659411f6e79292bf68b2ed
+- source: baidu-loong-megatron
+  path: megatron/training/arguments.py
+  commit: 9c37dc1b16e3db0ddd59f735aa6c22ee0c679fed
+  sha256: f7f7b222799b64613168d51b6eaa97e9944203bb37a32f81fcf45878538c1c6a
+- source: baidu-loong-megatron
+  path: megatron/core/pipeline_parallel/schedules.py
+  commit: 9c37dc1b16e3db0ddd59f735aa6c22ee0c679fed
+  sha256: 64eb9f221949921972d7145eda852878645d77ccb6275d4227d6aab41dc745a4
 - source: baidu-loong-megatron
   path: megatron/core/pipeline_parallel/schedules.py
   commit: add0f922177e450efcaa411ef880456a09c8022d
@@ -58,9 +70,17 @@ retrieved_on: '2026-11-27'
 
 # LoongForge：变量长 ChunkPipe 的位置、缓存与梯度归一化
 
+## 9c37dc1b 的等宽传输与真实行数
+
+在 66fbd523 固定的子仓上，不等长分块的 --chunkpipe-variable-p2p 默认值为 padded。只有 PP 大于 1 且使用虚拟流水线时才选择对应的交错调度，其他调度仍走 shapes 协商。padded 分支断言未进入 SFT ChunkPipe。分块长度先除以 CP，开启序列并行再除以 TP，最大行数必须等于流水线槽位首维。接收端只保留本块的真实行，并重新建立反向传播叶张量。
+
+对同一组不等长分块，记录 warmup、稳态和排空时每对 send/recv 的方向、行数、梯度及有效 token 分母。填充省掉形状协商，也增大短块报文。比较整步耗时、峰值显存及 loss，不能只看通信次数。遇到不支持的模式或梯度偏差时显式改回 --chunkpipe-variable-p2p shapes 并按原并行配置复测。
+
+固定依据见 [.gitmodules @ 66fbd523](https://github.com/baidu-baige/LoongForge/blob/66fbd52372de696789aa16fd2178b128cb5dcb26/.gitmodules)、[arguments.py @ 9c37dc1b](https://github.com/baidu-baige/Loong-Megatron/blob/9c37dc1b16e3db0ddd59f735aa6c22ee0c679fed/megatron/training/arguments.py)、[schedules.py @ 9c37dc1b](https://github.com/baidu-baige/Loong-Megatron/blob/9c37dc1b16e3db0ddd59f735aa6c22ee0c679fed/megatron/core/pipeline_parallel/schedules.py)。
+
 ## 父锁 add0f922 的 1F1B 配对
 
-当前父树锁定的 `add0f922` 取消对每 stage warmup 的乘二，保留对所有 rank 相同的 `chunk_num_per_seq - 1` 额外 forward。在这条 ChunkPipe 分支的稳态迭代中，backward send 与 forward recv 统一走成对调用。旧 rank-specific 拆开收发只对当时的调度适用。迁移时同时记录各 stage 的 warmup、发送/接收顺序、首尾 chunk、padding 和每 step 的 token/loss，对齐再测气泡与尾部耗时。
+历史父树锁定的 `add0f922` 取消对每 stage warmup 的乘二，保留对所有 rank 相同的 `chunk_num_per_seq - 1` 额外 forward。在这条 ChunkPipe 分支的稳态迭代中，backward send 与 forward recv 统一走成对调用。旧 rank-specific 拆开收发只对当时的调度适用。迁移时同时记录各 stage 的 warmup、发送/接收顺序、首尾 chunk、padding 和每 step 的 token/loss，对齐再测气泡与尾部耗时。
 
 ## 问题与固定父子版本
 

@@ -10,10 +10,22 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: hiyouga-llama-factory
+  path: src/llamafactory/model/loader.py
+  commit: 6f0ec85c4aca070985c00aaf9f4984f6d84bc759
+  sha256: fadad2d92a3de2cb12a6c125dcc940cabe0ccedc14b5b8c449b13cf6ec9989e6
+- source: hiyouga-llama-factory
+  path: src/llamafactory/train/sft/trainer.py
+  commit: 6f0ec85c4aca070985c00aaf9f4984f6d84bc759
+  sha256: dd8a3edca094029529525a539996f90a2f2de79876629978cc7601ea681740aa
+- source: hiyouga-llama-factory
+  path: pyproject.toml
+  commit: 6f0ec85c4aca070985c00aaf9f4984f6d84bc759
+  sha256: e021590fd71bad9361864e96a68b65f9dc0604b565bdc9d959925e95385bf9af
 - source: hiyouga-llama-factory
   path: src/llamafactory/hparams/parser.py
   commit: aef9c06ff4e24839a282e70e1c8cac211a609814
@@ -126,6 +138,12 @@ retrieved_on: '2026-11-18'
 ---
 
 # LlamaFactory：SFT 工程、两代训练入口与显存优化指南
+
+## Qwen4 共享 CPU PLE 的加载和保存
+
+6f0ec85c 的共享路径要求本机分布式 rank 组成完整 world、原生 FSDP2、关闭 CPU RAM efficient loading，且检查点包含可转换的分片 n-gram 权重。先核对 ple_embedding_on_cpu、目标模型和 /dev/shm 可用量。共享表必须冻结，并排除在 LoRA 目标之外。LoRA 保存收集全状态时使用 CPU offload 和 ignore_frozen_params，恢复验证须重新组合原始基座和适配权重，不能把适配器文件当作独立全参 checkpoint。多机或加载条件不符时回到常规加载并重新评估内存。
+
+固定依据见 [loader.py @ 6f0ec85c](https://github.com/hiyouga/LlamaFactory/blob/6f0ec85c4aca070985c00aaf9f4984f6d84bc759/src/llamafactory/model/loader.py)、[trainer.py @ 6f0ec85c](https://github.com/hiyouga/LlamaFactory/blob/6f0ec85c4aca070985c00aaf9f4984f6d84bc759/src/llamafactory/train/sft/trainer.py)、[pyproject.toml @ 6f0ec85c](https://github.com/hiyouga/LlamaFactory/blob/6f0ec85c4aca070985c00aaf9f4984f6d84bc759/pyproject.toml)。
 
 ## 2026-11-27：legacy 参数迁移与 v1 更新边界
 

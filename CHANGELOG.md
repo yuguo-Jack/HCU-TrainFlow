@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.9 — 2026-12-15
+
+- Review all 24 registered Wiki sources and follow moved code paths and the LoongForge parent pin. Preserve the earlier readable cuDNN website originals while recording newer page fingerprints.
+- Align the HCU-Knowledge dependency with lite v0.7.4. Add branch-aware lookups and links for inference traces, HIP Benchmark, Tensile and Flux.
+- Clarify restart compatibility, checkpoint identity, token-level loss checks and overlap restrictions across adaptation, optimization and stability workflows.
+
 ## 0.8.8 — 2026-12-03
 
 - Prioritize comparable NVIDIA numerical validation after model bring-up. Review the required parity and checkpoint-resume evidence with the adaptation baseline before handing off to performance optimization.

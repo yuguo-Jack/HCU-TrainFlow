@@ -10,10 +10,18 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-15'
 coverage: selected current source and consumer delta; historical pins retained; no
   upstream or HCU runtime validation
 sources:
+- source: nvidia-megatron-lm
+  path: README.md
+  commit: ca2f94b8c94daf286d08634e1a45efcd961e4ef8
+  sha256: 0a82db571e4fa048375c27c51417f75664036bb59f91b46a430b766635c9f368
+- source: nvidia-megatron-lm
+  path: megatron/core/optimizer/optimizer_config.py
+  commit: ca2f94b8c94daf286d08634e1a45efcd961e4ef8
+  sha256: cdb5db2ecef69534c0ac661e1fc78d4c881e367d1b7bb98f21601a5e7a90ae88
 - source: nvidia-megatron-lm
   path: README.md
   commit: 21334a44ede0b8497d1770d0b80bc115e777bd00
@@ -64,8 +72,13 @@ sources:
   sha256: 72b099752dd73135d3608947593a56539249cb20e43e5359fa4b5a5621db7e62
 retrieved_on: '2026-11-04'
 ---
-
 # Megatron 官方生态：职责、完整阅读路线与版本边界
+
+## 统一仓与配置组合的新边界
+
+`ca2f94b8c94d` 已接收 Bridge 贡献，转换代码位于 `megatron/bridge/conversion/`，独立 Bridge 与统一仓分别固定版本。CP 新增明确的物理布局转换契约，Muon 可分别选择 dense 与 routed-expert 的 NS 模式；这些开发树能力仍需按实际 HCU 依赖、调用路径和数值条件确认。
+
+依据固定版本的[README.md](https://github.com/NVIDIA/Megatron-LM/blob/ca2f94b8c94daf286d08634e1a45efcd961e4ef8/README.md)、[megatron/core/optimizer/optimizer_config.py](https://github.com/NVIDIA/Megatron-LM/blob/ca2f94b8c94daf286d08634e1a45efcd961e4ef8/megatron/core/optimizer/optimizer_config.py)。未执行上游测试或目标硬件验证。下文旧版结论沿用各自固定证据。
 
 ## 2026-11-18：当前开发树的使用边界
 

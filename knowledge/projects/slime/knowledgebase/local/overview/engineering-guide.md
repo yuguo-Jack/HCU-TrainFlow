@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-15'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
@@ -118,10 +118,26 @@ sources:
   path: slime/backends/megatron_utils/data.py
   commit: 79aa41a884ab0bf65222c94418f6357d3c31192b
   sha256: 4ad54bbd49045b60006a91807b92539086055785fec4d284c09ef0acaa855cff
+- source: thudm-slime
+  path: slime/backends/megatron_utils/loss.py
+  commit: 8ec3d9edd9d19ac08e989770dad502f9e3d4db89
+  sha256: 3d6a9017788a61086e27dab7b931b18aa9defd30994d4a68d8e700e69092cc0a
+- source: thudm-slime
+  path: tests/test_server_control.py
+  commit: 8ec3d9edd9d19ac08e989770dad502f9e3d4db89
+  sha256: f7f8b6f51d77b40af0713e5a79e54e9dc052ec344303287f7486feaeed97a90a
 retrieved_on: '2026-11-18'
 ---
 
 # Slime：Megatron–SGLang 闭环、数据并行与恢复工程指南
+
+## 8ec3d9edd9d1 的TIS 数值开关与退休测试
+
+仅开启 `--get-mismatch-metrics` 时，TIS/ICE 的统计仍计算，但 policy loss 只在 `args.use_tis` 为真时乘相应权重。升级时固定相同 rollout、mask 与归一化，分别对比仅记录指标和实际启用校正两种运行。新增 server-control 测试覆盖退休超时、actor 已死和后台错误交接，测试覆盖与真实 GPU 退出证据分别记录。
+
+[slime/backends/megatron_utils/loss.py](https://github.com/THUDM/slime/blob/8ec3d9edd9d19ac08e989770dad502f9e3d4db89/slime/backends/megatron_utils/loss.py) · [tests/test_server_control.py](https://github.com/THUDM/slime/blob/8ec3d9edd9d19ac08e989770dad502f9e3d4db89/tests/test_server_control.py)
+
+本节为固定源码审阅，未执行上游或 HCU 训练。既有章节继续按各自固定版本使用。
 
 ## 1. 定位和上游/HCU边界
 

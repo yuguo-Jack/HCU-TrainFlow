@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-15'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
@@ -74,10 +74,22 @@ sources:
   path: slime/backends/megatron_utils/arguments.py
   commit: 79aa41a884ab0bf65222c94418f6357d3c31192b
   sha256: 3785007fa2ecdb4a5569e95bedc91542388e3b1c47107e4f9d790b3011ef2a24
+- source: thudm-slime
+  path: tests/test_server_control.py
+  commit: 8ec3d9edd9d19ac08e989770dad502f9e3d4db89
+  sha256: f7f8b6f51d77b40af0713e5a79e54e9dc052ec344303287f7486feaeed97a90a
 retrieved_on: '2026-11-18'
 ---
 
 # Slime：disk delta 全量基线、版本发布与联合恢复
+
+## 8ec3d9edd9d1 的退休未确认时的交接回归
+
+新增 `test_server_control.py` 将正常退出、shutdown 失败及 actor 已死分开覆盖，并检查后台退休失败在下次边界检查中继续阻止交接。测试还检查已有错误被抛出后的清除，避免旧错误影响后续轮次。部署时仍核对实际 server-group 和 health-monitor 代码、进程身份与资源释放，空 actor 槽位本身不足以核销未确认的 server。
+
+[tests/test_server_control.py](https://github.com/THUDM/slime/blob/8ec3d9edd9d19ac08e989770dad502f9e3d4db89/tests/test_server_control.py)
+
+本节为固定源码审阅，未执行上游或 HCU 训练。既有章节继续按各自固定版本使用。
 
 ## 版本边界先确认
 

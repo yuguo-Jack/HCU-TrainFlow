@@ -1,6 +1,6 @@
 ---
 id: engines/vllm/weight-transfer
-title: vLLM 权重传输：双端协议、逐层物化与版本提交
+title: vLLM 权重传输：双端协议、缓冲生命周期与版本提交
 engine: vllm
 kind: authored
 stages:
@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
+reviewed_on: '2026-12-15'
 coverage: reviewed implementation chains and official guides; not all models, backends
   or HCU runtime qualification
 sources:
@@ -226,10 +226,42 @@ sources:
   path: tests/distributed/test_weight_transfer_m2n.py
   commit: e87f2af7a56295e0ada7df45ca9ef681f033bc83
   sha256: 72a8ddc30a2db4407e5046d0ad62abd006bc110aa1191bd4e650a185fff7e07a
+- source: vllm-project-vllm
+  path: vllm/distributed/weight_transfer/base.py
+  commit: 5f0a1dd04d9fcfaaf92803aed72a5d69939610c2
+  sha256: b4c99a62495b2801ccd1cdbd09e0c4cb5d7266572010286f19d524b10952d908
+- source: vllm-project-vllm
+  path: vllm/distributed/weight_transfer/nccl_engine.py
+  commit: 5f0a1dd04d9fcfaaf92803aed72a5d69939610c2
+  sha256: 5400ff60b75d1e89781b2b6f8a4f417eae8ccc72331b311d56b302be22dc4022
+- source: vllm-project-vllm
+  path: vllm/config/weight_transfer.py
+  commit: 5f0a1dd04d9fcfaaf92803aed72a5d69939610c2
+  sha256: b9ea6552484f78f3e98f04ee4df7cbf4578e9ef47c2159e6747d0ff21eb8c3b8
+- source: vllm-project-vllm
+  path: docs/training/weight_updates/engines/sharded_rdt.md
+  commit: 5f0a1dd04d9fcfaaf92803aed72a5d69939610c2
+  sha256: e45b56763b1891abf9a03b42c101e32ca7a661966b26e427831c5e08b48afc0d
+- source: vllm-project-vllm
+  path: vllm/distributed/weight_transfer/sharded_rdt_engine.py
+  commit: 5f0a1dd04d9fcfaaf92803aed72a5d69939610c2
+  sha256: cf3ae207bb0ed30b9b6c6c1f443c0de3eb61642ff852d5dd2598aa0ec81b5265
 retrieved_on: '2026-11-18'
 ---
 
-# vLLM 权重传输：双端协议、逐层物化与版本提交
+# vLLM 权重传输：双端协议、缓冲生命周期与版本提交
+
+## 5f0a1dd04d9f 的当前更新返回边界与弃用方法
+
+基础接口说明当前引擎在 `update_weights` 返回前应用更新，`drain_pending` 现为弃用的空操作，`layerwise_groups` 也已弃用。调用方应检查实际更新 RPC、worker 及全部副本的最终版本，避免将额外 drain 当成成功证明。`nccl` 接收路径改从 `torch.accelerator.current_stream()` 取 stream，需和目标平台实现匹配。旧 sharded-RDT fake 文件已从这版树中移出，历史源码入口保持旧提交，当前后端沿 engine/trainer 与测试查证。
+
+[vllm/distributed/weight_transfer/base.py](https://github.com/vllm-project/vllm/blob/5f0a1dd04d9fcfaaf92803aed72a5d69939610c2/vllm/distributed/weight_transfer/base.py) · [vllm/distributed/weight_transfer/nccl_engine.py](https://github.com/vllm-project/vllm/blob/5f0a1dd04d9fcfaaf92803aed72a5d69939610c2/vllm/distributed/weight_transfer/nccl_engine.py) · [vllm/config/weight_transfer.py](https://github.com/vllm-project/vllm/blob/5f0a1dd04d9fcfaaf92803aed72a5d69939610c2/vllm/config/weight_transfer.py)
+
+这版 Sharded RDT 文档要求 direct reload、Ray executor、双端 Ray ≥2.56、NIXL 和训练/推理独立 GPU。worker 按 load plan 拉取自己拥有的 TP/EP 片段，接收 arena 先承接传输，再复制到目标张量；需完整加载的 fallback 单独按原名物化。gather unit 依 metadata 顺序和 buffer_bytes 划分，各 rank 的集合通信顺序必须一致。旧版逐层分组和 host-staging 参数按旧提交复现，采用当前 backend 前核对两端 metadata、资源峰值与最终参数。
+
+[docs/training/weight_updates/engines/sharded_rdt.md](https://github.com/vllm-project/vllm/blob/5f0a1dd04d9fcfaaf92803aed72a5d69939610c2/docs/training/weight_updates/engines/sharded_rdt.md) · [vllm/distributed/weight_transfer/sharded_rdt_engine.py](https://github.com/vllm-project/vllm/blob/5f0a1dd04d9fcfaaf92803aed72a5d69939610c2/vllm/distributed/weight_transfer/sharded_rdt_engine.py)
+
+本节为固定源码审阅，未执行上游或 HCU 训练。既有章节继续按各自固定版本使用。
 
 ## 同步不是单向拷贝
 

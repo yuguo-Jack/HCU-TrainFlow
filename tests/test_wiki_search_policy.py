@@ -119,3 +119,19 @@ def test_legacy_keeps_empty_only_fallback_and_partial_is_visible(tmp_path, monke
     monkeypatch.setattr(official, 'search_prs', lambda *args, **kwargs: {'status':'partial', 'results':[]})
     result = policy.augment(None, root, {'results':[]}, 'gradient', engine='engine')
     assert result['status'] == 'partial'
+
+
+def test_hcu_alias_does_not_broadcast_to_inferred_repositories(tmp_path, monkeypatch):
+    root = project(tmp_path)
+    calls = online(monkeypatch)
+    route = {'id':'hcu-flux', 'owner':'HCU-Knowledge', 'hcu_project':'flux',
+             'search_skill':'hcu-knowledge-search', 'entry':'docs/example.md', 'search_terms':['byte_flux']}
+    write_json(root/'knowledge/catalog/external-knowledge.json', {'routes':[route]})
+    for mode in ('auto', 'off', 'always'):
+        result = policy.augment(None, root, {'results':[row('other project')]}, '查Byte_Flux最新', mode=mode)
+        assert result['external_routes'][0]['hcu_project'] == 'flux'
+        assert result['online_pr']['status'] == ('disabled' if mode == 'off' else 'scope-required')
+    assert not calls
+    assert 'external_routes' not in policy.augment(None, root, {}, 'my_byte_flux_ext', mode='off')
+    policy.augment(None, root, {}, 'byte_flux', repos=['org/lib'], pr_query='all_gather')
+    assert calls[0][:2] == ('all_gather', ['org/lib'])

@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
+reviewed_on: '2026-12-15'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
@@ -178,10 +178,38 @@ sources:
   path: python/sglang/srt/managers/scheduler.py
   commit: 303484f3da5789f0a405bc8cfc158dff6d3791b8
   sha256: 340e0e00f109ee43eff4394381b512fbc9aeeb4d94e9abd7d2258c6db84c3ec1
+- source: sgl-project-sglang
+  path: python/sglang/srt/managers/scheduler.py
+  commit: cb2d3a4be5aa58d599495be943359acd1d437ee8
+  sha256: 8a711ae1329b0932cd21e3f2c95cd8db74f0a5a52a2cd9a768b273ed49a2f36d
+- source: sgl-project-sglang
+  path: python/sglang/srt/mem_cache/radix_cache.py
+  commit: cb2d3a4be5aa58d599495be943359acd1d437ee8
+  sha256: 82cf08fa087bfe91a9302f5ab63f1c6d3b0925a35105491abcbaaa2bcf0b5d18
+- source: sgl-project-sglang
+  path: python/sglang/srt/managers/schedule_policies/planner.py
+  commit: cb2d3a4be5aa58d599495be943359acd1d437ee8
+  sha256: a74b49e088fbbba89ba7bfb55e3a565e06e9f2fbde6250092db54c4ff4dfb0f0
+- source: sgl-project-sglang
+  path: python/sglang/srt/managers/schedule_policies/rankers/lpm.py
+  commit: cb2d3a4be5aa58d599495be943359acd1d437ee8
+  sha256: 6ba100fd96c7ad47e489c7a6ed6fccc79f801c876e6489ce3ff7e1f34e50f49e
 retrieved_on: '2026-11-18'
 ---
 
 # SGLang 显存与 rollout 调度：睡眠、KV、prefix 与数值边界
+
+## cb2d3a4be5aa 的按 SchedulePlanner 追调度实现
+
+当前 Scheduler 使用 `schedule_policies.planner` 和 `schedule_policies.rankers.base.prefill_work`。升级时从实际导入链查策略、资源估计和 radix-cache 消费者；旧单文件路径的历史解释需对照所选策略。多实例释放测试和 allocator/radix-cache 的结果分别核对实际 rank 与请求身份，目录拆分本身不证明公平性或峰值显存改进。
+
+[python/sglang/srt/managers/scheduler.py](https://github.com/sgl-project/sglang/blob/cb2d3a4be5aa58d599495be943359acd1d437ee8/python/sglang/srt/managers/scheduler.py) · [python/sglang/srt/mem_cache/radix_cache.py](https://github.com/sgl-project/sglang/blob/cb2d3a4be5aa58d599495be943359acd1d437ee8/python/sglang/srt/mem_cache/radix_cache.py)
+
+LPM ranker 根据配置先比较请求 priority，再处理临时降优先级和匹配前缀长度；未启用 priority 时以匹配长度及临时降级标记排序。评估吞吐与尾延迟时使用同一请求集，并保留请求身份和队列顺序。
+
+[python/sglang/srt/managers/schedule_policies/planner.py](https://github.com/sgl-project/sglang/blob/cb2d3a4be5aa58d599495be943359acd1d437ee8/python/sglang/srt/managers/schedule_policies/planner.py) · [python/sglang/srt/managers/schedule_policies/rankers/lpm.py](https://github.com/sgl-project/sglang/blob/cb2d3a4be5aa58d599495be943359acd1d437ee8/python/sglang/srt/managers/schedule_policies/rankers/lpm.py)
+
+本节为固定源码审阅，未执行上游或 HCU 训练。既有章节继续按各自固定版本使用。
 
 ## 共卡训练的资源问题
 

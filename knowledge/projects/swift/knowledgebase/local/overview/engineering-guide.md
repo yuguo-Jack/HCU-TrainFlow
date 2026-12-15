@@ -10,10 +10,30 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: modelscope-ms-swift
+  path: swift/cli/main.py
+  commit: 8e21a6d26efab35b27e5a6deacc6fc5c742a316e
+  sha256: b7fa33c9b4517517aa7c82e0e0b82f84ef7edd1b8fb65c81c844ce5a90d2f6a2
+- source: modelscope-ms-swift
+  path: swift/cli/_megatron/main.py
+  commit: 8e21a6d26efab35b27e5a6deacc6fc5c742a316e
+  sha256: 5e548eef80e903f73b7c36a4b88b4b7eddc93746973c811a5d360ef6504b73e4
+- source: modelscope-ms-swift
+  path: docs/v4/source_en/GetStarted/SWIFT-installation.md
+  commit: 8e21a6d26efab35b27e5a6deacc6fc5c742a316e
+  sha256: 33067ae58930ce347d509bafe27c0bd6fe4e05d1141a0aaf6c60bd914d3a79f1
+- source: modelscope-ms-swift
+  path: examples/v4/train/packing/llm.sh
+  commit: 8e21a6d26efab35b27e5a6deacc6fc5c742a316e
+  sha256: 09c6cca595d4f42e36f92d6c283312903a0eee06d60d8c42c7486b0daef3399e
+- source: modelscope-ms-swift
+  path: pyproject.toml
+  commit: 8e21a6d26efab35b27e5a6deacc6fc5c742a316e
+  sha256: 95ae260350fec5eabbefd9b47ce6abdb63ad3ae03833fa4ff6bb5dbb2b9a2959
 - source: modelscope-ms-swift
   path: docs/source_en/GetStarted/SWIFT-installation.md
   commit: 8ea87b61288b2642fa9cc38b95e95d10416609e0
@@ -130,6 +150,12 @@ retrieved_on: '2026-11-18'
 ---
 
 # ms-swift：训练入口、数据契约、Megatron 与 GRPO 工程指南
+
+## 先区分 v4 和 v5 命令路由
+
+8e21a6d2 的 swift/cli/main.py 默认走 v4，USE_SWIFT_V5=1 显式选择 v5。v5 不提供独立的 megatron 命令。记录变量和实际入口，用当前版本的帮助和解析结果核对参数。旧脚本继续使用 v4 对应教程，不能在保持旧命令行的同时仅开启新版开关。安装元数据核对 pyproject.toml，原 examples/train/packing 入口已转到 examples/v4/train/packing。
+
+固定依据见 [main.py @ 8e21a6d2](https://github.com/modelscope/ms-swift/blob/8e21a6d26efab35b27e5a6deacc6fc5c742a316e/swift/cli/main.py)、[main.py @ 8e21a6d2](https://github.com/modelscope/ms-swift/blob/8e21a6d26efab35b27e5a6deacc6fc5c742a316e/swift/cli/_megatron/main.py)、[SWIFT-installation.md @ 8e21a6d2](https://github.com/modelscope/ms-swift/blob/8e21a6d26efab35b27e5a6deacc6fc5c742a316e/docs/v4/source_en/GetStarted/SWIFT-installation.md)、[llm.sh @ 8e21a6d2](https://github.com/modelscope/ms-swift/blob/8e21a6d26efab35b27e5a6deacc6fc5c742a316e/examples/v4/train/packing/llm.sh)、[pyproject.toml @ 8e21a6d2](https://github.com/modelscope/ms-swift/blob/8e21a6d26efab35b27e5a6deacc6fc5c742a316e/pyproject.toml)。
 
 ## 2026-11-27：模板选择与导出配置的当前入口
 

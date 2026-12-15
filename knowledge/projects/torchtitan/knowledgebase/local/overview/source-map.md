@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-18'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
@@ -114,11 +114,36 @@ sources:
   path: torchtitan/config/transform/disable_moe_load_balancing.py
   commit: 361ae5df6280e578614026b206d801d6ea1baf98
   sha256: 6cc86786d375364ed32b0f894f35649a017e782f41fa81582516c08bb772904e
+- source: pytorch-torchtitan
+  path: torchtitan/config/parallelism.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 6b5bcc5df19b8c50407cdd21a245861b88179523b7bb14e1f57bf00f1a2c655e
+- source: pytorch-torchtitan
+  path: torchtitan/training_engine.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 4095cf0b4124f0080377de966eb324924ebb213be60d5544dc5a2327a1d73b89
+- source: pytorch-torchtitan
+  path: torchtitan/distributed/fsdp.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: de74c3c373767dc7a69cf1678eae3951119a34ebf3b489daa38c8648602391fe
+- source: pytorch-torchtitan
+  path: torchtitan/distributed/activation_remat.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 61c4aa70ae9cc387d03de82bae093d396314ebe353b9a1b587a3d77ef675b2ac
 pr_sources:
 - pr-pytorch--torchtitan-5277
 - pr-pytorch--torchtitan-5280
 ---
 # TorchTitan 代码目录与问题定位地图
+
+
+## 当前配置和数据流的准确入口
+
+`torchtitan/config/parallelism.py` 的 `storage_sharding` 保存分片配置，`training_engine.py` 在实际 trainer 条件下验证其使用；`distributed/fsdp.py` 仍提供布局单元及 dense/sparse mesh 解析，不能因协议迁移就视作已移除。梯度裁剪由具体存储分片策略消费。激活的保留、卸载和量化从 `activation_remat.py` 进入，不能继续只查旧 activation offloader。
+
+[torchtitan/config/parallelism.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/config/parallelism.py) [torchtitan/training_engine.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/training_engine.py) [torchtitan/distributed/fsdp.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/distributed/fsdp.py) [torchtitan/distributed/activation_remat.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/distributed/activation_remat.py)
+
+本节按开发主线 `b7708a62` 的固定字节解释，未执行训练或目标设备验收。既有章节的实现和数据仍以各自固定版本为准。
 
 ## 目录按责任分层
 

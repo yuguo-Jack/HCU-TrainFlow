@@ -10,8 +10,9 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
-coverage: fixed delta and actual rollout/training/recovery consumer review; no HCU runtime validation
+reviewed_on: '2026-12-15'
+coverage: fixed delta and actual rollout/training/recovery consumer review; no HCU
+  runtime validation
 sources:
 - source: inclusionai-areal
   path: areal/trainer/ppo/actor.py
@@ -153,12 +154,28 @@ sources:
   path: tests/test_score_centering.py
   commit: e52cf9d1d0f1a5ef3ea5882808ebedbca4be1962
   sha256: 34c4c752b7853e2dc5440c0b128471ab4394e8d216246070a78e319337d27c1f
+- source: inclusionai-areal
+  path: areal/trainer/ppo/loss_reduction.py
+  commit: b6faa9d3d0587b0d043dd9f69b2faddb7b20a587
+  sha256: f92f923a32efca73e192df75444ed6f9fec007b4df98d6a28c0418d266028424
+- source: inclusionai-areal
+  path: areal/api/loss.py
+  commit: b6faa9d3d0587b0d043dd9f69b2faddb7b20a587
+  sha256: 42dea99dc5da068fb5f443b0184965fc6c43d92899138ff6b1f46df75ca9adb6
 pr_sources:
 - pr-areal-project--areal-1546
 retrieved_on: '2026-11-18'
 ---
 
 # Loss 聚合、packing 与梯度归一化
+
+## b6faa9d3d058 的turn_mean 与模型输入的 loss 字段隔离
+
+`turn_mean` 先校验并对齐 `turn_ids`，再准备 token 权重和 turn 起点；缺少 turn IDs 直接报错。`strip_actor_loss_inputs` 从模型输入副本移除 loss 专用字段，同时保留原 batch。TokenLossFn 的 mask 是 optimizer 切分前确定的支持集，运行时过滤可以消除分子贡献，归一化仍以该约定为准。验证不同 microbatch、空 group 和多 turn 样本的梯度及分母，保持 token/seq/prompt/turn 模式分别比较。
+
+[areal/trainer/ppo/loss_reduction.py](https://github.com/areal-project/AReaL/blob/b6faa9d3d0587b0d043dd9f69b2faddb7b20a587/areal/trainer/ppo/loss_reduction.py) · [areal/api/loss.py](https://github.com/areal-project/AReaL/blob/b6faa9d3d0587b0d043dd9f69b2faddb7b20a587/areal/api/loss.py)
+
+本节为固定源码审阅，未执行上游或 HCU 训练。既有章节继续按各自固定版本使用。
 
 ## 问题：相同 rollout 换个 batch 划分，训练目标是否变了
 

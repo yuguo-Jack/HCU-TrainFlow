@@ -10,10 +10,22 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
+reviewed_on: '2026-12-15'
 coverage: selected mechanisms, recipes and tests at pinned official source; not every
   model/backend and no HCU runtime execution
 sources:
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/zero/stage_1_and_2.py
+  commit: b649dde77521d1f0a71db76f349824b8278e1e44
+  sha256: e6c4be8e272c4cb6aa23c5ad9d10b3253749664bd7d3e2ca9a804417363d6793
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/zero/stage3.py
+  commit: b649dde77521d1f0a71db76f349824b8278e1e44
+  sha256: 840d5b1ecce08d6526f13e8ed7de47b252d4e683abe6175c4284a95e9dffe78a
+- source: deepspeedai-deepspeed
+  path: tests/unit/checkpoint/test_zero_optimizer.py
+  commit: b649dde77521d1f0a71db76f349824b8278e1e44
+  sha256: f11f38921304342e5404e9ae67b10db819d7356db8dd269d5048f5c532ba8e91
 - source: deepspeedai-deepspeed
   path: deepspeed/runtime/reflow/engine.py
   commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
@@ -126,6 +138,12 @@ retrieved_on: '2026-11-18'
 ---
 
 # DeepSpeed ZeRO：分片、参数预取与 offload 生命周期
+
+## 恢复后重新核实高精度状态引用
+
+b649dde7 的 ZeRO 1/2 在恢复路径重连高精度参数与优化器状态。对照 test_zero_optimizer 的分片无梯度断言，区分优化器中保存的张量与仍在使用的参数。还要核实每个实例的 torch_autocast_enabled 和 dtype，对 FP16 的缩放处理不能外推到 BF16。出现状态漂移时，保留原 checkpoint 并退回已验收的相同优化器配置。
+
+固定依据见 [stage_1_and_2.py @ b649dde7](https://github.com/deepspeedai/DeepSpeed/blob/b649dde77521d1f0a71db76f349824b8278e1e44/deepspeed/runtime/zero/stage_1_and_2.py)、[stage3.py @ b649dde7](https://github.com/deepspeedai/DeepSpeed/blob/b649dde77521d1f0a71db76f349824b8278e1e44/deepspeed/runtime/zero/stage3.py)、[test_zero_optimizer.py @ b649dde7](https://github.com/deepspeedai/DeepSpeed/blob/b649dde77521d1f0a71db76f349824b8278e1e44/tests/unit/checkpoint/test_zero_optimizer.py)。
 
 ## 2026-11-27：跨窗口梯度、状态别名与新 offload 分支
 

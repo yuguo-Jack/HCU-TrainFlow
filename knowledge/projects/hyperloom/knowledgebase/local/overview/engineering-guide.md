@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-document-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
+reviewed_on: '2026-12-15'
 sources:
 - source: yuguo-jack-hyperloom
   path: README.md
@@ -59,13 +59,42 @@ sources:
   path: README.md
   commit: b9e4a41786daa19d1b37e951bb31acb270f6ba8e
   sha256: 9b58a57d64d74a07d7550db1ff309f1495c66fee0f60c6fa2ef534f5ebf2a859
+- source: yuguo-jack-hyperloom
+  path: docs/conceptual/optimization-loop.md
+  commit: 10206ee2ce5429a64a45d6e21722ea3769228e7e
+  sha256: b40fae467ca670cac9b8bc5afc7fb79a704ba3aa31a6f9ab409c1e071b747c9c
+- source: yuguo-jack-hyperloom
+  path: src/hyperloom/trace_analysis/hl_trace/digest.py
+  commit: 10206ee2ce5429a64a45d6e21722ea3769228e7e
+  sha256: c89d62a0c58d9fd7a08d7ea7e73391c57131ee8078c214018acb2b038144b796
+- source: yuguo-jack-hyperloom
+  path: src/hyperloom/trace_analysis/hl_trace/phase_mix.py
+  commit: 10206ee2ce5429a64a45d6e21722ea3769228e7e
+  sha256: 0f9a499231def340da46ee2c70269991765290ff629770ce755df46b71a74f0c
+- source: yuguo-jack-hyperloom
+  path: pyproject.toml
+  commit: 10206ee2ce5429a64a45d6e21722ea3769228e7e
+  sha256: 9b88986eab9a4f3394ecad26a3f6ccc241fb77b059b7536a16fe2d1012a8b02d
 ---
 
 # Hyperloom：训练工作流可借鉴的迭代与证据机制
 
-当前按用户指定改用官方 AMD-AGI/Hyperloom，固定 `8d91002a0e6a4d117a34c75bf7e24ef520b4b3ce`（2026-11-27）。旧 yuguo-Jack fork 已由用户确认删除；`0425bde` 及原来源 ID/证据继续保留历史身份，不改称当前官方实现。TrainFlow 采用方法，不安装或运行该工程。
 
-## 定位与目录
+## 官方 1.2.1 的会话与 trace digest
+
+官方 `10206ee2` 的会话按 PRELUDE、EXPLORE、FINAL、CLOSE 推进，由调度器、分支 specialist、judge、rule gate 与 integrator 配合。KernelForge 和 trace digest 在树内维护。原 `_idle_gate.py` 已不在登记路径，本版方法应读 `src/hyperloom/trace_analysis/hl_trace/digest.py` 与 `phase_mix.py`，旧 idle gate 的符号和阈值仅解释原固定版本。
+
+新的 digest 分别记录阶段、kernel 归属、shape/capture 覆盖、警告和原 trace 路径。graded wave 的算子占比由 decode/prefill 的占比按该波次的时间权重合成。它要求明确请求并发、ISL/OSL、阶段 token 与实际 step 时长，并假定 decode 每请求每步一个 token，不能直接套到投机解码。某一窗口无法给出份额时保留降级与覆盖信息，不能把整段 trace 的占比直接当作目标波次的收益上限。
+
+安装声明改用 `llm`、`forge` extras，旧 `runtime`、`kb-service` 不再作为当前入口。Codex Agent 的命令 hook 依赖要求也已变化；TrainFlow 仍只采用方法，未安装或执行该运行时。
+
+[docs/conceptual/optimization-loop.md](https://github.com/AMD-AGI/Hyperloom/blob/10206ee2ce5429a64a45d6e21722ea3769228e7e/docs/conceptual/optimization-loop.md) [src/hyperloom/trace_analysis/hl_trace/digest.py](https://github.com/AMD-AGI/Hyperloom/blob/10206ee2ce5429a64a45d6e21722ea3769228e7e/src/hyperloom/trace_analysis/hl_trace/digest.py) [src/hyperloom/trace_analysis/hl_trace/phase_mix.py](https://github.com/AMD-AGI/Hyperloom/blob/10206ee2ce5429a64a45d6e21722ea3769228e7e/src/hyperloom/trace_analysis/hl_trace/phase_mix.py) [pyproject.toml](https://github.com/AMD-AGI/Hyperloom/blob/10206ee2ce5429a64a45d6e21722ea3769228e7e/pyproject.toml)
+
+本节依据所列固定源码与文档，未执行目标设备测试。以下既有章节保留各自注明的版本和验证范围。
+
+当前按用户指定改用官方 AMD-AGI/Hyperloom，本轮固定 `10206ee2ce5429a64a45d6e21722ea3769228e7e`（1.2.1）。旧 yuguo-Jack fork 已由用户确认删除；`0425bde` 及原来源 ID/证据继续保留历史身份，不改称当前官方实现。TrainFlow 采用方法，不安装或运行该工程。
+
+## 历史版本的定位与目录
 
 Hyperloom 是 AMD-AGI 维护的 agentic 优化工程；它的 inference optimizer、KernelForge 和 framework/critic 等组件有不同职责。`docs/components/` 提供组件关系，`docs/kernelforge/` 解释 kernel campaign，`src/hyperloom/inference_optimizer/` 是推理端调度/分析/恢复入口，`src/hyperloom/agents/` 提供各角色运行实现。这里记录可迁移机制，不将其推理性能门槛当 HCU 训练验收。
 
@@ -115,7 +144,7 @@ TrainFlow 的具体采用位置见 [性能方法来源](../../../../../../docs/p
 
 2026-11-04 再核对固定树及上述 README、组件索引、KernelForge 架构文档：提交仍为 `0425bde3f6e76e1588400c37d056dfd3bb75ac11`，选定文件内容未变。保护测量 driver、独立验收及停滞时重看轨迹的边界仍适用；这只确认所读方法，没有新增 HCU 执行资格。
 
-## 当前主控与收益裁决
+## 旧固定主控与收益裁决
 
 本轮固定的公开 README 由 Coordinator 组织 baseline、roofline、候选回接和独立 benchmark，实际校验结果驱动保留与回退。内核 Agent 的预估作为假设记录。TrainFlow 沿用证据和执行权分开、在受控模型窗口复验组合的方法，运行门槛仍按本工程已安装的流程执行。
 

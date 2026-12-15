@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-18'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
@@ -102,11 +102,28 @@ sources:
   path: torchtitan/models/deepseek_v4/model.py
   commit: 361ae5df6280e578614026b206d801d6ea1baf98
   sha256: 21c7d4dc246642db8558e9d608f9f7ac6d3e72b22a94d8c51393bf805deb1905
+- source: pytorch-torchtitan
+  path: torchtitan/models/kimi_k3/model.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: dfa21e0543849c12f4a89adba77c0f82eb1f7fb3320deea11f2bcfe2e79e11d1
+- source: pytorch-torchtitan
+  path: torchtitan/trainer.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: d0fe3be3b5e7f432dff8752c4ff3d50e5a4a9f0cda31b803dac93d53babf05ab
 pr_sources:
 - pr-pytorch--torchtitan-5280
 - pr-pytorch--torchtitan-5266
 ---
 # TorchTitan 模型配方、数据语义与 Kimi/FLUX 适配边界
+
+
+## Kimi 共享配置与多模态位置输入
+
+Kimi K3.1 复用 KimiK3Model 配置并登记 DSA indexer 的局部编译区域，Kimi K3 自身不构建 DSA，不能按共享配置名称推断已采用同一路 attention。训练器根据多模态配置及 `uses_mrope_positions` 决定是否构建 MRoPE 位置。复用模型配方时检查真实结构、输入与已启用区域，旧模型性能数字保持原定义。
+
+[torchtitan/models/kimi_k3/model.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/models/kimi_k3/model.py) [torchtitan/trainer.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/trainer.py)
+
+本节按开发主线 `b7708a62` 的固定字节解释，未执行训练或目标设备验收。既有章节的实现和数据仍以各自固定版本为准。
 
 ## 配方不只是模型名字
 

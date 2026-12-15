@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-18'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
@@ -126,12 +126,33 @@ sources:
   path: torchtitan/experiments/graph_trainer/README.md
   commit: 361ae5df6280e578614026b206d801d6ea1baf98
   sha256: 102fba05624866c6f86881ac282e3cd0f0626c8ca19072bd3dc6b249aedd9508
+- source: pytorch-torchtitan
+  path: torchtitan/distributed/local_compile.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: c26f2772a7434da873b29538da8405940ac6778684d09a38898375d4cd55d032
+- source: pytorch-torchtitan
+  path: torchtitan/models/common/linear/linear.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 3de411318423742d6a1c9daa910c4e5589f4c0ee21afdb39dcc2cea5c469210d
+- source: pytorch-torchtitan
+  path: torchtitan/distributed/accelerator_graph.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 5456421f9a834d32c980e891428d39dc8a2e01b284b79a4991d9ac857f23a6ce
 pr_sources:
 - pr-pytorch--torchtitan-5033
 - pr-pytorch--torchtitan-5250
 - pr-pytorch--torchtitan-5263
 ---
 # TorchTitan 局部编译、融合、异步 TP 与 GraphTrainer
+
+
+## 局部编译的逐位一致性门禁
+
+`local_compile.bitwise_only` 只编译声明 `is_bitwise=True` 的启用区域，其余区域走 eager；它与 batch-invariant 模式组合会拒绝。`scale_rows_by_scores` 和 Kimi attention-residual 都标记为非 bitwise，不能因某设备一次一致就推广。XPU 图路径还因 XCCL 的 graph-recording 错误传播问题设置门禁，不能把该限制搬成所有 HCU 后端的通用结论。按目标设备比较实际 dispatch、梯度和 loss，再决定编译范围。
+
+[torchtitan/distributed/local_compile.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/distributed/local_compile.py) [torchtitan/models/common/linear/linear.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/models/common/linear/linear.py) [torchtitan/distributed/accelerator_graph.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/distributed/accelerator_graph.py)
+
+本节按开发主线 `b7708a62` 的固定字节解释，未执行训练或目标设备验收。既有章节的实现和数据仍以各自固定版本为准。
 
 ## 先确认实际执行路径
 

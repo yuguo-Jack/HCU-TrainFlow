@@ -10,9 +10,21 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
+reviewed_on: '2026-12-15'
 coverage: fixed source delta and actual consumer review; historical pins retained; no HCU runtime validation
 sources:
+- source: nvidia-nemo-megatron-bridge
+  path: src/megatron/bridge/training/utils/optimizer_utils.py
+  commit: f90443a1d163094c20fe8b034b8b0a66a0eb5137
+  sha256: 5dbf9a4e052279345f612ed34303fb794a793615a4fb1ddde37ce4a1c4418621
+- source: nvidia-nemo-megatron-bridge
+  path: src/megatron/bridge/training/inprocess_restart.py
+  commit: f90443a1d163094c20fe8b034b8b0a66a0eb5137
+  sha256: 46a0bdcae9b652ed4d2cb12efc6e4f2e525ccbe08d9efec76b92582c8d377570
+- source: nvidia-nemo-megatron-bridge
+  path: pyproject.toml
+  commit: f90443a1d163094c20fe8b034b8b0a66a0eb5137
+  sha256: 79391cc7afbb95747de2360f1667cbb0dcfb7f26c8131de0abd92ae5bc31834f
 - source: nvidia-nemo-megatron-bridge
   path: README.md
   commit: 41af2dcf0dfd83c8933f588bb871b7f56dbd4368
@@ -103,8 +115,15 @@ sources:
   sha256: 3b8a25b41d23ed8dbbf9f8e4e3ffc71a4548088bffa69feadb875abd3e91ad28
 retrieved_on: '2026-11-18'
 ---
-
 # Megatron Bridge：配方、Provider、通信与完整训练状态
+
+## 独立 Bridge 的兼容性分界
+
+`f90443a1d163` 继续提供布尔布局选项，并根据实际安装 MCore 的字段转为 `compact`/`padded`，同步适配 optimizer、DDP 和 builder。只改一端可能产生 buffer/状态不一致。
+
+依赖升至 `nvidia-resiliency-ext>=0.7.1`，该版本移除了旧 `inprocess` 模块。普通导入可继续，启用 in-process restart 则明确报错，须关闭该选项或采用支持的实现。导入成功不证明进程内恢复可用。
+
+依据固定版本的[src/megatron/bridge/training/utils/optimizer_utils.py](https://github.com/NVIDIA-NeMo/Megatron-Bridge/blob/f90443a1d163094c20fe8b034b8b0a66a0eb5137/src/megatron/bridge/training/utils/optimizer_utils.py)、[src/megatron/bridge/training/inprocess_restart.py](https://github.com/NVIDIA-NeMo/Megatron-Bridge/blob/f90443a1d163094c20fe8b034b8b0a66a0eb5137/src/megatron/bridge/training/inprocess_restart.py)、[pyproject.toml](https://github.com/NVIDIA-NeMo/Megatron-Bridge/blob/f90443a1d163094c20fe8b034b8b0a66a0eb5137/pyproject.toml)。未执行上游测试或目标硬件验证。下文旧版结论沿用各自固定证据。
 
 ## 官方迁移与配方选线
 

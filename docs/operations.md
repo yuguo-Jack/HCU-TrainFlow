@@ -21,6 +21,10 @@ hcu-trainflow --workspace /private/remote watch TASK /private/normalized.jsonl /
 
 ## 衔接站点恢复器
 
+先区分进程内重试、外部 launcher 换代与从持久 checkpoint 新建任务。入口参数仍存在时，也要核实重启模块能否导入。以 [Bridge 的恢复路径](../knowledge/projects/bridge/knowledgebase/local/topics/bridge-checkpoint-recovery.md) 为例，NVR 0.7.1 移除了旧 inprocess 模块。需要原地恢复但模块不可用时，记录不满足的能力，选用已验证的兼容环境，或重新批准采用外部恢复的方案。不得仅关闭选项就判恢复成功。
+
+恢复前比对优化器类型与状态布局、并行组、随机数、采样进度和版本。遇到旧 compact Muon 状态与新版布局不兼容时，`load_optim=False` 只能用于另起基线的权重加载。需要等价续训时，优先回到原版本并用固定步数对照损失与样本序列。重新拉起前核销旧进程及其设备占用，确认新任务身份与唯一写入者。
+
 首次接管、升级恢复器或改变 launcher/并行布局时，固定实际分支、镜像和启动配置，沿“检测 → 决策 → STOP → 全部旧成员核销 → START → checkpoint 加载 → 连续有效 step”逐段验收。TrainFlow watcher、独立 sentinel、Agent 和预检工具提供观察或诊断；训练动作仍归已有的唯一恢复 owner。远端执行超时或控制端失联后，先按[远程执行核销](remote-execution.md)检查原操作，不能因客户端退出或控制器状态改变就重新派发。
 
 推理数据面、路由服务和训练控制面可能使用独立凭据，健康检查/普通 API 成功不能证明 pause、memory release 或 weight update 已获授权。升级时核对实际服务版本、控制路由、所用凭据类别、HTTP 响应体及最终业务状态；403 按权限结果处理，HTTP200 携 error 也不是成功，timeout 后先核销真实执行。当前官方 SGLang 与两个 RL 客户端的具体接线缺口见 [AReaL 控制面](../knowledge/projects/areal/knowledgebase/local/topics/async-version-and-recovery.md#sglang-控制面凭据与版本边界)和 [verl 控制面](../knowledge/projects/verl/knowledgebase/local/topics/weight-cache-and-checkpoint.md#sglang-控制面凭据与版本边界)；它们不自动改变现场部署锁，也不授权盲重放权重更新。

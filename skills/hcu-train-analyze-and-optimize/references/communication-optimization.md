@@ -10,6 +10,8 @@
 
 按实际 process group 记录 rank→设备/节点/NIC、TP/PP/DP/CP/EP（含组合组）、消息字节、dtype、collective/P2P、调用序列、stream/event、producer→consumer 和 buffer 生命周期。每个非单例组至少两个代表 rank；定位最慢 rank、全组一致性或运行 TraceLens collective 报告时补全所需 ranks。校时后再比较跨 rank 先后。
 
+UCCL `main@55594f24` 的[连接设备选择](http://42.228.13.241:10068/dcutoolkit/deeplearing/uccl/-/blob/55594f24a0d44cc3955f376119b32ad081d6276b/collective/rdma/nccl_plugin.cc)默认不采用 RCCL 指定端口，`UCCL_PEER_NIC=1` 只是请求启用选择检查。设备编号、RC 模式、NUMA/PCI 路径和内存访问能力不匹配时仍回到 preferred 设备。排障同时保存请求端口、最终端口、GPU/NIC 亲和性和传输模式，不能仅凭变量已设就判定绑卡生效；在相同拓扑比较正确性、连接稳定性及步时后决定是否保留。
+
 对相同消息量、成员、dtype、拓扑分别测：纯通信、对应 GEMM/attention 等纯计算、当前训练并发窗口。记录启动/排队、真正传输、等待、整步尾部暴露时间及 overlap 时计算退化。RCCL kernel 持续时间可能含等待/协议轮询，不能全算成链路传输；时间线相交也不能证明通信被有效隐藏。
 
 无依赖且资源独立的理想 overlap 窗口下界可参考 `max(Tcompute, Tcomm)`，真实数据依赖、启动和资源竞争会抬高下界。此式只用于边界清楚的窗口，不作为整个训练步的理论上限。报告整步时间/吞吐、暴露通信、纯计算与并发计算差异、显存峰值和尾延迟；不要把多个 stream 的时间求和当作端到端时间。
@@ -29,7 +31,11 @@
 
 能力依据从大库 `aiter-int8-fp8-collective-contract`、`rocshmem-hcu-engineering`、`moonep-g1-contributor-capacity` 和 `ultraep-replica-gradient-lifecycle` 进入。以上说明对应版本的检查点，不能当成任意已安装库都支持的能力表。微基准含 copy-in、host 直接绑定或 Graph event 的口径须明确；某 dtype/拓扑的局部收益不推导成模型整步收益。
 
+扩 EP 容量时另核对逻辑专家与物理副本的范围。UltraEP 内部 `develop@1400bdfb` 的[HIP quota solver](http://42.228.13.241:10068/dcutoolkit/deeplearing/ultraep/-/blob/1400bdfb6d56aaf0acbdcdaeea4b103472044bed/csrc/kernels/placement.cu)将单个 NVL 域的逻辑专家上限提高到 320，超过 128 时改从全局内存读取域负载以控制 LDS。320 不能解释为副本数或卡数，也不能套到未采用该实现的公开分支。改变专家数或布局后验配额守恒、索引、128/129/320 边界及越界拒绝，再比较路由、梯度与整步性能；已有副本梯度归并和 join/flush 契约继续检查。
+
 状态读取优化也要保留失败协议。MoonEP 历史/内部试验中的 error-only、predicated segment、deferred retire 与 native chain 各有适用范围。部分 launch 已入队后失败时，先核销原操作及写入。历史独立 skip-readback 实验会生成 synthetic 成功状态，已有非零副本偏置的反例，该实验的开关与证据保持原版本限定。升级时按实际 wheel/ABI、全部 rank 的有效配置与故障传播检查状态折叠、跨 rank 退休及 zero-copy 寿命。历史依据见大库 `moonep-release-contract` 及[1.0.1 发行声明](http://42.228.13.241:10068/dcutoolkit/deeplearing/MoonEP/-/blob/af969425074c81a507c93ab750f665943ad28220/RELEASE_COMPATIBILITY.md)。
+
+MoonEP `develop@4f441b06` 的[发行汇总器](http://42.228.13.241:10068/dcutoolkit/deeplearing/MoonEP/-/blob/4f441b067a5a3b797d623fc8a8022b468b8946bc/tests/release/aggregate_smoke.py)始终比较各 rank 的原生 `_C` 制品身份。`--expected-so-sha256` 可进一步绑定预期 SO，值应来自目标发布的原生动态库 SHA，不能填整个 wheel 的哈希。缺 rank、同名不同字节、与预期不符分别排查。只有跨 rank 一致仍不足以证明目标版本匹配，继续核对调用方 ABI、数值与故障传播。
 
 MoonEP `develop@fd8ca4f0` 标注 1.0.4，W1 的 BF16/INT8/UINT8 权重与 G1 的 FP32 梯度分别检查。同一提交的 README 与 root async 测试包含 `async_finish=True` 和 dispatch 五元组，测试检查 route-weight clone、输出生产与 completion event 的先后及输入 `record_stream`。该提交的 RELEASE_COMPATIBILITY 同步章节仍写 async 不在发行范围。此处保留 1.0.4 的固定证据。选择异步候选时先核对实际 wheel 的 facade/返回值、event 所覆盖的全部输出、调用方等待和多次调用准入，再按目标设备验收；保留文档与发行声明的差异。来源见[README](http://42.228.13.241:10068/dcutoolkit/deeplearing/MoonEP/-/blob/fd8ca4f0bf45b057d9e6f11ecd41bc1bd003b99f/README.md)、[输出合同测试](http://42.228.13.241:10068/dcutoolkit/deeplearing/MoonEP/-/blob/fd8ca4f0bf45b057d9e6f11ecd41bc1bd003b99f/tests/internal/contracts/test_root_async_output_contract.py)和[发行声明](http://42.228.13.241:10068/dcutoolkit/deeplearing/MoonEP/-/blob/fd8ca4f0bf45b057d9e6f11ecd41bc1bd003b99f/RELEASE_COMPATIBILITY.md)。
 

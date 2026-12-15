@@ -9,9 +9,17 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-04'
 sources:
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/sdpa/frost/support/README.md
+  commit: 7e5cd4bf1cf3d1a8ee74db74e5dd1a6f86541096
+  sha256: 01b71aeb40b50c795e428043dcb94d11fdffd25722668c3a1d08125c4455f7db
+- source: nvidia-cudnn-frontend
+  path: python/cudnn/deepseek_sparse_attention/sparse_attention_backward/api.py
+  commit: 7e5cd4bf1cf3d1a8ee74db74e5dd1a6f86541096
+  sha256: 1adafb8fa23c28e2f6c681a55f92cf1384ab971865e5c2a486df6dc1f35c400a
 - source: nvidia-cudnn-frontend
   path: docs/operations/Attention.md
   commit: cce3d38a59f3a8a0f3e0b7f3c2071d103ccf09dd
@@ -124,6 +132,14 @@ sources:
   sha256: 054e7604b8274fd9c1b4d90bbf865ca15eef456b55413d0d368201717169c7a2
 ---
 # cuDNN SDPA 训练：Forward、Backward、Stats 与布局
+
+## THD 与稀疏反向条件
+
+THD 图的 ragged offsets 是否为长度前缀或含 padding gaps 是运行数据。只声明 `thd` 而不声明 `thd_ragged_offsets` 的 backward row 会拒绝 THD 图。新增 SM90 backward 范围仍按对应 dtype/head shape 核对。
+
+DeepSeek sparse attention backward 的 SM100-family D512/D576 计划可用 `sample_dkv` 指定 FP32 输出，省略时采用 KV dtype。固定 workspace、确定性策略与输出精度再验证。前向存在或官网能力表不构成 HCU 训练验证。
+
+依据固定版本的[python/cudnn/sdpa/frost/support/README.md](https://github.com/NVIDIA/cudnn-frontend/blob/7e5cd4bf1cf3d1a8ee74db74e5dd1a6f86541096/python/cudnn/sdpa/frost/support/README.md)、[python/cudnn/deepseek_sparse_attention/sparse_attention_backward/api.py](https://github.com/NVIDIA/cudnn-frontend/blob/7e5cd4bf1cf3d1a8ee74db74e5dd1a6f86541096/python/cudnn/deepseek_sparse_attention/sparse_attention_backward/api.py)。未执行上游测试或目标硬件验证。下文旧版结论沿用各自固定证据。
 
 ## 完整训练接口
 

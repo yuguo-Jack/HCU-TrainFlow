@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-18'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
@@ -86,11 +86,32 @@ sources:
   path: torchtitan/models/common/moe/token_dispatcher.py
   commit: 361ae5df6280e578614026b206d801d6ea1baf98
   sha256: 042d3071b9984353104d9300abba80cadfdc231c14909f7ee481d82ab1cef218
+- source: pytorch-torchtitan
+  path: torchtitan/models/common/moe/token_dispatcher.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 423c9f8a4558c86f1f6a471def80ef76a62bdc981a27b244103be3bd571f9a92
+- source: pytorch-torchtitan
+  path: torchtitan/models/common/linear/linear.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 3de411318423742d6a1c9daa910c4e5589f4c0ee21afdb39dcc2cea5c469210d
+- source: pytorch-torchtitan
+  path: torchtitan/distributed/activation_remat.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 61c4aa70ae9cc387d03de82bae093d396314ebe353b9a1b587a3d77ef675b2ac
 pr_sources:
 - pr-pytorch--torchtitan-5263
 - pr-pytorch--torchtitan-5250
 ---
 # TorchTitan MoE 路由、通信内存与低精度权重生命周期
+
+
+## 路由分数缩放与激活量化的独立条件
+
+MoE dispatcher 和通用 linear 共用 `scale_rows_by_scores`，以 FP32 分数提升乘法并返回输入 dtype，避免为 backward 保存整份 FP32 输入。其编译形式显式标记非 batch-invariant、非 bitwise，改变归约形状后重新核对分数梯度。激活 remat 的 `quantization` 是另一项会改变数值的策略，不能由减少临时字节推导精度通过。
+
+[torchtitan/models/common/moe/token_dispatcher.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/models/common/moe/token_dispatcher.py) [torchtitan/models/common/linear/linear.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/models/common/linear/linear.py) [torchtitan/distributed/activation_remat.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/distributed/activation_remat.py)
+
+本节按开发主线 `b7708a62` 的固定字节解释，未执行训练或目标设备验收。既有章节的实现和数据仍以各自固定版本为准。
 
 ## 先看 MoE 的完整链路
 

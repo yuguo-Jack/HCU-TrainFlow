@@ -9,9 +9,17 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
+reviewed_on: '2026-12-15'
 coverage: frozen source delta and consumer review; unchanged files rechecked; no HCU runtime validation
 sources:
+- source: ascend-mindspeed-llm
+  path: docs/en/pytorch/features/mcore/high_availability.md
+  commit: 2934ad632f78d4f4fc1550b208be38efd9be8241
+  sha256: 36c973f897cafd6446cdcd967b1bbe1e713d164ec460724dd0181b6223eed127
+- source: ascend-mindspeed-llm
+  path: docs/en/pytorch/features/mcore/checkpoint_resume.md
+  commit: 2934ad632f78d4f4fc1550b208be38efd9be8241
+  sha256: 117db2a83a644c4b2e7ae07937e8c79ef2cced0bcb1fe421024fa0ec594f1fa4
 - source: ascend-mindspeed-llm
   path: docs/en/pytorch/features/mcore/high_availability.md
   commit: f5f84bbbac05be79f883b30629d7f637e6f4649e
@@ -36,6 +44,12 @@ retrieved_on: '2026-11-04'
 ---
 
 # MindSpeed-LLM：Replica Optimizer、高可用与弹性恢复
+
+## 2934ad63 的恢复前提
+
+先核对 --enable-high-availability 及 distributed optimizer 的支持组合，再查对应版本的限制。选择 --distributed-optimizer-no-replica 时依赖故障前已存在的可读 checkpoint，不可按内存副本路径计算恢复点。worker 重启和弹性缩容还依赖配套 MindCluster 组件。记录故障前后成员、恢复步及未重放样本，普通恢复保持 NPU 数及并行度一致。这些是 Ascend 路径的检查条件，HCU 故障恢复按实际部署另查。
+
+固定依据见 [high_availability.md @ 2934ad63](https://github.com/Ascend/MindSpeed-LLM/blob/2934ad632f78d4f4fc1550b208be38efd9be8241/docs/en/pytorch/features/mcore/high_availability.md)、[checkpoint_resume.md @ 2934ad63](https://github.com/Ascend/MindSpeed-LLM/blob/2934ad632f78d4f4fc1550b208be38efd9be8241/docs/en/pytorch/features/mcore/checkpoint_resume.md)。
 
 ## 职责与外部依赖
 

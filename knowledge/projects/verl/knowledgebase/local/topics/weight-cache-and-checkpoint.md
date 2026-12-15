@@ -10,8 +10,9 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
-coverage: fixed source delta and current V1/backend/restore consumers; historical evidence retained; no HCU runtime validation
+reviewed_on: '2026-12-15'
+coverage: fixed source delta and current V1/backend/restore consumers; historical
+  evidence retained; no HCU runtime validation
 sources:
 - source: volcengine-verl
   path: verl/workers/rollout/replica.py
@@ -201,10 +202,34 @@ sources:
   path: verl/workers/engine/megatron/utils/checkpoint_manager.py
   commit: e691cce10c3b4869b8502dd304564e0154bb0d50
   sha256: 21680e706a9fe4e50c5ff831b2998909254217f084ff3552b249fb15582a4ed1
+- source: volcengine-verl
+  path: verl/workers/rollout/sglang/sglang_rollout.py
+  commit: ac82ed0e8b7ec411e99510bea1c3d752ca50467f
+  sha256: 926af65ebb9ac9a84dceba40e60fc6086799a3d78976cd16eb2fe4ab0f09690e
+- source: volcengine-verl
+  path: verl/workers/config/rollout.py
+  commit: ac82ed0e8b7ec411e99510bea1c3d752ca50467f
+  sha256: 2cef5604fdf76390ae6cde9abb86dc5c926f87fd931811f792af45d9dad43017
+- source: sgl-project-sglang
+  path: python/sglang/srt/managers/scheduler_components/weight_updater.py
+  commit: cb2d3a4be5aa58d599495be943359acd1d437ee8
+  sha256: f410d9c129581fa88a83263fbebc03a1ee5230aa09d78e6b3b4b40717c44af53
 retrieved_on: '2026-11-18'
 ---
 
 # verl：权重发布、LoRA、KV 显存与持久化恢复
+
+## ac82ed0e8b7e 的SGLang 更新会话的接入边界
+
+TP leader 在分桶更新前调用 `begin_weight_update`，在 finally 中调用 `end_weight_update`，并核对该实际分支下的失败返回和后续 global-step 发布。finally 完成只说明控制路径收尾，仍需核对 receiver 的参数、后处理、KV 和全部副本版本。score-centering 的采样要求有限有效温度；top-p 或 min-p 截断时要求有限正 top-k，服务的 speculative/disaggregation 设置还受独立校验。升级时按实际接口与相应数值回归决定是否启用。
+
+[verl/workers/rollout/sglang/sglang_rollout.py](https://github.com/verl-project/verl/blob/ac82ed0e8b7ec411e99510bea1c3d752ca50467f/verl/workers/rollout/sglang/sglang_rollout.py) · [verl/workers/config/rollout.py](https://github.com/verl-project/verl/blob/ac82ed0e8b7ec411e99510bea1c3d752ca50467f/verl/workers/config/rollout.py)
+
+服务端固定 cb2d3a4be5aa 的权重更新先逐一核对所选 runner 的 load_rejection，并考虑 draft 自身的拒绝原因。客户端版本、selector、共享缓存状态、响应内容和所有副本完成状态分别匹配后，再核销这次发布。
+
+[python/sglang/srt/managers/scheduler_components/weight_updater.py](https://github.com/sgl-project/sglang/blob/cb2d3a4be5aa58d599495be943359acd1d437ee8/python/sglang/srt/managers/scheduler_components/weight_updater.py)
+
+本节为固定源码审阅，未执行上游或 HCU 训练。既有章节继续按各自固定版本使用。
 
 ## 2026-11-27：外部 KV 版本、LoRA base 与量化导出
 

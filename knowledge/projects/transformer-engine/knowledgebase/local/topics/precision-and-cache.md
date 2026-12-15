@@ -9,9 +9,13 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-04'
 sources:
+- source: nvidia-transformerengine
+  path: docs/envvars.rst
+  commit: be0c0e43cc3c5b43b6536eda380b8efb7bf0b8fc
+  sha256: 12cf89c164422b72ff7bc7afc3350cd7524744f9bf300a0e9e93d997c3e6269a
 - source: nvidia-transformerengine
   path: transformer_engine/common/recipe/__init__.py
   commit: 720b25258be3b60f482afff8aef00d4cad88fa16
@@ -101,8 +105,15 @@ sources:
   commit: d40d1c6291503f68b7e62e18273a4af6c01cccb8
   sha256: 5381fdb888011d4eaae2699452929724882ed17bc021e998145e48d11709a672
 ---
-
 # TE 低精度训练：recipe、amax、权重缓存与反向状态
+
+## 默认 CuTeDSL 的 NVFP4 数值边界
+
+`NVTE_ENABLE_CUTEDSL_BACKEND` 默认从 0 改为 1，依赖不满足时仅在可用情况下回退 CUDA C++。NVFP4 stochastic rounding 两条实现使用不同随机 bits，先定位实际实现，再按任务容差验收。
+
+需要原 CUDA C++ 参考时，用 `NVTE_ENABLE_CUTEDSL_BACKEND=0` 建立独立进程对照，保留 recipe、构建与缓存身份。最终候选仍须在实际执行路线完成精度验证。
+
+依据固定版本的[docs/envvars.rst](https://github.com/NVIDIA/TransformerEngine/blob/be0c0e43cc3c5b43b6536eda380b8efb7bf0b8fc/docs/envvars.rst)。未执行上游测试或目标硬件验证。下文旧版结论沿用各自固定证据。
 
 ## 先区分三个层次
 

@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 coverage: reviewed implementation chains and official guides; not all models, backends
   or HCU runtime qualification
 sources:
@@ -110,10 +110,26 @@ sources:
   path: docs/features/sleep_mode.md
   commit: a2915755bf1dcaf80623e36d079713bfb190c1e7
   sha256: 18549509f4dee4fb2eef008541a634c73a0ad8cbc8ab2199de11032425468b74
+- source: vllm-project-vllm
+  path: docs/features/sleep_mode.md
+  commit: 5f0a1dd04d9fcfaaf92803aed72a5d69939610c2
+  sha256: a72dae73b615322264af26b7c31495e482577c73c08b4a76d46780941c683994
+- source: vllm-project-vllm
+  path: vllm/distributed/weight_transfer/base.py
+  commit: 5f0a1dd04d9fcfaaf92803aed72a5d69939610c2
+  sha256: b4c99a62495b2801ccd1cdbd09e0c4cb5d7266572010286f19d524b10952d908
 retrieved_on: '2026-11-18'
 ---
 
 # vLLM：RL 权重同步、生成与显存交接的工程地图
+
+## 5f0a1dd04d9f 的sleep 内存与传权接口的新边界
+
+sleep 文档已区分 Graph pool 中的临时 buffer、仍被 live tensor 持有的分配和驱动管理的 executable。传权基础接口将 `layerwise_groups`、`drain_pending` 标为弃用，当前引擎在 `update_weights` 返回前应用更新。接入前核对所选 backend、实际 worker/RPC 与副本版本，旧异步 drain 描述保留其固定版本。
+
+[docs/features/sleep_mode.md](https://github.com/vllm-project/vllm/blob/5f0a1dd04d9fcfaaf92803aed72a5d69939610c2/docs/features/sleep_mode.md) · [vllm/distributed/weight_transfer/base.py](https://github.com/vllm-project/vllm/blob/5f0a1dd04d9fcfaaf92803aed72a5d69939610c2/vllm/distributed/weight_transfer/base.py)
+
+本节为固定源码审阅，未执行上游或 HCU 训练。既有章节继续按各自固定版本使用。
 
 ## 训练职责和阅读路线
 

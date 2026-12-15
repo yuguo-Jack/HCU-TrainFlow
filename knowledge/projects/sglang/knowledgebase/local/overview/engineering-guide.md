@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
@@ -126,6 +126,18 @@ sources:
   path: python/sglang/srt/model_executor/model_runner_components/weight_updater.py
   commit: 78b8523f77ea6b930d065c9dd128a97b222a35c9
   sha256: dedf33271c191379c188dfe1e1642793c1abeb38c9abe9241a979b023bd0140b
+- source: sgl-project-sglang
+  path: python/sglang/srt/managers/scheduler.py
+  commit: cb2d3a4be5aa58d599495be943359acd1d437ee8
+  sha256: 8a711ae1329b0932cd21e3f2c95cd8db74f0a5a52a2cd9a768b273ed49a2f36d
+- source: sgl-project-sglang
+  path: python/sglang/srt/weight_cache/protocol.py
+  commit: cb2d3a4be5aa58d599495be943359acd1d437ee8
+  sha256: dcdfc9388d243b39b21f2716d13a5426a8ac2c1b191510240c598023fa092dae
+- source: sgl-project-sglang
+  path: python/sglang/srt/managers/scheduler_components/weight_updater.py
+  commit: cb2d3a4be5aa58d599495be943359acd1d437ee8
+  sha256: f410d9c129581fa88a83263fbebc03a1ee5230aa09d78e6b3b4b40717c44af53
 pr_sources:
 - pr-sgl-project--sglang-42561
 - pr-sgl-project--sglang-43758
@@ -133,6 +145,14 @@ retrieved_on: '2026-11-18'
 ---
 
 # SGLang：RL 生成依赖的工程、运行与维护地图
+
+## cb2d3a4be5aa 的调度目录与权重消费者的拆分
+
+Scheduler 已导入 `schedule_policies.planner.SchedulePlanner`，原 `schedule_policy.py` 单文件路径按历史版本使用。权重共享协议改为比较 LoadSpec 字典；权重修改先核对所选 runner 的加载限制，并在其 model scope 中执行。调用方需要匹配实际 server、cache/量化和 target/draft 组合。
+
+[python/sglang/srt/managers/scheduler.py](https://github.com/sgl-project/sglang/blob/cb2d3a4be5aa58d599495be943359acd1d437ee8/python/sglang/srt/managers/scheduler.py) · [python/sglang/srt/weight_cache/protocol.py](https://github.com/sgl-project/sglang/blob/cb2d3a4be5aa58d599495be943359acd1d437ee8/python/sglang/srt/weight_cache/protocol.py) · [python/sglang/srt/managers/scheduler_components/weight_updater.py](https://github.com/sgl-project/sglang/blob/cb2d3a4be5aa58d599495be943359acd1d437ee8/python/sglang/srt/managers/scheduler_components/weight_updater.py)
+
+本节为固定源码审阅，未执行上游或 HCU 训练。既有章节继续按各自固定版本使用。
 
 ## 在训练链路中的职责
 

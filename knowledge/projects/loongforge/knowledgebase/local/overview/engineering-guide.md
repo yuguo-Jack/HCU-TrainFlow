@@ -10,10 +10,38 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
+reviewed_on: '2026-12-15'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: baidu-baige-loongforge
+  path: .gitmodules
+  commit: 66fbd52372de696789aa16fd2178b128cb5dcb26
+  sha256: b5aca9eaf884dfde53b152fc6000eff8a8c793339b659411f6e79292bf68b2ed
+- source: baidu-loong-megatron
+  path: megatron/training/arguments.py
+  commit: 9c37dc1b16e3db0ddd59f735aa6c22ee0c679fed
+  sha256: f7f7b222799b64613168d51b6eaa97e9944203bb37a32f81fcf45878538c1c6a
+- source: baidu-loong-megatron
+  path: megatron/core/pipeline_parallel/schedules.py
+  commit: 9c37dc1b16e3db0ddd59f735aa6c22ee0c679fed
+  sha256: 64eb9f221949921972d7145eda852878645d77ccb6275d4227d6aab41dc745a4
+- source: baidu-baige-loongforge
+  path: loongforge/train.py
+  commit: 66fbd52372de696789aa16fd2178b128cb5dcb26
+  sha256: 69adada3fc56a87580b2f6bbe2e7bee5fbe4c3b362dcc71cb4d1d8fe8c17ab06
+- source: baidu-baige-loongforge
+  path: loongforge/training/trainer_builder.py
+  commit: 66fbd52372de696789aa16fd2178b128cb5dcb26
+  sha256: 480c704f0f76f430cb3b0fa498029ee2d25dd5ec3b4eb72221de2a16b13a7de3
+- source: baidu-baige-loongforge
+  path: loongforge/training/embodied/sft.py
+  commit: 66fbd52372de696789aa16fd2178b128cb5dcb26
+  sha256: 791fc4a62aa50d115391c286896811625e32ba0d2876c3de1604394ad735dc9d
+- source: baidu-baige-loongforge
+  path: loongforge/engines/torch/optimizer/coat_adamw.py
+  commit: 66fbd52372de696789aa16fd2178b128cb5dcb26
+  sha256: 4e2dca39a490e036609fc83e09d076f7e0ed3b4b56a9dc6e530ae3987bc65d2a
 - source: baidu-baige-loongforge
   path: README.md
   commit: c4e0a8690cd11b3b49d3ce59626163807709f485
@@ -107,6 +135,14 @@ retrieved_on: '2026-11-27'
 
 # LoongForge：两类训练入口、DP 均衡、EP 重叠与状态恢复
 
+## 按父仓固定版本选择训练入口和通信模式
+
+父仓 66fbd523 的 Loong-Megatron 子模块指向 9c37dc1b。变长 ChunkPipe 新增 padded 和 shapes 两条路径。先核对父锁、流水线级数和虚拟流水线，再按[变长通信专题](../topics/loongforge-chunkpipe-variable-length.md)核实真实报文和梯度。
+
+具身入口由 loongforge/train.py 调用 training/trainer_builder.py 的 build_model_trainer(engine)。公共训练器、分布式上下文、保存与优化器代码位于 engines/torch，具体 SFT 逻辑位于 training/embodied/sft.py。旧版 embodied/train 路径只用于复现。跨版本恢复时先检查实际注册的 trainer 和 optimizer state，再比较一步更新及同位置重启后的样本序列。
+
+固定依据见 [.gitmodules @ 66fbd523](https://github.com/baidu-baige/LoongForge/blob/66fbd52372de696789aa16fd2178b128cb5dcb26/.gitmodules)、[arguments.py @ 9c37dc1b](https://github.com/baidu-baige/Loong-Megatron/blob/9c37dc1b16e3db0ddd59f735aa6c22ee0c679fed/megatron/training/arguments.py)、[schedules.py @ 9c37dc1b](https://github.com/baidu-baige/Loong-Megatron/blob/9c37dc1b16e3db0ddd59f735aa6c22ee0c679fed/megatron/core/pipeline_parallel/schedules.py)、[train.py @ 66fbd523](https://github.com/baidu-baige/LoongForge/blob/66fbd52372de696789aa16fd2178b128cb5dcb26/loongforge/train.py)、[trainer_builder.py @ 66fbd523](https://github.com/baidu-baige/LoongForge/blob/66fbd52372de696789aa16fd2178b128cb5dcb26/loongforge/training/trainer_builder.py)、[sft.py @ 66fbd523](https://github.com/baidu-baige/LoongForge/blob/66fbd52372de696789aa16fd2178b128cb5dcb26/loongforge/training/embodied/sft.py)、[coat_adamw.py @ 66fbd523](https://github.com/baidu-baige/LoongForge/blob/66fbd52372de696789aa16fd2178b128cb5dcb26/loongforge/engines/torch/optimizer/coat_adamw.py)。
+
 ## 当前父仓与实际 Loong-Megatron 版本
 
 LoongForge master `c4e0a869` 的父树把 `third_party/Loong-Megatron` 锁到 `add0f922`。子仓只有登记的 ChunkPipe schedule 文件改变。1F1B 的邻 stage warmup 再次相差一个 microbatch，所有 rank 同加 `chunk_num_per_seq - 1`，稳态使用成对的 backward-send / forward-recv。不同步移动旧版本 warmup 公式、通信分支和测试，详见 [ChunkPipe 专题](../topics/loongforge-chunkpipe-variable-length.md)。[固定父树证据](../../../../../catalog/parent-links-20261127.json)
@@ -188,7 +224,7 @@ DP不均查各rank的sequence²/视觉负载及拟合残差，不仅看token数�
 
 2026-11-04 固定 GitHub 最近10条 release 观测包含 [`v0.2.0`](https://github.com/baidu-baige/LoongForge/releases/tag/v0.2.0)（2026-08-20）。本页所述当前 DCP/TensorWise/MLA 行为来自所固定 master 与父树 gitlink，未证明全部进入 v0.2.0，也未将 API 的 target_commitish 当作解析后的完整提交。
 
-## 当前父锁与 legacy optimizer 设备恢复
+## 历史父锁与 legacy optimizer 设备恢复
 
 2026-11-18 固定父仓 `f42f0613034c140e98d056b63ce8a37c694d1f81`，完整固定树选择 Loong-Megatron `343efbf4029e81697d32f54c6f924ac82b06677f`；这与子仓独立 HEAD 无关。README 新增模型/具身结果是上游发现入口，不将其中数字作为 HCU 或任意配方的收益。
 

@@ -7,7 +7,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-27'
 sources:
 - source: amd-agi-tracelens
@@ -142,9 +142,36 @@ sources:
   path: tests/test_perfmodel_extensions.py
   commit: e98de7ad1ae39dddc7587fc30965265fa9b306b5
   sha256: 59633ff104d850f445ba12b55691be845bbedef8501297ff0dff222e36404133
+- source: amd-agi-tracelens
+  path: setup.py
+  commit: ea12c990d9f887b67200c1790786f499f7d3f4da
+  sha256: af8fffb51ae001a44a302f341243f11c41c51ba1bd92101502062aa1c59007b6
+- source: amd-agi-tracelens
+  path: TraceLens/TraceUtils/split_trace/main.py
+  commit: ea12c990d9f887b67200c1790786f499f7d3f4da
+  sha256: 8ed10d3b79b925e2fb506ce27830b6753806ab14bf7a3736a394ae997bc03c4d
+- source: amd-agi-tracelens
+  path: TraceLens/Trace2Tree/trace_capture_merge_experimental.py
+  commit: ea12c990d9f887b67200c1790786f499f7d3f4da
+  sha256: 88a0632720501c83ec4e806cb3251331516b980a09df89d55f86729361a50a68
+- source: amd-agi-tracelens
+  path: TraceLens/PerfModel/extensions/moe_perf_model_extensions.py
+  commit: ea12c990d9f887b67200c1790786f499f7d3f4da
+  sha256: ce1808c1afd6f47a62ecf2762b4c655f50b66adb0984247d0b4bbf13116df915
 ---
 
 # TraceLens 官方分析机制与阅读路线
+
+
+## split trace 的退出状态与图事件归因
+
+固定 `ea12c990` 的 `TraceLens_split_trace` console entry 改到 `main:cli`，包装器调用 `main()` 后返回 None，避免把业务返回对象传给 `sys.exit`。调用方仍应同时检查退出状态、产物和实际事件覆盖。wheel 不再包含依赖 checkout 旁置文件的 `tracelens_patch`，需要 patch 时核对源码工作树。
+
+图 capture/replay 的名称归一化、Memcpy/Memset 分组、有限向前匹配及嵌套 execution root 的唯一归属已调整，切窗首段没有完整 scheduler root 时可回到 step 标记。重做关联后分别记录匹配率、重复事件和缺失 shape，不能把改进后的关联直接当成性能提升。新的 MoE stage-1 模型覆盖融合 gate/up 与激活，缺可用 shape 时不生成性能数值，backward 仍无定义。
+
+[setup.py](https://github.com/AMD-AGI/TraceLens/blob/ea12c990d9f887b67200c1790786f499f7d3f4da/setup.py) [TraceLens/TraceUtils/split_trace/main.py](https://github.com/AMD-AGI/TraceLens/blob/ea12c990d9f887b67200c1790786f499f7d3f4da/TraceLens/TraceUtils/split_trace/main.py) [TraceLens/Trace2Tree/trace_capture_merge_experimental.py](https://github.com/AMD-AGI/TraceLens/blob/ea12c990d9f887b67200c1790786f499f7d3f4da/TraceLens/Trace2Tree/trace_capture_merge_experimental.py) [TraceLens/PerfModel/extensions/moe_perf_model_extensions.py](https://github.com/AMD-AGI/TraceLens/blob/ea12c990d9f887b67200c1790786f499f7d3f4da/TraceLens/PerfModel/extensions/moe_perf_model_extensions.py)
+
+本节依据所列固定源码与文档，未执行目标设备测试。以下既有章节保留各自注明的版本和验证范围。
 
 ## 定位和源码组织
 

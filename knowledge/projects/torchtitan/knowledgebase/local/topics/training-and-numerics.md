@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-18'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
@@ -110,11 +110,28 @@ sources:
   path: tests/unit_tests/cpu/test_trainer.py
   commit: 361ae5df6280e578614026b206d801d6ea1baf98
   sha256: 7321283e603f94e5a9df8788a9f4f11d7ed83904aa2054c816e9cddef60bc9be
+- source: pytorch-torchtitan
+  path: torchtitan/trainer.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: d0fe3be3b5e7f432dff8752c4ff3d50e5a4a9f0cda31b803dac93d53babf05ab
+- source: pytorch-torchtitan
+  path: torchtitan/components/optim/optim.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: c84fb4b9ca25885922c27c00d76268a71bce02f07dc9aecd9a8014e5e33b9a1d
 pr_sources:
 - pr-pytorch--torchtitan-5250
 - pr-pytorch--torchtitan-5137
 ---
 # TorchTitan 训练循环、有效 token、优化器与数值诊断
+
+
+## CP loss 聚合与存储策略的梯度裁剪
+
+`global_max_loss` 先沿 CP 组求和得到 DP-local loss，再按有效 token 归一化并在 DP 组取最大值。读旧报表时确认是否使用同一归约口径，不能直接比较名字相同的列。优化器的 clip 委托实际 `storage_sharding` 策略，并解析稀疏专家的 mesh。改变布局或策略后重新核对 grad norm、更新幅度与阶段 loss，保持同一阈值与有效 batch。
+
+[torchtitan/trainer.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/trainer.py) [torchtitan/components/optim/optim.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/components/optim/optim.py)
+
+本节按开发主线 `b7708a62` 的固定字节解释，未执行训练或目标设备验收。既有章节的实现和数据仍以各自固定版本为准。
 
 ## 调用链与职责
 

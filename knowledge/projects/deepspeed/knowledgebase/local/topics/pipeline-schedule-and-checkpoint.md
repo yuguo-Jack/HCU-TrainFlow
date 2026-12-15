@@ -10,10 +10,18 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 coverage: selected mechanisms, recipes and tests at pinned official source; not every
   model/backend and no HCU runtime execution
 sources:
+- source: deepspeedai-deepspeed
+  path: deepspeed/runtime/engine.py
+  commit: b649dde77521d1f0a71db76f349824b8278e1e44
+  sha256: cb7b6228ecc8de0482569b5442daeeb5a279e8ba1067d79fcda46b00c74ea23b
+- source: deepspeedai-deepspeed
+  path: tests/unit/checkpoint/test_reshape_checkpoint.py
+  commit: b649dde77521d1f0a71db76f349824b8278e1e44
+  sha256: ef1d3d138c8d0e3e33a5c99de870370ba3013c37f49862ea0f318cf9cc2990d2
 - source: deepspeedai-deepspeed
   path: deepspeed/runtime/engine.py
   commit: f449c46406ae7f9dffe7917c1bfa203445c00cf5
@@ -90,6 +98,12 @@ retrieved_on: '2026-11-18'
 ---
 
 # DeepSpeed Pipeline：1F1B、batch、activation 与 checkpoint
+
+## b649dde7 的通用检查点元数据
+
+Ulysses 的 sequence-parallel 组可以通过 model-parallel 接口暴露。若直接把该值当成 TP 度数，转换器会推断错误的合并方式。默认通用元数据构造要求 PP、TP 都为 1。AutoTP、流水线或专家模型要回查保存的分片和专家信息，先在原拓扑验收恢复，再单独验证转换后的参数形状和优化器状态。
+
+固定依据见 [engine.py @ b649dde7](https://github.com/deepspeedai/DeepSpeed/blob/b649dde77521d1f0a71db76f349824b8278e1e44/deepspeed/runtime/engine.py)、[test_reshape_checkpoint.py @ b649dde7](https://github.com/deepspeedai/DeepSpeed/blob/b649dde77521d1f0a71db76f349824b8278e1e44/tests/unit/checkpoint/test_reshape_checkpoint.py)。
 
 ## 2026-11-27：完成后发布与 module-only 的 NVMe 约束
 

@@ -6,7 +6,7 @@ engine: cross-engine
 review_level: navigation-only
 runtime_validated: false
 sources: []
-generated_body_sha256: a7dbeae27e9e942a439ff9ae128114a197b092b93d8e526c34fa5f361f1cf487
+generated_body_sha256: bf77ab0db3be00d8db2aabd5519a5cb646a166cdf3cd387e1b58aa97058273b0
 ---
 
 # 官方来源与按需查阅
@@ -178,7 +178,7 @@ generated_body_sha256: a7dbeae27e9e942a439ff9ae128114a197b092b93d8e526c34fa5f361
 
 ## baidu-loong-megatron
 
-[官方入口](https://github.com/baidu-baige/Loong-Megatron) · [PR 入口](https://github.com/baidu-baige/Loong-Megatron/pulls) · 登记分支 `add0f922177e450efcaa411ef880456a09c8022d`
+[官方入口](https://github.com/baidu-baige/Loong-Megatron) · [PR 入口](https://github.com/baidu-baige/Loong-Megatron/pulls) · 登记分支 `9c37dc1b16e3db0ddd59f735aa6c22ee0c679fed`
 
 - [固定源码阅读入口](../projects/loongforge/knowledgebase/upstream/source-map/baidu-loong-megatron.md)；按固定 commit 查文件、调用者和测试。
 - [选定文档原文](../projects/loongforge/knowledgebase/upstream/docs/baidu-loong-megatron/)；保留原版本和适用范围。

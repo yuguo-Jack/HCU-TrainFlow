@@ -6,7 +6,7 @@
 
 1. 提取最小检索条件：现象/首个错误、库/符号、gfx/DTK、进程模型、phase、shape/dtype、最后正常版本。先查同环境已验证证据，避免重复搜索同一问题。
 2. 用 `$hcu-knowledge-search` 查询 HCU 机制和案例，再读命中正文/原件及版本。复杂问题分为数据/框架、通信/runtime、设备/系统几个机制查询；不要只搜整段日志。
-3. 无答案、相互矛盾或版本落后时，按知识搜索 Skill 的 `search-pr` → `read-pr` → `read-pr-code` 追已收录或尚未收录的 PR/MR。读描述、review、最终改动、测试和合入状态；本地无命中不表示上游没有修复。
+3. 无答案、相互矛盾或版本落后时，按知识搜索 Skill 的 `search-pr` → `read-pr` → `read-pr-code` 追已收录或尚未收录的 PR/MR。先读描述、必要改动、测试和合入状态，结论需要时再读相关讨论。多分支问题先用 `branches --project PROJECT` 核对登记分支、默认分支及固定 SHA，再用 `search-pr --repo URL --branch NAME` 限定目标分支，重复 `--branch` 可分别查证多个分支，`--source-branch` 用于来源分支。近期活跃度仅用于发现入口，现场适用性仍由实际加载版本判定。
 4. 官方训练引擎问题可联用 `$hcu-trainflow-wiki-search`。仍不足时主动搜索匹配版本的官方文档、公开 issue/PR 和工程经验；外部经验用于生成可验证假设，结论回到 HCU 实际实现。公开查询只带通用错误/符号，私有源码、节点地址和任务数据不外传。
 5. 追到**实际加载制品对应的源码**：应用调用者 → 参数/分派 → 库/runtime → 测试。记录仓/分支、完整 SHA、submodule/build、路径/符号和实际二进制身份；最新源码只作比较，不能冒充现场实现。参考缓存与修改/提 PR 的开发 checkout 分开。
 6. 每条候选经验写适用条件、支持/反证、与现场差异及最小验证。权限/网络/缺符号时保留缺口并请求所需帮助，不能以未读到替代已排除。按预算做能区分假设的实验；基本尝试无新证据则升级，而非继续堆命令。
@@ -17,6 +17,7 @@
 python -X utf8 <KB_ROOT>/kb.py --root <KB_ROOT> search "RCCL 卡死 collective 参数"
 python -X utf8 <KB_ROOT>/kb.py --root <KB_ROOT> read runtime-failure-triage
 python -X utf8 <KB_ROOT>/kb.py --root <KB_ROOT> search-pr "graph proxy hang" --project rccl
+python -X utf8 <KB_ROOT>/kb.py --root <KB_ROOT> branches --project cluster-manager
 ```
 
 默认搜索按 KB 配置联查飞书；显式离线时用 `--mode local`。返回摘要不是正文证据；`pending`/partial 材料仍可查阅，但适用范围和图片未解读项保持未知。

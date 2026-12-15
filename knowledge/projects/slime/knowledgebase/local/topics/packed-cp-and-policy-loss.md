@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-15'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
@@ -62,10 +62,22 @@ sources:
   path: slime/backends/megatron_utils/data.py
   commit: 79aa41a884ab0bf65222c94418f6357d3c31192b
   sha256: 4ad54bbd49045b60006a91807b92539086055785fec4d284c09ef0acaa855cff
+- source: thudm-slime
+  path: slime/backends/megatron_utils/loss.py
+  commit: 8ec3d9edd9d19ac08e989770dad502f9e3d4db89
+  sha256: 3d6a9017788a61086e27dab7b931b18aa9defd30994d4a68d8e700e69092cc0a
 retrieved_on: '2026-11-18'
 ---
 
 # Slime：packed CP、策略 loss 与 sample/token 分母
+
+## 8ec3d9edd9d1 的仅采指标时保留原 policy loss
+
+TIS 与 ICE 路径均在 `args.use_tis` 条件下才修改 `pg_loss`。只开 mismatch 指标不会隐式更换优化目标。检查 rollout 与训练 logprob、TIS 权重统计及实际 loss 梯度，保持 CP、mask 和真实 step 的分母一致；全 mask 与变长样本按原数值矩阵复验。
+
+[slime/backends/megatron_utils/loss.py](https://github.com/THUDM/slime/blob/8ec3d9edd9d19ac08e989770dad502f9e3d4db89/slime/backends/megatron_utils/loss.py)
+
+本节为固定源码审阅，未执行上游或 HCU 训练。既有章节继续按各自固定版本使用。
 
 ## packed数据与CP不是一个开关
 

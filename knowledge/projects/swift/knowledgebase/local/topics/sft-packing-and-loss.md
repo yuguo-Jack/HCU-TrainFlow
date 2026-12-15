@@ -10,10 +10,18 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: modelscope-ms-swift
+  path: swift/megatron/trainers/base.py
+  commit: 8e21a6d26efab35b27e5a6deacc6fc5c742a316e
+  sha256: c7d70cf565c2077c79ec5829b198eb87a89151fce959cd6bb7706a28affa4e1a
+- source: modelscope-ms-swift
+  path: swift/megatron/trainers/trainer.py
+  commit: 8e21a6d26efab35b27e5a6deacc6fc5c742a316e
+  sha256: c652173e93ecf76aa628f4c0c92d0227958b0f8e54396f35a7f994d587471fab
 - source: modelscope-ms-swift
   path: swift/template/base.py
   commit: 8ea87b61288b2642fa9cc38b95e95d10416609e0
@@ -66,6 +74,12 @@ retrieved_on: '2026-11-18'
 ---
 
 # ms-swift SFT：packing、序列并行与 loss 归一化
+
+## MTP 的忽略标签与日志缩放
+
+在 8e21a6d2，启用 MTP、有 labels 且调用方未传 loss_mask 时，Megatron trainer 用 labels != -100 补出掩码，防止忽略位置参与辅助损失。单独记录主目标和各 MTP 目标的有效 token 数。按 token 归一化的日志已跨 microbatch 和记录步累计分子、分母，再除以二者的个数会低估辅助损失。用含短样本和填充的相同数据核对梯度及日志，若调用方已有掩码还要检查移位后对齐。
+
+固定依据见 [base.py @ 8e21a6d2](https://github.com/modelscope/ms-swift/blob/8e21a6d26efab35b27e5a6deacc6fc5c742a316e/swift/megatron/trainers/base.py)、[trainer.py @ 8e21a6d2](https://github.com/modelscope/ms-swift/blob/8e21a6d26efab35b27e5a6deacc6fc5c742a316e/swift/megatron/trainers/trainer.py)。
 
 ## 2026-11-27：thinking 配置优先级和当前轮边界
 

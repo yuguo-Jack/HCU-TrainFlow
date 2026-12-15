@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-27'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
@@ -78,11 +78,32 @@ sources:
   path: tests/rl/unit_tests/cpu/test_vllm_wrapper.py
   commit: 361ae5df6280e578614026b206d801d6ea1baf98
   sha256: d254cf2b23d7762dc7574d4bcb74b6b8307f0874b871c7e0f64f581cb7df7918
+- source: pytorch-torchtitan
+  path: torchtitan/components/checkpointer/base.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 7842881633f5aa845f33451330ede33050f2b29a2d445716c1d78e5dcf16acc1
+- source: pytorch-torchtitan
+  path: torchtitan/rl/transport/model_state_dict.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 19c5ed5fbc025bc8e97cef371195b9edb3867759a83148118f2b41ba0ba6b864
+- source: pytorch-torchtitan
+  path: torchtitan/rl/trainer/trainer.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: ab9a5d027af08c116f0d1481ddef61e11e1642eef5ed64b17cbf458a4f3e0f33
 pr_sources:
 - pr-pytorch--torchtitan-5107
 - pr-pytorch--torchtitan-5268
 ---
 # 案例：TitanRL 权重同步的训练侧暂存与生成侧峰值
+
+
+## 新快照与 delta transport 的验证入口
+
+当前 snapshot_state_dict 与 checkpointer 缓存分离，避免权重同步改写正在异步保存的数据；prepare_transfer 统一 staging 和等待，delta transport 仅在首轮完整传输后发送变化。该机制须连同模型代次、缺 rank、超时取消与正常恢复检查。原案例的显存数据仍属于其原配置，新增 delta 路线的收益和峰值在本页没有实测。
+
+[torchtitan/components/checkpointer/base.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/components/checkpointer/base.py) [torchtitan/rl/transport/model_state_dict.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/rl/transport/model_state_dict.py) [torchtitan/rl/trainer/trainer.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/rl/trainer/trainer.py)
+
+本节按开发主线 `b7708a62` 的固定字节解释，未执行训练或目标设备验收。既有章节的实现和数据仍以各自固定版本为准。
 
 ## 案例回看与当前权重同步入口
 

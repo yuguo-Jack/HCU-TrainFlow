@@ -10,9 +10,21 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 coverage: frozen source delta and consumer review; unchanged files rechecked; no HCU runtime validation
 sources:
+- source: ascend-mindspeed-llm
+  path: .gitmodules
+  commit: 2934ad632f78d4f4fc1550b208be38efd9be8241
+  sha256: fffb397bbe3cff135ea88b649129e53d551b010df5c1d411daef7c2ab8731d57
+- source: ascend-mindspeed-llm
+  path: docs/en/pytorch/features/mcore/checkpoint_resume.md
+  commit: 2934ad632f78d4f4fc1550b208be38efd9be8241
+  sha256: 117db2a83a644c4b2e7ae07937e8c79ef2cced0bcb1fe421024fa0ec594f1fa4
+- source: ascend-mindspeed-llm
+  path: docs/en/pytorch/features/mcore/high_availability.md
+  commit: 2934ad632f78d4f4fc1550b208be38efd9be8241
+  sha256: 36c973f897cafd6446cdcd967b1bbe1e713d164ec460724dd0181b6223eed127
 - source: ascend-mindspeed
   path: README.md
   commit: c2357e9ae4689cf1791a5f258217cd256ce41ce1
@@ -73,6 +85,12 @@ retrieved_on: '2026-11-04'
 ---
 
 # MindSpeed 与 MindSpeed-LLM：特性底座、模型训练和恢复
+
+## 恢复、算子与依赖版本的查证顺序
+
+2934ad63 的 .gitmodules 不再声明旧 torchao-ascend 子模块，旧指令不能证明量化依赖已安装。先核对安装记录、实际导入位置与模型使用的 backend。常规 checkpoint 恢复文档要求 NPU 数及 TP、DP 策略匹配。弹性缩容另有控制面与副本要求，不能据此跳过常规恢复的拓扑检查。
+
+固定依据见 [.gitmodules @ 2934ad63](https://github.com/Ascend/MindSpeed-LLM/blob/2934ad632f78d4f4fc1550b208be38efd9be8241/.gitmodules)、[checkpoint_resume.md @ 2934ad63](https://github.com/Ascend/MindSpeed-LLM/blob/2934ad632f78d4f4fc1550b208be38efd9be8241/docs/en/pytorch/features/mcore/checkpoint_resume.md)、[high_availability.md @ 2934ad63](https://github.com/Ascend/MindSpeed-LLM/blob/2934ad632f78d4f4fc1550b208be38efd9be8241/docs/en/pytorch/features/mcore/high_availability.md)。
 
 ## 2026-11-27：安装镜像说明对齐 26.2 配套
 

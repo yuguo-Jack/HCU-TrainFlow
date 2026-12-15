@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-18'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
@@ -82,8 +82,31 @@ sources:
   path: torchtitan_recipes/rl/model_configs.py
   commit: 361ae5df6280e578614026b206d801d6ea1baf98
   sha256: fe0da78525a977441c3d762b4cbfef36485de6b9c206dd593e11cd9c3e55ff00
+- source: pytorch-torchtitan
+  path: torchtitan/config/parallelism.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 6b5bcc5df19b8c50407cdd21a245861b88179523b7bb14e1f57bf00f1a2c655e
+- source: pytorch-torchtitan
+  path: torchtitan/training_engine.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 4095cf0b4124f0080377de966eb324924ebb213be60d5544dc5a2327a1d73b89
+- source: pytorch-torchtitan
+  path: torchtitan/distributed/activation_remat.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 61c4aa70ae9cc387d03de82bae093d396314ebe353b9a1b587a3d77ef675b2ac
 ---
 # TorchTitan 官方工程：定位、能力边界与阅读路线
+
+
+## 分片、激活存储与训推同步的新入口
+
+当前主线将 FSDP 的配置与训练消费统一转入 `storage_sharding` 协议。迁移时核对最终模型布局、稀疏专家 mesh、梯度裁剪和 checkpointer 的消费方，不能只重命名配置字段。激活 remat 可同时控制卸载和量化存储，量化会改变数值；模型与局部编译还需检查确定性条件。
+
+RL 的权重传输新增 prepare/分批读取和可选 delta 路线，保存快照与异步 staging 的缓冲区寿命分别管理。新主线的能力不自动进入 HCU 已部署版本，也不改变旧性能报告的配方。具体用法进入下面各专题。
+
+[torchtitan/config/parallelism.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/config/parallelism.py) [torchtitan/training_engine.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/training_engine.py) [torchtitan/distributed/activation_remat.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/distributed/activation_remat.py)
+
+本节按开发主线 `b7708a62` 的固定字节解释，未执行训练或目标设备验收。既有章节的实现和数据仍以各自固定版本为准。
 
 ## 在 TrainFlow 中的定位
 

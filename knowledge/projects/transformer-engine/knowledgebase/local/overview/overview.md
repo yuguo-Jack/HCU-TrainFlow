@@ -9,9 +9,21 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-04'
 sources:
+- source: nvidia-transformerengine
+  path: docs/installation.rst
+  commit: be0c0e43cc3c5b43b6536eda380b8efb7bf0b8fc
+  sha256: 9d8408b950298c550a9d0ce27793ed5538da6abd1beae0318f770de2206038b5
+- source: nvidia-transformerengine
+  path: setup.py
+  commit: be0c0e43cc3c5b43b6536eda380b8efb7bf0b8fc
+  sha256: e135494966b54808670dc5cf879daefec0fcf57438f4eed9a9a762dd63651715
+- source: nvidia-transformerengine
+  path: docs/envvars.rst
+  commit: be0c0e43cc3c5b43b6536eda380b8efb7bf0b8fc
+  sha256: 12cf89c164422b72ff7bc7afc3350cd7524744f9bf300a0e9e93d997c3e6269a
 - source: nvidia-transformerengine
   path: README.rst
   commit: 720b25258be3b60f482afff8aef00d4cad88fa16
@@ -83,8 +95,15 @@ sources:
   commit: 0c4a13f48b01bf2b06f9bcf4b3b44d2b3f5766b0
   sha256: 3be70209e9b0ae7530cc0e738b02c8573d5086d706a9cf96d0df98e4a5adcef6
 ---
-
 # Transformer Engine 官方工程：定位、目录与训练调用链
+
+## 新的构建与执行条件
+
+`be0c0e43cc3c` 的安装下限为 cuDNN 9.18.1、Frontend 1.35.1、apache-tvm-ffi 0.1.12，另需 Python development headers，setup 加入 nvidia-cutlass-dsl>=4.8.0。JAX 扩展的 Frontend 头文件与包版本需匹配，升级后重建。
+
+CuTeDSL 运行开关改为默认开启。NVFP4 stochastic rounding 在 CuTeDSL 与 CUDA C++ 中使用不同随机 bits，同 seed 不证明相同输出。先确认实际 kernel 路线再比较数值，HCU 仍按自己的分支与 ABI 核对。
+
+依据固定版本的[docs/installation.rst](https://github.com/NVIDIA/TransformerEngine/blob/be0c0e43cc3c5b43b6536eda380b8efb7bf0b8fc/docs/installation.rst)、[setup.py](https://github.com/NVIDIA/TransformerEngine/blob/be0c0e43cc3c5b43b6536eda380b8efb7bf0b8fc/setup.py)、[docs/envvars.rst](https://github.com/NVIDIA/TransformerEngine/blob/be0c0e43cc3c5b43b6536eda380b8efb7bf0b8fc/docs/envvars.rst)。未执行上游测试或目标硬件验证。下文旧版结论沿用各自固定证据。
 
 ## 为什么训练工作流要单独维护 TE
 

@@ -26,14 +26,29 @@ def adequate(results, query):
     return False
 
 
+def _hcu_routes(project, query):
+    """Match explicit project aliases only, never infer a repo from unrelated local hits."""
+    from .knowledge_layout import external_routes
+    for route in external_routes(project):
+        if route.get('owner') != 'HCU-Knowledge':
+            continue
+        for name in route.get('search_terms', []):
+            if name and re.search(r'(?<![a-zA-Z0-9_])' + re.escape(name) + r'(?![a-zA-Z0-9_])', query, re.I):
+                yield {k: route[k] for k in ('id', 'hcu_project', 'entry', 'search_skill')}
+                break
+
+
 def augment(store, project, result, query, *, mode='auto', engine=None, source=None,
             repos=(), pr_query=None, limit=10):
     from . import official
     from .capture_policy import discovery_project
+    lite = discovery_project(project)
+    routes = list(_hcu_routes(project, query)) if lite else []
+    if routes:
+        result['external_routes'] = routes
     if mode == 'off':
         result['online_pr'] = {'status': 'disabled'}
         return result
-    lite = discovery_project(project)
     local = result.get('results', [])
     if not lite:
         # Preserve the pre-lite empty-result fallback for old projects.
@@ -48,6 +63,11 @@ def augment(store, project, result, query, *, mode='auto', engine=None, source=N
     fresh = bool(FRESH.search(query))
     result['evidence_sufficiency'] = {'local_candidates': len(local), 'lexically_adequate': enough,
                                      'freshness_or_pr_intent': fresh, 'semantic_answer_verified': False}
+    if routes and not (engine or source or repos):
+        result['online_pr'] = {'status': 'scope-required', 'results': [],
+                               'instruction': 'Follow external_routes via hcu-knowledge-search. '
+                                              'Use an explicit official scope for a separate public PR query.'}
+        return result
     if mode != 'always' and enough and not fresh:
         result['online_pr'] = {'status': 'not-requested', 'reason': 'Local candidates still require reading'}
         return result

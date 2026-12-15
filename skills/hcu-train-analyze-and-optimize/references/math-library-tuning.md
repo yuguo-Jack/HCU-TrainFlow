@@ -70,6 +70,8 @@ hipBLASLt/grouped GEMM 当前仍按真实复现交接，不套用 rocBLAS 自行
 
 DTK develop `271b4ad0` 的 CMake 版本为 2.20，RNN hipnn Find 将第一次 invoker 调用单独预热，再进入 `RunFindKernelAndMeasure` 的默认采样。遇到 RNN 选核耗时时分别记录预热、查找、缓存命中和真实执行；卷积与其他 solver 按各自路径分析。固定入口见[RNN Find 实现](http://42.228.13.241:20080/dcutoolkit/deeplearing/miopen/-/blob/271b4ad0f151a1e794cf53da663329af5597d94c/src/include/miopen/rnn/rnn_hipnn_find.hpp)。
 
+Driver 网络模式的日志缺失先查采集链。MIOpen `develop@ae6ed0a` 调整了 `driver/net/fd_catch.cpp` 的重定向失败清理、非阻塞读取和 poll 超时处理。保留退出状态、管道错误与原生 stderr，再核对 solver 日志和实际调用；空日志不能证明 solver 未执行，也不能据此认定算子正确。通过大库 `miopen` 固定源码确认部署版本是否包含该处理，避免把采集错误归为库内算法失败。
+
 当前 `592d0c39b4d5876f82292a4e52f2282ff48c4044` 的 [公开 FindMode 声明](http://42.228.13.241:20080/dcutoolkit/deeplearing/miopen/-/blob/592d0c39b4d5876f82292a4e52f2282ff48c4044/include/miopen/miopen.h) 区分 Normal=1、Fast=2（FDB miss 后 Immediate fallback）、Hybrid=3（miss 后 Find）与 DynamicHybrid=5（miss 后跳过非 dynamic kernel）；环境可覆盖默认。setter 能读写枚举不证明每条 solver 路线都已测试，内部环境扩展也不能由公共枚举反推。新增 forward/dgrad/wgrad `GetWorkSpaceSizeRange` 的[实现](http://42.228.13.241:20080/dcutoolkit/deeplearing/miopen/-/blob/592d0c39b4d5876f82292a4e52f2282ff48c4044/src/convolution_descriptor.cpp)只统计未禁用且适用的 Hipnn solver，关闭 search/perfdb 访问，无适用项会失败；它不是全后端 autotune，也不能当成模型峰值显存或当前 wheel 公共 ABI 已支持的证明。
 
 Find 模式的既有查证基点为 [66f318c4](http://42.228.13.241:20080/dcutoolkit/deeplearing/miopen/-/blob/66f318c40eebc72b5812590239451fbe28bbc99d/src/include/miopen/find_controls.hpp) 和 DTK 26.10 手册 §4.1；当前增量另对照 [c8f09a6b 的消费者](http://42.228.13.241:20080/dcutoolkit/deeplearing/miopen/-/blob/c8f09a6b704e39a7a937268b81d259b82e446903/src/convolution_descriptor.cpp)，通过大库 `miopen-tuning-and-cached-solution` 追 API、测试和边界。这里保留处理方法，不复制 HCU 仓 Wiki；具体命令/缓存路径随部署查证，读写范围沿用任务规则。本轮为资料与源码核对，未新增硬件调优实测。

@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-18'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
@@ -126,12 +126,33 @@ sources:
   path: tests/rl/unit_tests/cpu/test_model_state_dict_transport.py
   commit: 361ae5df6280e578614026b206d801d6ea1baf98
   sha256: 545285c0ebd315d40efa3de6bb8be82f0f5a0799b03ca5292530befe74fa04fe
+- source: pytorch-torchtitan
+  path: .ci/docker/requirements.txt
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 960e17fd8b3004a320410f3ebb59658fad156121d3d5757ee30b5be09b40b4a0
+- source: pytorch-torchtitan
+  path: .ci/docker/requirements-rl.txt
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: f49b5ff586cf78287477b74d7de9d09add9946bc8a272e39c98f8454e91ff881
+- source: pytorch-torchtitan
+  path: torchtitan/training_engine.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 4095cf0b4124f0080377de966eb324924ebb213be60d5544dc5a2327a1d73b89
 pr_sources:
 - pr-pytorch--torchtitan-5277
 - pr-pytorch--torchtitan-5280
 - pr-pytorch--torchtitan-5288
 ---
 # TorchTitan 安装、Python 配方、启动与分层测试
+
+
+## 当前依赖与迁移验证范围
+
+本轮 CI 依赖将 `renderers` 更新为 0.3.0，RL 的 `torchmonarch` 下限为 0.8.1。部署仍以目标分支的依赖声明和构建日志为准。除了导入与启动，迁移分片协议后检查模型布局、梯度裁剪、保存加载和 RL 权重同步；不能以本页的官方依赖版本替换 HCU 已验收的训练环境。
+
+[.ci/docker/requirements.txt](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/.ci/docker/requirements.txt) [.ci/docker/requirements-rl.txt](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/.ci/docker/requirements-rl.txt) [torchtitan/training_engine.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/training_engine.py)
+
+本节按开发主线 `b7708a62` 的固定字节解释，未执行训练或目标设备验收。既有章节的实现和数据仍以各自固定版本为准。
 
 ## 1. 先锁提交和环境
 

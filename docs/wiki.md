@@ -55,6 +55,8 @@ wiki-update/wiki-apply 按导航输入变化条件刷新轻量目录，包括实
 
 ## 从问题到 PR 和源码
 
+`wiki-search` 遇到 `byte_flux`、`hcu-traces`、`hip_benchmark`、`DTK Tensile` 等明确别名时，在 `external_routes` 提示对应大库项目。保留本地候选，但不从不相关候选推断公开 PR 仓库。需要对照官方仓时显式选择 `--repo`、`--engine` 或 `--source`，用 `--pr-query` 提供适合公开检索的词。离线模式仍可显示本地路由，查阅原件与权限需另行核实。
+
 先用 `wiki-search "问题关键词" --project PROJECT` 跨全部类型检索；环境经验未必带引擎标签，不要一开始就用 `--engine` 排除它。根据结果核对环境、模型与版本后再缩小范围。`wiki-update` 等来源命令维护登记的官方来源，不会从任务日志自动写出共享经验总结；后者由更新 Skill 按 [知识归属](knowledge-architecture.md) 精选、编写和验证。
 
 ```bash

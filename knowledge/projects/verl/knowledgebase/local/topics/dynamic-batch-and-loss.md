@@ -10,8 +10,9 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
-coverage: fixed source delta and current V1/backend/restore consumers; historical evidence retained; no HCU runtime validation
+reviewed_on: '2026-12-15'
+coverage: fixed source delta and current V1/backend/restore consumers; historical
+  evidence retained; no HCU runtime validation
 sources:
 - source: volcengine-verl
   path: verl/utils/kernel/linear_cross_entropy.py
@@ -137,10 +138,26 @@ sources:
   path: tests/utils/test_seqlen_balancing.py
   commit: e691cce10c3b4869b8502dd304564e0154bb0d50
   sha256: 986707b2baae315413b19f6bed23d8fb55c18a9dc32d448702e49076826497da
+- source: volcengine-verl
+  path: verl/utils/tensor/seqlen_balancing.py
+  commit: ac82ed0e8b7ec411e99510bea1c3d752ca50467f
+  sha256: 439203bcd6793230d67179bffa0f57fdaa0f464cb74c6711d3441cc493beff80
+- source: volcengine-verl
+  path: verl/trainer/ppo/core_algos.py
+  commit: ac82ed0e8b7ec411e99510bea1c3d752ca50467f
+  sha256: 6152f0bbf5af8550930cc1944dff108f0f26272f2f16d1644bfefff7f9d69d2d
 retrieved_on: '2026-11-18'
 ---
 
 # verl：动态批次的硬 token 上限、GRPO 分组与 loss 聚合
+
+## ac82ed0e8b7e 的对齐预算、空 batch 与显式 clip 边界
+
+`sequence_length_alignment` 对样本 token cost 向上取整，`batch_length_alignment` 将容量向下对齐，两个值要求为正，容量至少容纳一个批次对齐单位。全 mask 的 token 分母夹到至少 1，保留零贡献并避免 0/0。`ppo_clip_ratios` 仅在上下界为 None 时回退 `clip_ratio`，显式 0 仍是配置值。分别验证 packing 还原顺序、有效 mask、梯度及不同 microbatch 的聚合。
+
+[verl/utils/tensor/seqlen_balancing.py](https://github.com/verl-project/verl/blob/ac82ed0e8b7ec411e99510bea1c3d752ca50467f/verl/utils/tensor/seqlen_balancing.py) · [verl/trainer/ppo/core_algos.py](https://github.com/verl-project/verl/blob/ac82ed0e8b7ec411e99510bea1c3d752ca50467f/verl/trainer/ppo/core_algos.py)
+
+本节为固定源码审阅，未执行上游或 HCU 训练。既有章节继续按各自固定版本使用。
 
 ## 2026-11-27：多查询 logprob 与静态 padding 的适用范围
 

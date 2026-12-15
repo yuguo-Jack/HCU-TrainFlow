@@ -10,7 +10,7 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 coverage: reviewed implementation chains and official guides; not all models, backends
   or HCU runtime qualification
 sources:
@@ -126,10 +126,26 @@ sources:
   path: tests/model_executor/test_sleep_mode_tensor_ownership.py
   commit: a2915755bf1dcaf80623e36d079713bfb190c1e7
   sha256: 655b3ac6b4ac396e37c8f45909d3d905cc2556c4b8dded6cc5c8ce4157a02afd
+- source: vllm-project-vllm
+  path: docs/features/sleep_mode.md
+  commit: 5f0a1dd04d9fcfaaf92803aed72a5d69939610c2
+  sha256: a72dae73b615322264af26b7c31495e482577c73c08b4a76d46780941c683994
+- source: vllm-project-vllm
+  path: vllm/v1/worker/gpu_worker.py
+  commit: 5f0a1dd04d9fcfaaf92803aed72a5d69939610c2
+  sha256: 20f033b62f2c12d1864d5d6740a0e4a294d9084500262afa0b17190075102de9
 retrieved_on: '2026-11-18'
 ---
 
 # vLLM sleep、KV 与调度：训练共卡的内存和数值交接
+
+## 5f0a1dd04d9f 的Graph scratch 与 live tensor 的 sleep 生命周期
+
+启用对应 Graph-memory 选项时，sleep 释放可重新写入的 pool scratch buffer，wake 在相同地址重新映射；这些 scratch 字节不再全部备份到 CPU。仍有 live tensor 的分配继续备份与恢复，Graph executable 保持驻留。该路径依赖 `cumem`、相应 CUDA/ROCm 能力和 Graph，按实际后端核对。测量 GPU 释放、主机备份量和 wake 后 replay 正确性，旧版本关于全部 pool 备份的成本估计按其原版本使用。
+
+[docs/features/sleep_mode.md](https://github.com/vllm-project/vllm/blob/5f0a1dd04d9fcfaaf92803aed72a5d69939610c2/docs/features/sleep_mode.md) · [vllm/v1/worker/gpu_worker.py](https://github.com/vllm-project/vllm/blob/5f0a1dd04d9fcfaaf92803aed72a5d69939610c2/vllm/v1/worker/gpu_worker.py)
+
+本节为固定源码审阅，未执行上游或 HCU 训练。既有章节继续按各自固定版本使用。
 
 ## 资源所有权与端到端目标
 

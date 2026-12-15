@@ -9,10 +9,22 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 coverage: Selected fixed-source changes and affected consumers; no upstream/HCU runtime
   execution
 sources:
+- source: baidu-baige-loongforge
+  path: loongforge/engines/torch/distributed/checkpoint.py
+  commit: 66fbd52372de696789aa16fd2178b128cb5dcb26
+  sha256: 499496805baa9d52134547135baf1ab47e85ee253fa18800d2f253f5ae69ae81
+- source: baidu-baige-loongforge
+  path: loongforge/engines/torch/base_trainer.py
+  commit: 66fbd52372de696789aa16fd2178b128cb5dcb26
+  sha256: 90915919c69b52f39c39cd53d0c65a42a11f2d48b543dd7a735dca05ef51ccf6
+- source: baidu-baige-loongforge
+  path: loongforge/training/embodied/sft.py
+  commit: 66fbd52372de696789aa16fd2178b128cb5dcb26
+  sha256: 791fc4a62aa50d115391c286896811625e32ba0d2876c3de1604394ad735dc9d
 - source: baidu-baige-loongforge
   path: loongforge/embodied/distributed/checkpoint.py
   commit: c4e0a8690cd11b3b49d3ce59626163807709f485
@@ -73,6 +85,12 @@ retrieved_on: '2026-11-27'
 ---
 
 # LoongForge Torch-native：异步保存完成投票与 DCP 恢复
+
+## 66fbd523 的具身保存入口
+
+沿 training/embodied/sft.py 选择的 BaseTrainer 进入 engines/torch/distributed/checkpoint.py。旧 checkout 中 embodied/distributed 的定位只适用于原版本。迁移时核对各 rank 的保存完成事件、优化器状态归属、最新可读步和恢复首步数值。只出现目录或某个分片时仍应使用上一份完整快照。
+
+固定依据见 [checkpoint.py @ 66fbd523](https://github.com/baidu-baige/LoongForge/blob/66fbd52372de696789aa16fd2178b128cb5dcb26/loongforge/engines/torch/distributed/checkpoint.py)、[base_trainer.py @ 66fbd523](https://github.com/baidu-baige/LoongForge/blob/66fbd52372de696789aa16fd2178b128cb5dcb26/loongforge/engines/torch/base_trainer.py)、[sft.py @ 66fbd523](https://github.com/baidu-baige/LoongForge/blob/66fbd52372de696789aa16fd2178b128cb5dcb26/loongforge/training/embodied/sft.py)。
 
 ## Embodied 的 DeepSpeed 与 DCP 恢复分支
 

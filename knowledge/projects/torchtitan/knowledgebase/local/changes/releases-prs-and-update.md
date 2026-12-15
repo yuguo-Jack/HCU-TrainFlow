@@ -9,7 +9,7 @@ stages:
 visibility: public
 review_level: selected-source-and-tutorial-reading
 runtime_validated: false
-reviewed_on: '2026-11-18'
+reviewed_on: '2026-12-15'
 retrieved_on: '2026-11-18'
 coverage: Curated source chains and official evidence at a fixed main commit; not
   all models, backends or HCU runtime validated.
@@ -102,6 +102,18 @@ sources:
   path: torchtitan_recipes/rl/model_configs.py
   commit: 361ae5df6280e578614026b206d801d6ea1baf98
   sha256: fe0da78525a977441c3d762b4cbfef36485de6b9c206dd593e11cd9c3e55ff00
+- source: pytorch-torchtitan
+  path: torchtitan/config/parallelism.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: 6b5bcc5df19b8c50407cdd21a245861b88179523b7bb14e1f57bf00f1a2c655e
+- source: pytorch-torchtitan
+  path: torchtitan/distributed/local_compile.py
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: c26f2772a7434da873b29538da8405940ac6778684d09a38898375d4cd55d032
+- source: pytorch-torchtitan
+  path: torchtitan/rl/transport/MODEL_STATE_DICT_TRANSPORT.md
+  commit: b7708a622bcc503276ef98fa04a9ddfa412f4688
+  sha256: c930f4d56cc551fd613e9503a69c1cf2e72706a183a53e3b10e75ab662f7e6c4
 pr_sources:
 - pr-pytorch--torchtitan-4760
 - pr-pytorch--torchtitan-5033
@@ -116,6 +128,15 @@ pr_sources:
 - pr-pytorch--torchtitan-5288
 ---
 # TorchTitan 官方教程、Release、特性 PR 与持续更新
+
+
+## 本次开发主线与发布状态
+
+此次固定开发提交是 `b7708a622bcc503276ef98fa04a9ddfa412f4688`。分片协议、激活存储、局部编译和 RL transport 均有实际消费端变化，各专题按文件展开。该提交与正式 release、当前 HCU 父锁及运行环境分别核对；普通 PR 继续按问题联搜，未逐条读取全历史讨论。
+
+[torchtitan/config/parallelism.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/config/parallelism.py) [torchtitan/distributed/local_compile.py](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/distributed/local_compile.py) [torchtitan/rl/transport/MODEL_STATE_DICT_TRANSPORT.md](https://github.com/pytorch/torchtitan/blob/b7708a622bcc503276ef98fa04a9ddfa412f4688/torchtitan/rl/transport/MODEL_STATE_DICT_TRANSPORT.md)
+
+本节按开发主线 `b7708a62` 的固定字节解释，未执行训练或目标设备验收。既有章节的实现和数据仍以各自固定版本为准。
 
 ## 本轮固定范围
 

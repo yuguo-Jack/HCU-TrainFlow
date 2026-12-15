@@ -45,6 +45,8 @@
 
 参数之间可能互斥或依赖：融合后端影响图捕获与临时内存，重算影响通信可隐藏窗口，微批改变算子 shape，推理缓存影响训练可用显存。把必要组合与互斥关系先写清，再安排实验；不要独立打开全部“优化开关”后猜收益来源。
 
+EP 重叠与重计算的组合也按部署版本查证。HCU Megatron `core_v0.19.2@72b4fd8d` 的[特性说明](https://github.com/HYGON-AI/Megatron-LM-das/blob/72b4fd8d69ff235a47d3123cd9e72e5034f8cb02/features.md)在已启用 EP overlap 和 full recomputation 的前提下提供 `--integrate-recompute-to-ep-comm-overlap`，提前一层的 `--ep-overlap-early-recompute` 另要求每个 block 的层数大于 1。调度图的 A2A 可隐藏比例不能换算成整步加速。固定 token 路由、种子和精度，对照未开启组合的已验基线检查梯度、loss、最重 rank 峰值和暴露通信，再决定是否保留。该版本 Echo 的特性校验仍拒绝集成重计算，需单独核对 planner 与 dispatch metadata；该提交的[细粒度路由](https://github.com/HYGON-AI/Megatron-LM-das/blob/72b4fd8d69ff235a47d3123cd9e72e5034f8cb02/hcu_megatron/core/models/gpt/fine_grained_callables.py)明确拒绝 Echo 的 graph pre-dispatch replay，不能因 eager 或 TAOT 路径修复就推定 Graph 支持。
+
 HCU Megatron `core_v0.19.2@ebc8f57b` 的 Echo Expert 默认关闭，备用专家数须为正且被 EP size 整除。其通信后端参数选择的是专家权重传输，DeepEP 路线还要求 EP>1。细粒度 EP overlap 会在 pre-dispatch 内安排规划与权重分发，此时独立 echo-overlap flag 无效，与集成 recompute 组合会拒绝；梯度累积融合要求立即计算 wgrad。比较负载均衡收益时保存真实路由和最慢 rank，force-load-balancing 的随机路由会改变比较问题。参数和互斥条件见[特性校验](https://github.com/HYGON-AI/Megatron-LM-das/blob/ebc8f57b3faf855f8bba079e0b8ecff6beef015b/hcu_megatron/features_manager/moe/echo_expert_feature.py)。
 
 源码新增硬拒绝时，先在最终 resolved 配方和自动启用链之后检查。官方 Primus `0ea805946fb45e12e49e28c7217fa194733ea5dc` 的 [参数校验](https://github.com/AMD-AGI/Primus/blob/0ea805946fb45e12e49e28c7217fa194733ea5dc/primus/backends/megatron/patches/args/rocm_arg_validation.py) 将 `deferred_cross_entropy` 与 `use_turbo_cross_entropy` 判为互斥：两者替换同一 CE 入口，patch 失败只写日志不足以保证模型按预期执行。它还拒绝名字含 `muon` 的优化器与 Turbo grouped experts 的组合；该判断要求 Turbo、Turbo grouped GEMM、MoE grouped GEMM 和专家数同时生效，因为堆叠的三维专家权重不会接受 Muon 的二维正交化，可能静默交给 scalar optimizer。关闭 Turbo grouped GEMM 时，还须下调依赖它的 sync-free MoE stage 2/3，重新核对有效配置与参数组。此为该官方提交的校验与测试设计，不代表任意 HCU 分支已包含相同门禁；不能改成 Adam 来绕过原训练配方。
@@ -103,3 +105,7 @@ HCU Megatron 的同名 MoE 开关要从实际参数校验追到 dispatcher 实�
 原生调优后达到目标，可以不开发新 kernel，但仍需完成当前模式的热点解释、高贡献项/≥90% 覆盖与质量验收，给出停止依据；显著未解释空间、被阻塞选项和未验组合如实交接。共享 Wiki 只提炼可复用经验或最终里程碑，逐次参数实验留任务档案。
 
 引擎、底层库、HCU 配方或相关 PR 状态变化后，更新 Skill 时联动核对参数默认值/覆盖链、条件检查、后端选择、依赖及数值边界，修订失效的用法与关联入口；运行任务只重评受影响候选，不重复完整调参、不自动升级执行环境。
+
+## 默认路由改变时的对照
+
+先记录引擎继承展开后的环境和实际选中类。以 Primus 的 xAttention 为例，要核对 `turbo_attention_backend` 以及 Primus Turbo 和 attention 开关，不能照搬旧布尔键。遇到变长流水线，分开记录逻辑 token 和线上报文行数。Loong-Megatron 的交错调度可采用最大块填充并在接收侧还原，SFT 和不支持该组合的版本须回查协商形状路径。切换后核对跨 rank 报文配对、有效标签与梯度，再比较通信时间、显存和吞吐。

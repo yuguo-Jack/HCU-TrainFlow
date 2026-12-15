@@ -10,8 +10,9 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-03'
-coverage: fixed delta and actual rollout/training/recovery consumer review; no HCU runtime validation
+reviewed_on: '2026-12-15'
+coverage: fixed delta and actual rollout/training/recovery consumer review; no HCU
+  runtime validation
 sources:
 - source: inclusionai-areal
   path: areal/engine/awex/frozen_draft.py
@@ -233,10 +234,34 @@ sources:
   path: areal/infra/remote_inf_engine.py
   commit: e52cf9d1d0f1a5ef3ea5882808ebedbca4be1962
   sha256: cc82e86cc11f72326b1a510a6ab70c75cda6dbe2807c0697894ac24ce1ff3392
+- source: inclusionai-areal
+  path: areal/infra/utils/http.py
+  commit: b6faa9d3d0587b0d043dd9f69b2faddb7b20a587
+  sha256: ad5164564371714f8dc9d1fce270fdc030377ab893e664290d9ae3d34e0b7eff
+- source: inclusionai-areal
+  path: areal/engine/sglang_remote.py
+  commit: b6faa9d3d0587b0d043dd9f69b2faddb7b20a587
+  sha256: 19e1feefbefd0b251903df91a17dedde07824dfda6672e3b60447e97bc6931c3
+- source: sgl-project-sglang
+  path: python/sglang/srt/managers/scheduler_components/weight_updater.py
+  commit: cb2d3a4be5aa58d599495be943359acd1d437ee8
+  sha256: f410d9c129581fa88a83263fbebc03a1ee5230aa09d78e6b3b4b40717c44af53
 retrieved_on: '2026-11-18'
 ---
 
 # 异步 admission、版本和恢复
+
+## b6faa9d3d058 的重试请求与多模态拒绝的识别
+
+HTTP 层在每次尝试开始时调用可选 `payload_factory`，用该次生成的请求体发出 POST/PUT/DELETE。对账应保存实际 request ID 与 attempt，重试前核销旧请求。SGLang remote 的请求身份字段为 `rid`，并将多模态占位符数量不匹配归入输入拒绝；排障时区分输入无效、请求超时和服务故障，保留实际返回和原输入条件。
+
+[areal/infra/utils/http.py](https://github.com/areal-project/AReaL/blob/b6faa9d3d0587b0d043dd9f69b2faddb7b20a587/areal/infra/utils/http.py) · [areal/engine/sglang_remote.py](https://github.com/areal-project/AReaL/blob/b6faa9d3d0587b0d043dd9f69b2faddb7b20a587/areal/engine/sglang_remote.py)
+
+服务端固定 cb2d3a4be5aa 的权重更新先逐一核对所选 runner 的 load_rejection，并考虑 draft 自身的拒绝原因。客户端版本、selector、共享缓存状态、响应内容和所有副本完成状态分别匹配后，再核销这次发布。
+
+[python/sglang/srt/managers/scheduler_components/weight_updater.py](https://github.com/sgl-project/sglang/blob/cb2d3a4be5aa58d599495be943359acd1d437ee8/python/sglang/srt/managers/scheduler_components/weight_updater.py)
+
+本节为固定源码审阅，未执行上游或 HCU 训练。既有章节继续按各自固定版本使用。
 
 ## 2026-11-27：已确认终止、不确定请求和幂等提交
 

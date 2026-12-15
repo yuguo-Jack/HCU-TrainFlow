@@ -9,9 +9,17 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-11-27'
+reviewed_on: '2026-12-15'
 coverage: fixed source delta and actual consumer review; historical pins retained; no HCU runtime validation
 sources:
+- source: nvidia-nemo-megatron-bridge
+  path: docs/training/checkpointing.md
+  commit: f90443a1d163094c20fe8b034b8b0a66a0eb5137
+  sha256: 2b4ce4ebf019a54c2d9f5e2bd3dba4b1d8e72fc9612f9a468c815bc2f765f4e5
+- source: nvidia-nemo-megatron-bridge
+  path: src/megatron/bridge/training/inprocess_restart.py
+  commit: f90443a1d163094c20fe8b034b8b0a66a0eb5137
+  sha256: 46a0bdcae9b652ed4d2cb12efc6e4f2e525ccbe08d9efec76b92582c8d377570
 - source: nvidia-nemo-megatron-bridge
   path: src/megatron/bridge/training/checkpointing.py
   commit: 8dc14a3043e62f6ff3ca8b1f0834059164e4ede8
@@ -94,8 +102,15 @@ sources:
   sha256: 4766c58a941c5027553435d02559f1a0273f9402c216a5e693a037c4723e2567
 retrieved_on: '2026-11-27'
 ---
-
 # Bridge：完整恢复、数据位置与容错所有权
+
+## 旧 Muon 状态与重启边界
+
+MCore #8919 调整 layer-wise optimizer 格式，旧 compact Muon checkpoint 不能恢复 optimizer。`checkpoint.load_optim=False` 只载入模型并新建优化器，须记为新训练状态；需要精确续训时保留原软件配套与 checkpoint，新格式再验证匹配配置的保存恢复。
+
+Bridge 在启用进程内恢复时执行 `_require_inprocess`，新 NVR 依赖已移除旧模块。禁用恢复后的短跑不能证明故障恢复通过。
+
+依据固定版本的[docs/training/checkpointing.md](https://github.com/NVIDIA-NeMo/Megatron-Bridge/blob/f90443a1d163094c20fe8b034b8b0a66a0eb5137/docs/training/checkpointing.md)、[src/megatron/bridge/training/inprocess_restart.py](https://github.com/NVIDIA-NeMo/Megatron-Bridge/blob/f90443a1d163094c20fe8b034b8b0a66a0eb5137/src/megatron/bridge/training/inprocess_restart.py)。未执行上游测试或目标硬件验证。下文旧版结论沿用各自固定证据。
 
 ## 分布式装载的临时张量
 
