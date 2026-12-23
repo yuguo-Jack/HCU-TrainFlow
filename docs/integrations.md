@@ -153,10 +153,14 @@ hcu-trainflow --workspace .work/analysis tracelens-analyze request.json --projec
 
 ### 完整上游能力的入口
 
-fork 保留原有模块、API 和 13 个上游 console 命令；HCU 扩展通过 Python 模块及 `tracelens-analyze` 调用。统一分析另提供 split（明确训练步）、merge（实际 rank 合并）和 compare（TraceDiff + 表对比），与 Graph、Roofline、Agent、hipprof/pftrace、XProf/XCompute、EventReplay 的具体选择与实测边界见 [HCU 分析契约](tracelens-analysis.md)。其他原生工具仍可直接使用：
+fork 保留原有模块、API 和 19 个上游 console 命令；HCU 扩展通过 Python 模块及 `tracelens-analyze` 调用。统一分析另提供 split（明确训练步）、merge（实际 rank 合并）和 compare（TraceDiff + 表对比），与 Graph、Roofline、Agent、hipprof/pftrace、XProf/XCompute、EventReplay 的具体选择与实测边界见 [HCU 分析契约](tracelens-analysis.md)。其他原生工具仍可直接使用：
 
 | 需求 | 上游入口 |
 | --- | --- |
+| trace 质量与空闲分解 | 受管 `tracelens-report --detailed-checks --idle-analysis`，按需加 `--augment-idle-trace` |
+| YAML 批量训练、推理与对比报告 | `TraceLens_generate_perf_report_from_config --config run.yaml`，HCU job 配置 `gpu_arch_json_path` |
+| JAX HLO 差异 | `TraceLens_generate_trace_diff_jax`，需要 `jax` extra 和兼容 XPlane 数据 |
+| 模型图与 Roofline 投影 | `TraceLens_visualize_model_in_explorer`（别名 `visualize_model_in_explorer`）、`TraceLens_model_roofline_projection`、`TraceLens_e2e_roofline_plot` |
 | 优化前后报告对比 | 受管 `compare`；原生 `TraceLens_compare_perf_reports_pytorch` / `TraceDiff` |
 | graph / 推理剖面 | `TraceLens_generate_perf_report_pytorch_inference` |
 | trace 分段、多 rank 展示、报告索引 | 受管 `split` / `merge`；原生 `TraceLens_split_trace`、`TraceFuse`、`TraceLens_trace_index` |
@@ -164,6 +168,8 @@ fork 保留原有模块、API 和 13 个上游 console 命令；HCU 扩展通过
 | roofline、算子模型与回放 | `PerfModel`、`EventReplay` Python API |
 | JAX、rocprofv3、pftrace HIP/HSA、内存拷贝、Genesis | 对应原生 report 命令，参数和格式以该版本文档为准 |
 | Agent 分析和扩展 | 上游 Agent 目录及 optional extras，按需要配置 |
+
+受管 checkout 包含 `TraceLens/`、`docs/` 和源码专用 `tracelens_patch/`。后者不随 wheel 分发，使用时从锁定源码树核对补丁与框架版本，保留原件。普通报告不需要 Visualizer 或 JAX。需要图可视化时在兼容环境核对 `Visualizer` extra，沿用站点 HIP Torch/Triton。HCU fork 在生成安装元数据时不查询 CPU wheel 索引。模型投影使用获准的 HCU 架构文件（`--gpu-arch-json-path`），缺少对应精度、带宽或算子映射时保留缺口。静态预测与实测区分记录。
 
 统一入口外的原生工具不自动继承任务权限或归档；执行时使用任务私有目录并保留命令、版本和证据。HCU hipprof 与 XProf/XCompute 使用各自明确的适配器，不伪装成 rocprofv3 输入。已做真实 gfx936 资格测试的能力与尚未覆盖的平台/功能分开记录，不能用 help/import 代替真实分析。详见 fork 的 [能力与维护说明](https://github.com/yuguo-Jack/TraceLens/blob/hcu/docs/hcu-integration.md)。
 

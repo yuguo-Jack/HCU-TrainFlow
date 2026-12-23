@@ -2,9 +2,21 @@
 
 本页是性能 Skill 的条件阅读入口。先按 [性能采集](profiling.md) 冻结 trace、训练窗口、rank/并行域、版本和调用契约，再选择工具。使用 `thirdparty/manifest.json` 锁定的 HCU fork；原始 trace、张量、计数器文件留在任务 workspace。
 
-当前集成核对基点是 HCU fork `22786b16d429783927981bd592a47ad0f79db3ba`，上游基准 `493f7508505f36e6ac850aaa29a252bef51e23fc`。HCU-Knowledge 的工具资料不替代这个 fork 的 API；本页与 TrainFlow worker、固定 `training_graph`、`hcu_roofline`、`hcu_analysis`、hipprof/XCompute reader 和 split/merge/compare 源码一起核对。文档更新不自动推进锁、安装依赖或扩大下述历史硬件验证范围。
+当前集成核对基点是 HCU fork `c7a7b0045452b7c247975d76f5a01d51df407d09`，上游基准 `5b44f45f4d83a9ff7650a98e26f320075a88e9b3`。HCU-Knowledge 的工具资料不替代这个 fork 的 API；本页与 TrainFlow worker、固定 `training_graph`、`hcu_roofline`、`hcu_analysis`、hipprof/XCompute reader 和 split/merge/compare 源码一起核对。文档更新不自动推进锁、安装依赖或扩大下述历史硬件验证范围。
 
-官方 Wiki 的来源版本与这个运行锁分别维护。官方 `7bef4432661a9a5094b54828ce462ea375ede85c` 的[PyTorch report](https://github.com/AMD-AGI/TraceLens/blob/7bef4432661a9a5094b54828ce462ea375ede85c/TraceLens/Reporting/generate_perf_report_pytorch.py)新增默认关闭的 idle 分析和 augmented trace；现用 fork 与受管请求没有这些新参数。查阅上游能力时先判断实际依赖是否具备对应接口，按[官方分析机制](../knowledge/projects/tracelens/knowledgebase/local/overview/engineering-guide.md)保留来源版本，不将上游新开关直接传给当前 worker。
+官方 Wiki 记录[上游机制](../knowledge/projects/tracelens/knowledgebase/local/overview/engineering-guide.md)。运行时依赖由 `thirdparty/manifest.json` 单独锁定。切换版本要核对当前 checkout、Python 安装和任务快照。旧任务保持原工具版本，复用报告前核对源码、输入哈希、窗口与分析参数。
+
+## 单 rank 质量检查与空闲诊断
+
+```bash
+hcu-trainflow --workspace /private/task/analysis tracelens-report train.json.gz --project /path/to/HCU-TrainFlow --rank 0 --detailed-checks --idle-analysis --augment-idle-trace
+```
+
+1. 先读 `report.json` 的 `trace_quality.checks` 和 `worker.native_warnings`。单 rank 默认保存 `tables/trace_checks.json`，可用 `--detailed-checks` 增查 shape、运行波动和空闲。基本检查缺失时结果不完整，原生错误或损坏的回执会失败。WARN/INFO 随结果保留，按具体受影响的算子、rank 和分母限定用途。无 kernel 时查采集配置，缺栈或 shape 时保留归因缺口。
+2. `--idle-analysis` 请求 `idle_overview`、`idle_groups` 和 `idle_intervals`。先看区间再查 launch、同步、通信和主机栈。`--idle-launch-latency-us` 接受正数，原生默认 15 µs 是队列归类阈值。优先用同站点、同栈校准值，并检查结论对阈值的敏感性。`--window` 只裁剪归因导出，空闲表仍用整个输入。稳态结论需先切段或按同一墙钟窗口重算。
+3. `--augment-idle-trace` 与延迟阈值都要求先启用 `--idle-analysis`。只有请求标注时，worker 才在输出目录内临时复制输入。`idle_augmented.json.gz` 供 Perfetto 查看，原件和旁边同名文件不变。原生 CLI 的 `--enable_augmented_trace` 在输入旁写文件，直接使用时先准备私有副本。标注产物含原始事件，按原 trace 的权限保存。
+
+需要批量配置时，用 `TraceLens_generate_perf_report_from_config --config run.yaml`，每个 job 用已核实的 `gpu_arch_json_path`，不混用内置 `platform`。原生 Agent 多 trace 分析也需逐项核对架构、报告目录和比较对象。配置可引用可执行扩展，只用已审查的本地实现。
 
 ## 选择入口
 
@@ -145,6 +157,14 @@ XProf `.perf` 属另一种输入，先由匹配 XCompute 转计数器/SQTT CSV�
 counter replay 会多次运行 kernel；SQTT 通常仅采指定 SE/CU/dispatch。其时间不是 profiler-off 基线，也不代表全芯片所有 wave。权限随工具/驱动版本而定：已记录的 XProf 3.16.0 / aqlprofile 3.6.2 实测环境需要 `/dev/mem` 及对应权限，缺失时初始化失败。按现场文档核对后在授权的专用诊断容器补齐，不无条件提高普通训练容器权限。
 
 ## 实测覆盖与边界
+
+### 当前锁的离线复验
+
+2026-12-23 用留存的真实 HCU trace 对照旧锁 `22786b1` 和当前锁。eager 和训练 Graph 各 44 个 GPU 事件，Graph 的 4 次 replay 恢复 3 种 GEMM shape。双 rank RCCL 的 8 条记录匹配为 4 次 collective。hipprof JSON 与 pftrace 的六张表逐项核对，并复验 XCompute counter/SQTT、切段、合并和自比较。pftrace 使用本机 Perfetto 的 EXPORT_JSON 转换。Windows 上老版本转换器写长路径可能失败，使用较短的任务输出路径或在私有缓存内先写短文件名，再校验转换结果。`aten::pow` 按指数拆行，比较时检查调用次数与总耗时，避免按行号比较。
+
+本次空闲标注保留原 1,517 个事件并追加 115 个标注。详细检查仍指出部分 shape 不足。Roofline 样本中 10 行仅 3 行有匹配的工作量标定，另 7 行保留 unknown。六类原生 Agent 指标已离线复算。融合候选仍为 `UNQUALIFIED`，须验证数据依赖、中间流量与融合后的工作量，不能推算端到端收益。findings 和报告仍需审阅。没有重新采集、执行设备 EventReplay、校准峰值或运行训练。
+
+### 历史真机资格
 
 以下是已记录的 BW1000_H/gfx936、DTK 26.10、Torch 2.11.0/HIP 7.2.26365 有界资格测试，原件/命令留私有任务证据。这是工具能力验证，不是 Kimi K3 优化或完整训练质量验证。
 

@@ -3,7 +3,9 @@ import argparse
 import importlib.metadata
 import json
 from pathlib import Path
+import shutil
 import sys
+import tempfile
 import warnings
 
 from .core import write_json
@@ -24,6 +26,19 @@ def summarize_warnings(records):
     return list(result.values())
 
 
+def pytorch_tables(generate, kwargs, output):
+    """Native augmentation writes beside the input. Stage only this opt-in case."""
+    if not kwargs.get('enable_augmented_trace'):
+        return generate(**kwargs)
+    source = Path(kwargs['profile_json_path'])
+    with tempfile.TemporaryDirectory(dir=output) as temporary:
+        staged = Path(temporary) / ('input.json.gz' if source.suffix.lower() == '.gz' else 'input.json')
+        shutil.copyfile(source, staged)
+        tables = generate(**{**kwargs, 'profile_json_path': str(staged)})
+        (staged.parent / 'input_idle_augmented.json.gz').rename(output / 'idle_augmented.json.gz')
+    return tables
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('mode', choices=['pytorch', 'collective'])
@@ -37,7 +52,7 @@ def main():
         with warnings.catch_warnings(record=True) as captured:
             if args.mode == 'pytorch':
                 from TraceLens.Reporting.generate_perf_report_pytorch import generate_perf_report_pytorch
-                tables = generate_perf_report_pytorch(**kwargs)
+                tables = pytorch_tables(generate_perf_report_pytorch, kwargs, Path(args.request).parent)
             else:
                 from TraceLens.Reporting.generate_multi_rank_collective_report_pytorch import generate_collective_report
                 tables = generate_collective_report(**kwargs)

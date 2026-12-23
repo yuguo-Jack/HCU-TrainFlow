@@ -1,3 +1,4 @@
+import gzip
 import json
 from pathlib import Path
 import subprocess
@@ -112,16 +113,19 @@ def test_comparison_binds_both_inputs(tmp_path):
     assert len(inputs) == 2 and Path(value['comparison_trace']).is_absolute()
 
 
-@pytest.mark.parametrize('actual,expected', [('1:3', 'generated'), ('1:2', 'incomplete'), (None, 'incomplete')])
+@pytest.mark.parametrize('actual,expected', [('1:3', 'generated'), ('1:2', 'incomplete'),
+                                             ('wrong-count', 'incomplete'), (None, 'incomplete')])
 def test_split_does_not_accept_silent_truncation(tmp_path, monkeypatch, actual, expected):
     from hcu_trainflow import tracelens_feature_worker as worker
     def native(*args):
         if actual:
             target = tmp_path / 'split/part.json.gz'
             target.parent.mkdir()
-            target.write_bytes(b'trace fixture')
+            with gzip.open(target, 'wt', encoding='utf-8') as stream:
+                json.dump({'traceEvents': [{'ph': 'X'}] * 4}, stream)
             write_json(target.parent / 'execution_details.json',
-                       [{'idx': actual, 'output_path': str(target), 'event_count': 4}])
+                       [{'idx': '1:3' if actual == 'wrong-count' else actual, 'output_path': str(target),
+                         'event_count': 5 if actual == 'wrong-count' else 4}])
     monkeypatch.setattr(worker, 'run_native', native)
     result = worker.analyze({'mode': 'split', 'trace': 'trace.json', 'iterations': '1:3'}, tmp_path)
     assert result['status'] == expected
@@ -300,3 +304,20 @@ def test_outer_timeout_reaps_native_grandchild(tmp_path):
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1.2)
     assert not marker.exists()
+
+
+def test_native_split_uses_exit_adapter_and_restores_argv(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    from hcu_trainflow.tracelens_feature_worker import run_native
+    previous = sys.argv
+    called = []
+    module = 'TraceLens.TraceUtils.split_trace.main'
+    monkeypatch.setitem(sys.modules, module, SimpleNamespace(main=lambda: [{}], cli=lambda: called.append(sys.argv)))
+    run_native(module, 'trace.json', '--iterations', '1:3')
+    assert called == [[module, 'trace.json', '--iterations', '1:3']]
+    assert sys.argv is previous
+    monkeypatch.setitem(sys.modules, module, SimpleNamespace(cli=lambda: 1))
+    with pytest.raises(RuntimeError, match='rejected'):
+        run_native(module, 'trace.json')
+    assert sys.argv is previous

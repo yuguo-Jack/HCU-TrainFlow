@@ -34,7 +34,8 @@ def worker_environment(checkout, output):
             'PYTHONUTF8': '1', 'PYTHONDONTWRITEBYTECODE': '1', 'MPLBACKEND': 'Agg',
             'TMPDIR': str(temporary), 'TMP': str(temporary), 'TEMP': str(temporary),
             'XDG_CACHE_HOME': str(cache), 'MPLCONFIGDIR': str(cache / 'matplotlib'),
-            'TRACELENS_CACHE_DIR': str(output / 'conversion-cache')}
+            'TRACELENS_CACHE_DIR': str(output / 'conversion-cache'),
+            'TRACELENS_SKIP_QUALITY_CHECK': '0'}
 
 
 def _group_ranks(value):
@@ -290,12 +291,23 @@ def trace_inventory(path):
 
 
 def run_report(store, project, trace=None, trace_pattern=None, world_size=None,
-               gpu_arch_json=None, timeout=1800, rank=None, window=None):
+               gpu_arch_json=None, timeout=1800, rank=None, window=None, *,
+               idle_analysis=False, idle_launch_latency_us=None, augment_idle_trace=False, detailed_checks=False):
     checkout, dependency = require_checkout(project, 'tracelens')
     if not 1 <= timeout <= 86400:
         raise FlowError('TraceLens timeout must be between 1 and 86400 seconds')
     if bool(trace) == bool(trace_pattern):
         raise FlowError('Provide exactly one trace or a complete-rank trace pattern')
+    if not all(isinstance(v, bool) for v in (idle_analysis, augment_idle_trace, detailed_checks)):
+        raise FlowError('TraceLens analysis switches must be boolean')
+    if trace_pattern and (idle_analysis or detailed_checks):
+        raise FlowError('Idle analysis and detailed checks require a single PyTorch trace')
+    if not idle_analysis and (augment_idle_trace or idle_launch_latency_us is not None):
+        raise FlowError('Idle augmentation and launch thresholds require --idle-analysis')
+    if idle_launch_latency_us is not None:
+        from .analysis import number
+        if number(idle_launch_latency_us, 'idle_launch_latency_us') <= 0:
+            raise FlowError('Idle launch latency must be positive')
     if window is not None:
         from .analysis import number
         if not isinstance(window, dict) or 'start_us' not in window or 'end_us' not in window:
@@ -316,6 +328,9 @@ def run_report(store, project, trace=None, trace_pattern=None, world_size=None,
         inventories = [dict(trace_inventory(trace), rank=rank)]
         kwargs = {'profile_json_path': inventories[0]['path'], 'include_unlinked_kernels': True,
                   'kernel_summary': True, 'include_overlap_info': True, 'include_call_stack': True}
+        if idle_analysis:
+            kwargs.update(enable_idle_analysis=True, enable_augmented_trace=augment_idle_trace,
+                          idle_launch_latency_us=idle_launch_latency_us)
     for inventory in inventories:
         recorded = inventory['recorded_rank']
         if recorded is not None and inventory['rank'] is not None and str(recorded) != str(inventory['rank']):
@@ -347,6 +362,7 @@ def run_report(store, project, trace=None, trace_pattern=None, world_size=None,
             'collective' if trace_pattern else 'pytorch', str(output / 'request.json')]
     # Force the reviewed checkout, even when a different TraceLens happens to be installed.
     env = worker_environment(checkout, output)
+    env['TRACELENS_DETAILED_QUALITY_CHECKS'] = '1' if detailed_checks else '0'
     returncode, failure = None, None
     with (output / 'stdout.log').open('wb') as stdout, (output / 'stderr.log').open('wb') as stderr:
         try:
@@ -393,6 +409,31 @@ def run_report(store, project, trace=None, trace_pattern=None, world_size=None,
                 failure = failure or 'Unreadable CPU/GPU attribution export'
         else:
             gaps.append('Requested CPU/GPU attribution export is missing')
+    quality = None
+    checks_path = output / 'tables' / 'trace_checks.json'
+    if checks_path.is_file():
+        try:
+            checks = json.loads(checks_path.read_text(encoding='utf-8'))
+            if not isinstance(checks, dict) or not checks or any(
+                    not isinstance(row, dict) or row.get('status') not in ('PASS', 'INFO', 'WARN', 'ERROR')
+                    or not isinstance(row.get('message'), str) for row in checks.values()):
+                raise ValueError('Invalid native checks')
+            quality = {'path': str(checks_path), 'sha256': file_hash(checks_path), 'checks': checks}
+            if any(row['status'] == 'ERROR' for row in checks.values()):
+                failure = failure or 'Native trace quality checks reported errors'
+        except (OSError, ValueError):
+            failure = failure or 'Unreadable trace_checks.json'
+    elif not trace_pattern:
+        gaps.append('Native trace quality receipt is missing')
+    if idle_analysis and not any(row['name'] == 'idle_overview' and row['rows'] for row in tables):
+        gaps.append('Requested idle analysis has no overview')
+    augmented = None
+    if augment_idle_trace:
+        path = output / 'idle_augmented.json.gz'
+        if path.is_file() and path.stat().st_size:
+            augmented = {'path': str(path), 'sha256': file_hash(path)}
+        else:
+            gaps.append('Requested idle annotations are missing')
     worker_path = output / 'worker.json'
     if worker_path.is_file():
         try:
@@ -409,6 +450,8 @@ def run_report(store, project, trace=None, trace_pattern=None, world_size=None,
                 gaps.append('Native kernel-detail summaries skipped variable-length samples; inspect warnings and use exact events for coverage')
         except (OSError, ValueError, UnicodeError):
             failure = failure or 'Unreadable TraceLens worker summary'
+    elif not failure:
+        gaps.append('TraceLens worker receipt is missing')
     for inventory in inventories:
         try:
             changed = file_hash(inventory['path']) != inventory['sha256']
@@ -433,6 +476,9 @@ def run_report(store, project, trace=None, trace_pattern=None, world_size=None,
               'argv': argv, 'output_directory': str(output), 'returncode': returncode,
               'worker': worker,
               'attribution_export': attribution,
+              'trace_quality': quality, 'detailed_checks': detailed_checks,
+              'idle_analysis': idle_analysis, 'idle_launch_latency_us': idle_launch_latency_us,
+              'augmented_trace': augmented,
               'tables': tables, 'gaps': gaps, 'failure': failure,
               'training_gaps': [{'rank': x['rank'], 'gaps': x['training_gaps']} for x in inventories if x['training_gaps']],
               'timing_contract': {'native_timeline_denominator': 'first GPU event start through last GPU event end; native tables span the supplied trace',

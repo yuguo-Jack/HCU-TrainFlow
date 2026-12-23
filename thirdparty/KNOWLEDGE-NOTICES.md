@@ -1,5 +1,9 @@
 # 知识材料来源与许可声明
 
+## 2026-12-23 TraceLens 专项复核
+
+[官方 `5b44f45`](https://github.com/AMD-AGI/TraceLens/blob/5b44f45f4d83a9ff7650a98e26f320075a88e9b3/LICENSE) 和 [HCU fork `c7a7b00`](https://github.com/yuguo-Jack/TraceLens/blob/c7a7b0045452b7c247975d76f5a01d51df407d09/LICENSE) 的 LICENSE 与[已有原件](licenses/amd-agi-tracelens/LICENSE)逐字节一致。历史锁与下方记录按各自日期保留。第三方查看器等组件仍适用各自的通知及许可，随工具在固定源码中查阅。
+
 ## 2026-12-15 材料与许可复核
 
 [固定版本核对记录](../knowledge/catalog/license-review-20261215.json)覆盖 29 份已登记的仓库许可与通知。cuDNN Frontend 的两份说明更新了 NVFP4 量化和注意力 gather 等实现的归属。Hyperloom 的 LICENSE 移除了原有第三方工具说明，保留之前版本供回查，外部工具依然按各自条款处理。三份旧副本均按哈希留存。cuDNN 官网五个页面的内容指纹有变化，仅记录链接、指纹和原创解读，未新增共享网页全文。

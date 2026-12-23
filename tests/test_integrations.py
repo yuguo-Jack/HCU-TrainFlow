@@ -182,6 +182,8 @@ def test_trace_report_keeps_native_tables_and_provenance(tmp_path,monkeypatch):
         assert 'gpu_arch_json_path' not in request  # No guessed AMD/NV peak model.
         tables=Path(request['output_csvs_dir']);tables.mkdir()
         (tables/'ops.csv').write_text('name,time\nmm,4\n')
+        write_json(tables/'trace_checks.json', {'_check_kernels_present': {'status': 'PASS', 'message': ''}})
+        write_json(tables.parent/'worker.json', {'tables': {'ops': {'rows': 1}}, 'cpu_attribution_rows': 1})
         return subprocess.CompletedProcess(argv,0)
     monkeypatch.setattr(tracelens.subprocess,'run',run)
     result=tracelens.run_report(store,'.',trace=path,rank=7)

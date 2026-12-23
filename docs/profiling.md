@@ -41,7 +41,9 @@ GEMM FLOPs = 2×M×N×K×batch。其他 op 由实际算法定义 FLOPs、有效/
 
 ## TraceLens
 
-先核对实际安装版本。受管 HCU 版本仍用模块入口分段，官方 ea12c990 将 `TraceLens_split_trace` 的 console 入口改为 `main:cli`。替换工具时分别验证命令行退出状态和产物。按请求迭代范围逐项读 `execution_details.json`，核对文件可读、事件非空和范围完整。只有零退出码而没有相应分段时，不能将该时间窗计入性能证据。
+单 rank 先查 `trace_quality` 及 `tables/trace_checks.json`。需要诊断主机提交、队列或同步空泡时，加 `--detailed-checks --idle-analysis`，按需使用 `--augment-idle-trace` 在任务目录生成 Perfetto 副本。校准 `--idle-launch-latency-us` 后复核跨 rank 时序，再用对照实验验证原因。原生空闲表覆盖整个输入，`--window` 只限定归因导出。
+
+先核对实际安装版本。受管 split 和原生命令 `TraceLens_split_trace` 均用 `main:cli`。进程内 `main()` 返回分段列表，不能当作退出码。替换工具时分别验证命令行退出状态和产物。按请求迭代范围逐项读 `execution_details.json`，核对文件可读、事件非空和范围完整。只有零退出码而没有相应分段时，不能将该时间窗计入性能证据。
 
 Graph、Roofline、原生 Agent、EventReplay、hipprof/pftrace 与 XProf/XCompute 的入口选择、实测范围和失败处理见 [HCU 分析与验证](tracelens-analysis.md)。命中功能时先读该页，再解释自动报告或发起实验。
 

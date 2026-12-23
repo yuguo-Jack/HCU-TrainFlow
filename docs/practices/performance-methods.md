@@ -26,7 +26,7 @@
 
 当前官方方法仍把分析与源码 commit、迭代和刷新尝试绑定：失败或部分完成保留 stale/partial 状态，达到尝试预算不代表证据变新；重复无代码变化优先触发搜索模式切换。采用这些状态与停止原因，不继承其固定5%收益阈值、窗口长度或 Agent 配额。idle gate 的默认80% idle/10% compute 只是推理参考工程的候选筛选：高 GPU busy 也可能是 collective spin-wait，Graph 少采集时跳过警告不代表覆盖合格。TrainFlow 继续检查完整训练窗口、真实 rank 到达与等待、至少90%覆盖及高占比未知项；assembly-only 的额外编译/正确性分层也不替代模型集成与阶段 loss。具体入口与适用边界见 [Hyperloom 方法说明](../../knowledge/projects/hyperloom/knowledgebase/local/overview/engineering-guide.md)。
 
-TraceLens 原生 Agent 的方法另按当前固定 HCU fork `22786b16d429783927981bd592a47ad0f79db3ba` 的[分析步骤](https://github.com/yuguo-Jack/TraceLens/blob/22786b16d429783927981bd592a47ad0f79db3ba/TraceLens/Agent/Analysis/skills/analysis-orchestrator/reference.md)及 `hcu_analysis.py` 复核。其 top-10 选项和 idle >15% 的 CPU 分析触发条件是该工具的筛选策略，不是 TrainFlow 的 ≥90% 端到端覆盖标准；未生成某类 finding 也不证明不存在该瓶颈。类别执行、metrics、findings 和最终报告各有状态/输入绑定；`metrics_complete` 或字段/表一致性检查不证明推理正确，实际因果、训练正确性与收益仍按本仓闭环复验。`fusion_flagged` 去重不能作为已近上限或停止算子迭代的理由。
+TraceLens 原生 Agent 的方法另按当前固定 HCU fork `c7a7b0045452b7c247975d76f5a01d51df407d09` 的[分析步骤](https://github.com/yuguo-Jack/TraceLens/blob/c7a7b0045452b7c247975d76f5a01d51df407d09/TraceLens/Agent/Analysis/skills/analysis-orchestrator/reference.md)及 `hcu_analysis.py` 复核。其 top-10 选项和 idle >15% 的 CPU 分析触发条件是该工具的筛选策略，不是 TrainFlow 的 ≥90% 端到端覆盖标准；未生成某类 finding 也不证明不存在该瓶颈。类别执行、metrics、findings 和最终报告各有状态/输入绑定；`metrics_complete` 或字段/表一致性检查不证明推理正确，实际因果、训练正确性与收益仍按本仓闭环复验。`fusion_flagged` 去重不能作为已近上限或停止算子迭代的理由。
 
 ## 真实训练案例的采用边界
 

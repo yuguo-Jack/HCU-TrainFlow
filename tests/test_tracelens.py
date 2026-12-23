@@ -42,6 +42,8 @@ def native_tables(argv, **kwargs):
     assert Path(kwargs['env']['TMPDIR']).is_relative_to(folder.parent)
     assert Path(kwargs['env']['MPLCONFIGDIR']).is_relative_to(folder.parent)
     folder.mkdir()
+    write_json(folder.parent / 'worker.json', {'tables': {'ops_summary': {'rows': 1}}, 'cpu_attribution_rows': 1})
+    write_json(folder / 'trace_checks.json', {'_check_kernels_present': {'status': 'PASS', 'message': ''}})
     (folder / 'kernel_summary.csv').write_text('kernel,duration\ngemm,5\n')
     return subprocess.CompletedProcess(argv, 0)
 
@@ -257,3 +259,89 @@ def test_malformed_process_group_is_never_treated_as_complete(tmp_path, ranks):
     inventory = tracelens.trace_inventory(path)
     assert not inventory['process_groups']
     assert 'collective-process-group-metadata-incomplete' in inventory['training_gaps']
+
+
+@pytest.mark.parametrize('options', [
+    {'augment_idle_trace': True}, {'idle_launch_latency_us': 2.0},
+    *[{'idle_analysis': True, 'idle_launch_latency_us': x} for x in [-1, 0, float('nan'), float('inf'), True]],
+])
+def test_idle_options_reject_unqualified_requests(tmp_path, monkeypatch, options):
+    store, trace = prepare(tmp_path, monkeypatch)
+    with pytest.raises(FlowError):
+        tracelens.run_report(store, '.', trace=trace, **options)
+
+
+def test_report_retains_native_diagnostics_and_idle_evidence(tmp_path, monkeypatch):
+    from hcu_trainflow.cli import parser
+    store, trace = prepare(tmp_path, monkeypatch)
+    monkeypatch.setenv('TRACELENS_SKIP_QUALITY_CHECK', '1')
+    args = parser().parse_args(['tracelens-report', str(trace), '--idle-analysis', '--idle-launch-latency-us',
+                                '2.5', '--detailed-checks', '--augment-idle-trace'])
+
+    def run(argv, **kwargs):
+        res = native_tables(argv, **kwargs)
+        request = json.loads(Path(argv[-1]).read_text())
+        assert request['enable_idle_analysis'] and request['enable_augmented_trace']
+        assert request['idle_launch_latency_us'] == 2.5
+        assert kwargs['env']['TRACELENS_DETAILED_QUALITY_CHECKS'] == '1'
+        assert kwargs['env']['TRACELENS_SKIP_QUALITY_CHECK'] == '0'
+        folder = Path(request['output_csvs_dir'])
+        write_json(folder / 'trace_checks.json', {'shape': {'status': 'WARN', 'message': 'partial shapes'}})
+        (folder / 'idle_overview.csv').write_text('idle_us\n2\n')
+        (folder.parent / 'idle_augmented.json.gz').write_bytes(gzip.compress(trace.read_bytes()))
+        return res
+
+    monkeypatch.setattr(tracelens.subprocess, 'run', run)
+    result = tracelens.run_report(store, '.', trace=args.trace, idle_analysis=args.idle_analysis,
+                                 idle_launch_latency_us=args.idle_launch_latency_us,
+                                 augment_idle_trace=args.augment_idle_trace, detailed_checks=args.detailed_checks)
+    assert result['status'] == 'generated'
+    assert result['trace_quality']['checks']['shape']['status'] == 'WARN'
+    for field in ['trace_quality', 'augmented_trace']:
+        entry = result[field]
+        assert Path(entry['path']).is_relative_to(result['output_directory'])
+        assert entry['sha256'] == tracelens.file_hash(entry['path'])
+
+
+@pytest.mark.parametrize('check,expected', [(None, 'incomplete'), ({}, 'failed'),
+    ({'bad': {'status': 'ERROR', 'message': 'invalid'}}, 'failed')])
+def test_report_rejects_missing_or_invalid_quality_evidence(tmp_path, monkeypatch, check, expected):
+    store, trace = prepare(tmp_path, monkeypatch)
+
+    def run(argv, **kwargs):
+        res = native_tables(argv, **kwargs)
+        path = Path(argv[-1]).parent / 'tables/trace_checks.json'
+        if check is None:
+            path.unlink()
+        else:
+            write_json(path, check)
+        return res
+
+    monkeypatch.setattr(tracelens.subprocess, 'run', run)
+    result = tracelens.run_report(store, '.', trace=trace, idle_analysis=True, augment_idle_trace=True)
+    assert result['status'] == expected
+    assert any('idle annotations' in gap for gap in result['gaps'])
+    assert any('no overview' in gap for gap in result['gaps'])
+
+
+@pytest.mark.parametrize('compressed', [True, False])
+def test_augmented_trace_never_written_beside_original(tmp_path, compressed):
+    from hcu_trainflow.tracelens_worker import pytorch_tables
+    source = tmp_path / ('trace.json.gz' if compressed else 'trace.json')
+    source.write_bytes(gzip.compress(b'{}') if compressed else b'{}')
+    sibling = tmp_path / 'trace_idle_augmented.json.gz'
+    sibling.write_bytes(b'previous')
+    output = tmp_path / 'task'
+    output.mkdir()
+
+    def generate(profile_json_path, enable_augmented_trace):
+        staged = Path(profile_json_path)
+        assert enable_augmented_trace and staged.is_relative_to(output)
+        assert staged.suffixes == source.suffixes and staged.read_bytes() == source.read_bytes()
+        (staged.parent / 'input_idle_augmented.json.gz').write_bytes(gzip.compress(b'{}'))
+        return {'idle_overview': [1]}
+
+    request = {'profile_json_path': str(source), 'enable_augmented_trace': True}
+    assert pytorch_tables(generate, request, output) == {'idle_overview': [1]}
+    assert sibling.read_bytes() == b'previous' and request['profile_json_path'] == str(source)
+    assert list(output.iterdir()) == [output / 'idle_augmented.json.gz']

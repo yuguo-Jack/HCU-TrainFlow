@@ -5,6 +5,7 @@ import sys
 import warnings
 
 from .core import read_json, write_json
+from .tracelens import read_trace
 from .tracelens_features import qualify_native_warnings
 from .tracelens_worker import summarize_warnings
 
@@ -14,7 +15,9 @@ def run_native(module, *args):
     sys.argv = [module, *map(str, args)]
     try:
         try:
-            code = importlib.import_module(module).main()
+            native = importlib.import_module(module)
+            # split.main returns extraction records, split.cli is the exit-code adapter.
+            code = native.cli() if module == 'TraceLens.TraceUtils.split_trace.main' else native.main()
         except SystemExit as exc:
             code = exc.code
         if code not in (None, 0):
@@ -59,10 +62,18 @@ def _analyze(request, output):
                    '--output-dir', output / 'split', '--iterations', request['iterations'])
         details_path = output / 'split/execution_details.json'
         details = read_json(details_path) if details_path.is_file() else []
-        valid = bool(details) and all(row.get('event_count', 0) > 0 and Path(row['output_path']).is_file() for row in details)
+        valid = isinstance(details, list) and len(details) == 1 and isinstance(details[0], dict)
         start = int(request['iterations'].split(':')[0])
         end = int(request['iterations'].split(':')[1]) if ':' in request['iterations'] else start + 1
-        valid = valid and len(details) == 1 and details[0].get('idx') == f'{start}:{end}'
+        valid = valid and details[0].get('idx') == f'{start}:{end}'
+        if valid:
+            row = details[0]
+            path = Path(row.get('output_path') or '').resolve()
+            valid = path.is_relative_to((output / 'split').resolve()) and path.is_file()
+            if valid:
+                events = read_trace(path).get('traceEvents')
+                valid = (isinstance(events, list) and bool(events) and type(row.get('event_count')) is int
+                         and len(events) == row['event_count'])
         return {'status': 'generated' if valid else 'incomplete', 'selection': request['iterations'], 'extractions': details,
                 'gaps': ['Verify native detected annotations and extracted range against training steps; no automatic steady-state selection']}
     if mode == 'merge':

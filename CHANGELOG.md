@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.10 — 2026-12-23
+
+- Pin the TraceLens HCU fork at `c7a7b00` with upstream `5b44f45`. Keep all 19 native commands and include the source-only patch helpers in the managed checkout.
+- Retain trace quality receipts, add opt-in GPU idle tables and private Perfetto annotations, and validate split ranges and event counts against the extracted files.
+- Review only TraceLens consumers and the corresponding Wiki source. Replay archived HCU traces offline. Live device benchmarks, event replay and training were not rerun.
+
 ## 0.8.9 — 2026-12-15
 
 - Review all 24 registered Wiki sources and follow moved code paths and the LoongForge parent pin. Preserve the earlier readable cuDNN website originals while recording newer page fingerprints.

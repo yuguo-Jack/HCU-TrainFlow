@@ -80,6 +80,10 @@ def parser():
     cmd("profile-plan", "file")
     q = cmd("profile-analyze", "trace", "window"); q.add_argument("--models"); q.add_argument("--output"); q.add_argument("--groups"); q.add_argument('--attribution', help='TraceLens export bound to this exact trace and window')
     q = cmd('tracelens-report', 'trace'); q.add_argument('--project', default=os.environ.get('TRAINFLOW_PROJECT', '.')); q.add_argument('--rank', type=int); q.add_argument('--gpu-arch-json'); q.add_argument('--timeout', type=int, default=1800); q.add_argument('--window', help='Explicit training-step window for CPU/GPU shape attribution')
+    q.add_argument('--idle-analysis', action='store_true', help='Include native GPU idle tables for the whole trace')
+    q.add_argument('--idle-launch-latency-us', type=float, help='Site-calibrated launch threshold for --idle-analysis')
+    q.add_argument('--augment-idle-trace', action='store_true', help='Save private Perfetto annotations with --idle-analysis')
+    q.add_argument('--detailed-checks', action='store_true', help='Request additional native trace quality checks')
     q = cmd('tracelens-collective', 'trace_pattern'); q.add_argument('--project', default=os.environ.get('TRAINFLOW_PROJECT', '.')); q.add_argument('--world-size', type=int, required=True); q.add_argument('--timeout', type=int, default=1800)
     q = cmd('tracelens-analyze', 'request'); q.add_argument('--project', default=os.environ.get('TRAINFLOW_PROJECT', '.')); q.add_argument('--timeout', type=int, default=1800)
     q = cmd("watch", "task", "log", "policy"); q.add_argument("--once", action="store_true"); q.add_argument("--interval", type=float, default=10)
@@ -228,7 +232,10 @@ def execute(a):
     if c in {'tracelens-report', 'tracelens-collective'}:
         from .tracelens import run_report
         if c == 'tracelens-report':
-            return run_report(store, a.project, trace=a.trace, rank=a.rank, gpu_arch_json=a.gpu_arch_json, timeout=a.timeout, window=read_json(a.window) if a.window else None)
+            return run_report(store, a.project, trace=a.trace, rank=a.rank, gpu_arch_json=a.gpu_arch_json,
+                              timeout=a.timeout, window=read_json(a.window) if a.window else None,
+                              idle_analysis=a.idle_analysis, idle_launch_latency_us=a.idle_launch_latency_us,
+                              augment_idle_trace=a.augment_idle_trace, detailed_checks=a.detailed_checks)
         return run_report(store, a.project, trace_pattern=a.trace_pattern, world_size=a.world_size, timeout=a.timeout)
     if c == "profile-analyze":
         from .tracelens import file_hash, read_trace

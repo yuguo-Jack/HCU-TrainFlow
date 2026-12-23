@@ -7,8 +7,8 @@ stages:
 visibility: public
 review_level: selected-source-reading
 runtime_validated: false
-reviewed_on: '2026-12-15'
-retrieved_on: '2026-11-27'
+reviewed_on: '2026-12-23'
+retrieved_on: '2026-12-23'
 sources:
 - source: amd-agi-tracelens
   path: setup.py
@@ -158,10 +158,71 @@ sources:
   path: TraceLens/PerfModel/extensions/moe_perf_model_extensions.py
   commit: ea12c990d9f887b67200c1790786f499f7d3f4da
   sha256: ce1808c1afd6f47a62ecf2762b4c655f50b66adb0984247d0b4bbf13116df915
+- source: amd-agi-tracelens
+  path: TraceLens/Agent/Analysis/skills/analysis-orchestrator/reference.md
+  commit: 5b44f45f4d83a9ff7650a98e26f320075a88e9b3
+  sha256: 421646c0740190a2357f5e5d02516b1868ef1112af6ffbeb236c36f47feb6662
+- source: amd-agi-tracelens
+  path: TraceLens/PerfModel/extensions/perf_model_extensions.py
+  commit: 5b44f45f4d83a9ff7650a98e26f320075a88e9b3
+  sha256: 4a1d4d300483751db93065421ed041595678e1af9df921fe988b9a631e866cde
+- source: amd-agi-tracelens
+  path: TraceLens/PerfModel/extensions/rmsnorm_perf_model_extensions.py
+  commit: 5b44f45f4d83a9ff7650a98e26f320075a88e9b3
+  sha256: b36686c5d61fe6ad427c098d105939a04e73e713ee411337cce1ae2dde501af2
+- source: amd-agi-tracelens
+  path: TraceLens/Reporting/generate_perf_report_from_config.py
+  commit: 5b44f45f4d83a9ff7650a98e26f320075a88e9b3
+  sha256: 61df4cbc10ea053237a4a124a07dd1bda0ce2b5f2537a9c65eb4cd4a6d01ea7b
+- source: amd-agi-tracelens
+  path: TraceLens/Reporting/generate_trace_diff_jax.py
+  commit: 5b44f45f4d83a9ff7650a98e26f320075a88e9b3
+  sha256: 731afe383c26b5c72d512fdd1272f6dea05fb924e4f54dcefab842f82ae4f9cb
+- source: amd-agi-tracelens
+  path: TraceLens/Trace2Tree/trace_capture_merge_experimental.py
+  commit: 5b44f45f4d83a9ff7650a98e26f320075a88e9b3
+  sha256: de33e216753ee7fc05b89f4357ceff4a24cae298230935742c86a4a28d4e639a
+- source: amd-agi-tracelens
+  path: TraceLens/TraceUtils/utils/detect_utils.py
+  commit: 5b44f45f4d83a9ff7650a98e26f320075a88e9b3
+  sha256: 6329339c5f30418537a58c3aac978ac26845b2255bf36af5eccac25cbbf6499c
+- source: amd-agi-tracelens
+  path: TraceLens/TraceUtils/utils/trace_check.py
+  commit: 5b44f45f4d83a9ff7650a98e26f320075a88e9b3
+  sha256: 42520edb8dd3b43294ef8e3ee84a0b7f53abe929b769ab11c76f760129d0e011
+- source: amd-agi-tracelens
+  path: docs/how-to/analyze-idle-time.md
+  commit: 5b44f45f4d83a9ff7650a98e26f320075a88e9b3
+  sha256: 50acee091af944aae7b73b4be330d707953c75bf00cf6028a59b3936f13e39a4
+- source: amd-agi-tracelens
+  path: docs/how-to/compare-traces.md
+  commit: 5b44f45f4d83a9ff7650a98e26f320075a88e9b3
+  sha256: 06a3e4cc1c54529c02c64feae6414647263caaa42d1c235ba6a5eaa8a42541ff
+- source: amd-agi-tracelens
+  path: docs/how-to/visualize-model.md
+  commit: 5b44f45f4d83a9ff7650a98e26f320075a88e9b3
+  sha256: c9d643af609a6e26e8e7cf987f8832d51c49b9b5f99b800c1a1a1ad914f06025
+- source: amd-agi-tracelens
+  path: setup.py
+  commit: 5b44f45f4d83a9ff7650a98e26f320075a88e9b3
+  sha256: e1df4d12a9b300d44a12ee36fa6096ab94cbdf76debf58b97aab6b4cfa40977c
+- source: amd-agi-tracelens
+  path: tests/test_perfmodel_extensions.py
+  commit: 5b44f45f4d83a9ff7650a98e26f320075a88e9b3
+  sha256: c42d9c8e1262b63d294aa21e65eda28bca3294bbd2af4cf25f9ef7c10f283be5
 ---
 
 # TraceLens 官方分析机制与阅读路线
 
+
+## 训练步边界与新增分析路径
+
+2026-12-23 核对 [`5b44f45`](https://github.com/AMD-AGI/TraceLens/commit/5b44f45f4d83a9ff7650a98e26f320075a88e9b3) 的 29 条登记路径。下面说明相对 `ea12c990` 的调用变化及 TrainFlow 使用边界，历史章节保留各自固定版本。
+
+- **切段与图归属。** GPU 时间跨度可能早于该步发射的 kernel 结束。[检测器](https://github.com/AMD-AGI/TraceLens/blob/5b44f45f4d83a9ff7650a98e26f320075a88e9b3/TraceLens/TraceUtils/utils/detect_utils.py)比较按跨度和按发射关联得到的工作量。嵌套标签下，未归入正常 execution root 的 launch 交给[最内层 step 标签](https://github.com/AMD-AGI/TraceLens/blob/5b44f45f4d83a9ff7650a98e26f320075a88e9b3/TraceLens/Trace2Tree/trace_capture_merge_experimental.py)。复核跨界 kernel、单次归属、切段前后调用数与 busy 时间。训练 Graph 仍须提供实际特化及独立 replay 映射。
+- **JAX 调用比较。** [JaxTraceDiff](https://github.com/AMD-AGI/TraceLens/blob/5b44f45f4d83a9ff7650a98e26f320075a88e9b3/docs/how-to/compare-traces.md) 比较 XPlane 中的 HLO 程序，利用 op 类型和 scope 对齐。先核对编译图与输入，再看未对齐项和通信。PyTorch 仍用 TraceDiff 和报告对比，不能把 host 调用树规则套给 JAX。
+- **Qwen4 n-gram embedding。** [ple_gate](https://github.com/AMD-AGI/TraceLens/blob/5b44f45f4d83a9ff7650a98e26f320075a88e9b3/TraceLens/PerfModel/extensions/rmsnorm_perf_model_extensions.py) 涉及归一化、点积、门控及输出流量。[ple_conv](https://github.com/AMD-AGI/TraceLens/blob/5b44f45f4d83a9ff7650a98e26f320075a88e9b3/TraceLens/PerfModel/extensions/perf_model_extensions.py) 还要核对扩张卷积、滑窗状态及可选残差。decode 在 kernel 内移位，prefill 和推测执行另有状态回写。按实际分派确认归属，避免漏计回写或把同一份流量重复计入。模型覆盖不证明 HCU 已有对应实现或达峰。
+- **分析入口。** 从[配置报告](https://github.com/AMD-AGI/TraceLens/blob/5b44f45f4d83a9ff7650a98e26f320075a88e9b3/TraceLens/Reporting/generate_perf_report_from_config.py)逐个绑定 job、输入和架构。用[质量检查](https://github.com/AMD-AGI/TraceLens/blob/5b44f45f4d83a9ff7650a98e26f320075a88e9b3/TraceLens/TraceUtils/utils/trace_check.py)和[空闲分析](https://github.com/AMD-AGI/TraceLens/blob/5b44f45f4d83a9ff7650a98e26f320075a88e9b3/docs/how-to/analyze-idle-time.md)识别缺栈、缺 shape 及发射间隔。[模型可视化](https://github.com/AMD-AGI/TraceLens/blob/5b44f45f4d83a9ff7650a98e26f320075a88e9b3/docs/how-to/visualize-model.md)用于理解结构与条件预测。Agent 的命令与默认值查[当前编排说明](https://github.com/AMD-AGI/TraceLens/blob/5b44f45f4d83a9ff7650a98e26f320075a88e9b3/TraceLens/Agent/Analysis/skills/analysis-orchestrator/reference.md)和各入口帮助，不从旧提示词抄命令。
 
 ## split trace 的退出状态与图事件归因
 
@@ -183,21 +244,21 @@ sources:
 
 多 rank 通信使用[collective 教程](../../upstream/docs/amd-agi-tracelens/docs/how-to/collective-report.md.md)：保留 group/rank、消息量及同步等待，不能把不同通信域直接合并。训练步、optimizer、数据/保存活动是否在窗口内必须明示，GPU 时长之和不能作为端到端墙钟。
 
-## 本固定上游的接口变化
+## 早期版本的接口变化
 
-当前登记路径固定为官方 `5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973`，日期为 2026-11-27；此前 `7bef443` / `90f2f6f` 的固定接口观察仍保留。PyTorch `generate_perf_report_pytorch` 已移除 `python_path` 与旧 `enable_origami`，改为两个默认 False 的 `enable_origami_gemm` / `enable_origami_sdpa_tile`；CLI 分别为 `--enable-origami-gemm` / `--enable-origami-sdpa-tile`，仍要求合适的 GPU arch。GEMM 预测列和按 tile GEMM 建模的 SDPA 预测不同，不能把预测时间当作实测或混合使用旧参数。
+当时登记路径固定为官方 `5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973`，日期为 2026-11-27；此前 `7bef443` / `90f2f6f` 的固定接口观察仍保留。PyTorch `generate_perf_report_pytorch` 已移除 `python_path` 与旧 `enable_origami`，改为两个默认 False 的 `enable_origami_gemm` / `enable_origami_sdpa_tile`；CLI 分别为 `--enable-origami-gemm` / `--enable-origami-sdpa-tile`，仍要求合适的 GPU arch。GEMM 预测列和按 tile GEMM 建模的 SDPA 预测不同，不能把预测时间当作实测或混合使用旧参数。
 
 extension loader 新增 `external_op_projection`，以及必须为 dict 的 `op_projections` / `kernel_filters`，逐 label 注册；原有 tree postprocess、perf model 和类别 hook 仍有各自作用。extension 是可执行 Python，固定来源和适用版本，不能把动态注册结果当作所有算子的默认模型。
 
-`setup.py` 新增 config-driven report、model explorer visualizer 和 model roofline projection entry points，以及单独的 `Visualizer` extra。entry point 存在只证明注册；其依赖、配置 schema、静态模型预测与目标硬件能力还需沿具体实现核实，本轮没有安装或运行。现用 HCU fork `22786b16d429783927981bd592a47ad0f79db3ba` 仍使用自己的固定签名，不能把这些新参数直接透传，也不据官方上游变化升级依赖锁。
+`setup.py` 引入 config-driven report、Model Explorer、模型 Roofline 投影与 `Visualizer` extra。HCU 已合入这些原生入口。模型依赖、硬件投影及真实采集分别验证，受管命令仅接收已定义的参数。
 
 ## 新增 idle 诊断与安装副作用
 
 PyTorch report 新增 `enable_idle_analysis`、`enable_augmented_trace` 和 `idle_launch_latency_us`，前两项默认关闭。启用 idle 后增加 idle overview/groups/intervals；augmented trace 也须在 idle 路径中生成。launch latency 是分析输入的阈值，不是目标 HCU 的实测延迟或端到端瓶颈证明；对输入缺失和跨 rank 等待仍保留未知。`include_call_stack` 对 idle interval 的同步和覆盖调用栈有独立含义，不把一个调用栈直接当作因果归属。
 
-报告调用 `trace_check.run_trace_checks(..., pre_report=False)`，输出层可写累计检查 JSON；无架构参数时 `reporting_utils.resolve_gpu_arch` 发出日志并省略 Roofline，不选择默认 GPU。诊断日志、检查文件、非空表与完成内容复核是不同状态。现用 HCU fork 的 worker 尚未接入这些新增参数/产物；上游检查不能代替现用版本的 warning/缺样和训练资格门禁。
+报告调用 `trace_check.run_trace_checks(..., pre_report=False)`，输出层可写累计检查 JSON；无架构参数时 `reporting_utils.resolve_gpu_arch` 发出日志并省略 Roofline，不选择默认 GPU。诊断日志、检查文件、非空表与完成内容复核是不同状态。TrainFlow 的 `tracelens-report` 保存检查回执，可选 `--idle-analysis` 与 `--augment-idle-trace`。仍需核对缺样、覆盖率和训练资格。
 
-当前 `setup.py` 在构建元数据时调用 `_extras_require()`，其中为 Visualizer 查询 PyTorch CPU wheel 索引并选择 Python/平台对应 URL，读取失败会报错。因此仅查询或构建该上游版本的安装元数据也可能需要访问该索引；不能把它当作与旧版相同的离线安装过程。本轮只读源码，没有安装 Visualizer、获取 torch wheel 或改变现用依赖。
+官方 `setup.py` 在生成安装元数据时可能为 Visualizer 查询 CPU wheel 索引。HCU fork 已将 Torch 保留为可选依赖，不会在生成元数据时选择 CPU wheel。更新前核对实际包来源与站点的 HIP 构建。
 
 ## 机制与性能判读
 
@@ -233,7 +294,7 @@ vector FMA microbench 的 block 改为按 `gcnArchName` 的 gfx target 选择，
 
 deterministic fallback 的 Graph coverage gate 现在逐 `node` 计算并采用最差节点，避免一个完整 trace 掩盖另一个节点的缺失。多 trace 报告按 node/op 聚合，门限和 heuristic impact 以各节点时间总和为分母，表内显示本节点占比；Executive Summary 的 Total 是 **node times 的和，非分布式 wall time**。它依赖相邻 `gpu_timeline.csv` 获取每节点时间，对不等长窗口尤其要核对。降级报告只恢复 kernel name/time 等有限项，不能补造 shape、分类或效率，更不能把 heuristic impact 当作实测收益。
 
-官方 split 新增进程内 `split_and_enumerate(...)` / `run(Namespace)`，返回与 execution_details 文件同形的列表，没有提取结果返回空列表；仍会写输出。iteration extraction 同时认可 preferred annotation pattern。现用 HCU fork 是否具有同样 API 需按固定接口确认，不能由函数名相似假定兼容。 当前 split 与 experimental capture loader 共用 `DataLoader.load_trace_events` 处理事件/元数据，capture loader 传入实际 capture folder 和 framework；不能只检查文件能解析就称捕获恢复完整。
+官方 split 新增进程内 `split_and_enumerate(...)` / `run(Namespace)`，返回与 execution_details 文件同形的列表，没有提取结果返回空列表；仍会写输出。iteration extraction 同时认可 preferred annotation pattern。HCU fork 保留这两个 API，受管切段经 `cli()` 调用并核对实际范围和事件数。当前 split 与 experimental capture loader 共用 `DataLoader.load_trace_events` 处理事件/元数据，capture loader 传入实际 capture folder 和 framework；不能只检查文件能解析就称捕获恢复完整。
 
 本轮 [experimental capture merge](https://github.com/AMD-AGI/TraceLens/blob/5a5ff7aa1b9b8fea3cc87e9633afb63a4ddae973/TraceLens/Trace2Tree/trace_capture_merge_experimental.py)优先用最内层 `step[EXTEND]` 识别 target root，分开 drafter extend 与普通 draft。target EXTEND 优先 PIECEWISE（token 数），DECODE/VERIFY/TARGET_VERIFY 优先 FULL（padded request 数）；request multiplier 只用于 FULL，两种 batch 单位不能混匹配。同 key 可有多个文件和不同 capture manager；存在目标 mode 时先过滤，再在单源、数量一致时按位置配对，否则按 dispatch count 精确或最近匹配。最近匹配仍是启发式恢复，不能保证 capture 与 replay 真实语义一致；缺 role/batch/源文件、跳过 root、数量差异和 warning/日志必须留作不完整证据。合并后的关联不是原 profiler 已记录的事实，应保存原 trace、capture metadata、匹配方式与失败项。
 
